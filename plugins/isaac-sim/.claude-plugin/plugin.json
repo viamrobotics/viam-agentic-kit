@@ -1,0 +1,12 @@
+{
+  "name": "isaac-sim",
+  "version": "0.1.0",
+  "description": "Skills and a visual-spatial agent for Viam's hosted Isaac Sim simulation: workcell design, the viam-labs:isaac-sim module, and episode capture for policy training with the viam-labs/cosmos-tutorial scripts.",
+  "author": {
+    "name": "Viam",
+    "url": "https://www.viam.com"
+  },
+  "homepage": "https://github.com/viamrobotics/viam-agentic-kit",
+  "repository": "https://github.com/viamrobotics/viam-agentic-kit",
+  "license": "Apache-2.0"
+}
