@@ -36,7 +36,7 @@ Two things must be true for tool calls to succeed:
 
 Each catalog is the smallest file its client accepts. The Codex catalog is a name and one entry. The Claude Code catalog adds the `owner` field Claude Code requires and points its entry at `mcp.json`, because Claude Code reads neither the root manifest nor the standard MCP file and otherwise would install the skill without the server. The Cursor catalog has the same shape as Claude Code's without that pointer. Claude Code and Codex install the plugin as `viam-agentic-kit@viam`; ChatGPT and Cursor pick it by name in their UI.
 
-Register a catalog from a local checkout or from GitHub. The repository is `viamrobotics/viam-agentic-kit`; its visibility is internal, so a client needs GitHub access that can read it. The GitHub forms below read the default branch, which does not hold this kit until it is merged. Until then, name the branch where the client allows it: `--ref <branch>` for Codex, `#<branch>` for Claude Code, and the **Branch, tag, or commit** field of a ChatGPT workspace import.
+Register a catalog from a local checkout or from GitHub. The repository is `viamrobotics/viam-agentic-kit` and is public. The GitHub forms below read the default branch, `main`. Only `main` changes through review (see [Contributing](#contributing)), so do not point a client at another branch or tag.
 
 ## Install
 
@@ -70,7 +70,7 @@ ChatGPT gets the plugin from a marketplace and the tools from the plugin's MCP s
 
 Desktop app: OpenAI documents the desktop app as the place to install and test a local plugin, from a marketplace registered with `codex plugin marketplace add` as in the Codex section. A plugin that declares an MCP server is marked **Desktop only**, so it does not load in ChatGPT on the web or on mobile.
 
-Workspace: an admin opens **Admin > Plugins**, selects **Add**, then **Import marketplace**, and enters the repository URL `https://github.com/viamrobotics/viam-agentic-kit` in **Source**, with **Path** left empty and, until the kit is merged, this branch in **Branch, tag, or commit**. The import accepts `.agents/plugins/marketplace.json` or `.claude-plugin/marketplace.json`; OpenAI documents no precedence between them, and both list the same single plugin. The imported plugin is again Desktop only.
+Workspace: an admin opens **Admin > Plugins**, selects **Add**, then **Import marketplace**, and enters the repository URL `https://github.com/viamrobotics/viam-agentic-kit` in **Source**, with **Path** left empty and `main` in **Branch, tag, or commit**. The import accepts `.agents/plugins/marketplace.json` or `.claude-plugin/marketplace.json`; OpenAI documents no precedence between them, and both list the same single plugin. The imported plugin is again Desktop only.
 
 Web, tools only: open **Plugins**, select the plus button, then **Add custom MCP server**. Enter a name, the server URL `https://app.viam.com/mcp`, and choose **OAuth** for authentication. Create it as a plugin, install it, and mention it with `@` in a prompt. Adding a custom MCP server needs developer mode. OpenAI's Help Center documents it for Business and Enterprise/Edu workspaces on ChatGPT web, where an admin turns it on under **Workspace Settings > Permissions & Roles** and each eligible user then enables it in their own settings; Pro users can enable it themselves but can connect only MCP servers with read/fetch permissions, which this server, with its write tools, may not satisfy. See [Developer mode and MCP apps in ChatGPT](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt).
 
@@ -145,3 +145,13 @@ Verified on Linux with the files in this repository. "OAuth discovery" means the
 ## Keeping the kit in step with the server
 
 Tool names, inputs, and outputs are defined by the server. The skill is adapted from the Viam app's assisted-setup obstacle reference, with its tool names mapped to the MCP server's `read_machine_config`, `add_machine_config_item`, and `update_machine_config_item`. When the server changes, update the skill; the full catalog is in the [MCP server reference](https://docs.viam.com/reference/mcp/). The three catalogs change only when the marketplace name, the plugin name, or the MCP file name changes.
+
+## Contributing
+
+Anyone at Viam can contribute: push a branch, or fork the repository, and open a pull request against `main`. Plugin users install from `main`, so what merges there is what they get.
+
+The Fleet team (`@viamrobotics/fleet-management`) reviews. [`.github/CODEOWNERS`](.github/CODEOWNERS) makes it the owner of everything, so GitHub requests its review automatically. A pull request merges only after a code owner approves it. The latest push must be approved by someone other than the person who pushed it, and new commits dismiss earlier approvals, so what merges is what was approved. The [`Protect main`](https://github.com/viamrobotics/viam-agentic-kit/rules/28699079) ruleset blocks direct pushes, force pushes and deletion of `main` for everyone, admins included.
+
+To make another team an owner of its skill folder, follow the comment in `.github/CODEOWNERS`.
+
+Workflows get a read-only `GITHUB_TOKEN`; a job that needs more asks for it with `permissions:`.
