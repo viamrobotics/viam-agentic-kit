@@ -1,25 +1,31 @@
 # viam-agentic-kit
 
-Portable instructions and packaging that help an existing AI assistant use the [Viam MCP server](https://docs.viam.com/reference/mcp/) well.
+Plugins that help an existing AI assistant use the [Viam MCP server](https://docs.viam.com/reference/mcp/) well.
 
-The MCP server is part of the Viam app and is served at `https://app.viam.com/mcp`. It exposes the Viam fleet API as MCP tools, and every tool runs with the signed-in user's own Viam permissions. This repository contains no server code and no credentials. It adds a skill that says how to use the tools for one task, the connection settings in the Agent Plugins format, and one-entry marketplace catalogs so each client can discover and install the kit.
+The MCP server is part of the Viam app and is served at `https://app.viam.com/mcp`. It exposes the Viam fleet API as MCP tools, and every tool runs with the signed-in user's own Viam permissions. Its `retrieve_skill` tool serves Viam's own skills, such as `using-viam` and `set-up-obstacles`. This repository contains no server code and no credentials. It packages the connection settings, skills and subagents as two installable plugins, listed in one marketplace catalog.
 
-## Contents
+## Plugins
 
-| Path | Format | Read by |
-| --- | --- | --- |
-| `plugin.json` | [Agent Plugins 1.0.0](https://agent-plugins.org/specification) manifest | Codex, ChatGPT, Cursor |
-| `mcp.json` | Agent Plugins MCP configuration: `https://app.viam.com/mcp` over Streamable HTTP, no headers, no secrets | Codex, ChatGPT, Cursor; Claude Code through its catalog entry |
-| `skills/obstacle-setup/SKILL.md` | [Agent Skills](https://agentskills.io/specification) | Every client |
-| `agents/*.md` | [Claude Code subagents](https://code.claude.com/docs/en/sub-agents): `@agent-viam-agentic-kit:obstacle-planner` and `@agent-viam-agentic-kit:visual-spatial` | Claude Code and Cowork (Cowork install untested, see Claude); Cursor documents agents only for its own plugin format, though its 3.24.12 loader also scans `agents/` |
-| `.omp/agents/visual-spatial.md` | omp project subagent; prefers Astra and falls back to Fable | omp when working in this repository |
-| `.agents/plugins/marketplace.json` | Codex marketplace catalog | Codex CLI, ChatGPT desktop app, ChatGPT workspace import |
-| `.claude-plugin/marketplace.json` | Claude Code marketplace catalog | Claude Code; also accepted by Codex and ChatGPT as a Claude-compatible fallback; claude.ai marketplace import untested (see Claude) |
-| `.cursor-plugin/marketplace.json` | Cursor marketplace catalog | Cursor team marketplaces |
+| Plugin | What it adds |
+| --- | --- |
+| `viam-agentic-kit` | The `viam` MCP server. The `viam-skills` skill, which has the assistant load the server's skills with `retrieve_skill`, starting with `using-viam`. The `obstacle-planner` subagent, which sets up motion-planning obstacles by following the server's `set-up-obstacles` skill. |
+| `isaac-sim` | The same `viam` MCP server. The skills `workcell-design`, `episode-capture` and `isaac-sim-module`, for Viam's hosted Isaac Sim simulation and the policy-training scripts in [viam-labs/cosmos-tutorial](https://github.com/viam-labs/cosmos-tutorial), and the `visual-spatial` subagent. |
 
-The plugin itself is the Agent Plugins layout at the repository root, one manifest, one MCP file, and several skills, plus two subagents in Claude Code's format. The project-scoped omp definition provides Astra-first routing for `visual-spatial` when omp works in this repository; it is not installed into other projects with the plugin. The three catalogs exist because the Agent Plugins specification leaves marketplaces out of scope and each client has its own file name. Codex and ChatGPT also accept the Claude Code catalog as a fallback; with both present, Codex reads `.agents/plugins/marketplace.json` (verified), and OpenAI does not document which one a ChatGPT workspace import uses. Each catalog names the marketplace `viam` and lists the single plugin `viam-agentic-kit` with the repository root as its source, so the result is the same either way. There are no per-client copies of the skills, no hooks or scripts.
+Both plugins declare the server under the same key and URL, and a client with both installed connects it once. The MuJoCo simulation has its own plugin, `mujoco-sim`, in [viam-labs/viam-mujoco-sim](https://github.com/viam-labs/viam-mujoco-sim).
 
-The skill, `obstacle-setup`, sets up motion-planning obstacles for an arm: the table, pick and place markers, walls and other boxes, and frame troubleshooting. It creates and changes machine configuration through the server's write tools, which save immediately with no undo, so it tells the assistant to confirm the machine and the numbers with the user first. Clients prompt before each write tool call because the server does not mark those tools read-only.
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `.claude-plugin/marketplace.json` | The only catalog: the marketplace `viam`, with one entry per plugin |
+| `plugins/<plugin>/.claude-plugin/plugin.json` | The plugin's manifest: name, version, description |
+| `plugins/<plugin>/.mcp.json` | The `viam` server: `https://app.viam.com/mcp` over Streamable HTTP, no headers, no secrets |
+| `plugins/<plugin>/skills/<skill>/SKILL.md` | [Agent Skills](https://agentskills.io/specification) |
+| `plugins/<plugin>/agents/<agent>.md` | [Claude Code subagents](https://code.claude.com/docs/en/sub-agents) |
+
+Each plugin folder is self-contained, and every file in it is a real file: Codex drops symlinks when it installs a plugin. Skills and agents name the server's tools by their bare names, such as `list_machines`, because the prefix a client puts in front of a tool depends on which plugin registered the server first.
+
+A change to a plugin raises the `version` in its manifest. Claude Code delivers a change to people who already installed the plugin only when that version changes.
 
 ## Authentication
 
@@ -34,43 +40,40 @@ Two things must be true for tool calls to succeed:
 
 ## Marketplace
 
-Each catalog is the smallest file its client accepts. The Codex catalog is a name and one entry. The Claude Code catalog adds the `owner` field Claude Code requires and points its entry at `mcp.json`, because Claude Code reads neither the root manifest nor the standard MCP file and otherwise would install the skill without the server. The Cursor catalog has the same shape as Claude Code's without that pointer. Claude Code and Codex install the plugin as `viam-agentic-kit@viam`; ChatGPT and Cursor pick it by name in their UI.
-
-Register a catalog from a local checkout or from GitHub. The repository is `viamrobotics/viam-agentic-kit`; its visibility is internal, so a client needs GitHub access that can read it. The GitHub forms below read the default branch, which does not hold this kit until it is merged. Until then, name the branch where the client allows it: `--ref <branch>` for Codex, `#<branch>` for Claude Code, and the **Branch, tag, or commit** field of a ChatGPT workspace import.
-
-## Install
-
-The sections below assume a checkout at `./viam-agentic-kit` where a local path is used.
+`.claude-plugin/marketplace.json` names the marketplace `viam` and lists each plugin with its folder as the source. Claude Code reads it, and Codex reads it as a Claude-compatible catalog. The plugins install as `viam-agentic-kit@viam` and `isaac-sim@viam`. Register the catalog from GitHub (`viamrobotics/viam-agentic-kit`) or from a local checkout:
 
 ```sh
 git clone https://github.com/viamrobotics/viam-agentic-kit.git
 ```
 
+## Install
+
 ### Codex CLI
 
-Register the catalog, install the plugin, and sign in to the `viam` server it declares:
+Register the catalog, add the plugins, and sign in to the `viam` server they declare:
 
 ```sh
-codex plugin marketplace add ./viam-agentic-kit        # or: codex plugin marketplace add viamrobotics/viam-agentic-kit
+codex plugin marketplace add viamrobotics/viam-agentic-kit    # or: codex plugin marketplace add ./viam-agentic-kit
 codex plugin add viam-agentic-kit@viam
+codex plugin add isaac-sim@viam                                # for Isaac Sim work
 codex mcp login viam
 ```
 
-`codex mcp list` then lists `viam` as enabled; its Auth column reads `Not logged in` until the browser sign-in completes, which was not run here. Codex prefixes a plugin's skills with the plugin name, so in a session `/skills` lists `viam-agentic-kit:obstacle-setup` and `/mcp` lists `viam`. Invoke the skill by mentioning it:
+`codex mcp list` then lists `viam` once. Codex prefixes a plugin's skills with the plugin name, so in a session `/skills` lists `viam-agentic-kit:viam-skills` and `isaac-sim:workcell-design`, and `/mcp` lists `viam`. Codex ignores the core plugin's `dependencies` entry and the subagents. Invoke a skill by mentioning it:
 
 ```sh
-codex '$viam-agentic-kit:obstacle-setup Add a table obstacle to my machine "rover": 1000 by 700 by 25 mm, arm base centered.'
+codex '$isaac-sim:workcell-design Help me design a simulated workcell for picking a block with one arm.'
 ```
 
-To remove the kit, run `codex plugin remove viam-agentic-kit@viam` and then `codex plugin marketplace remove viam`.
+To remove the kit, run `codex plugin remove isaac-sim@viam`, `codex plugin remove viam-agentic-kit@viam`, and then `codex plugin marketplace remove viam`.
 
 ### ChatGPT
 
-ChatGPT gets the plugin from a marketplace and the tools from the plugin's MCP server.
+ChatGPT gets the plugins from a marketplace and the tools from the plugins' MCP server.
 
 Desktop app: OpenAI documents the desktop app as the place to install and test a local plugin, from a marketplace registered with `codex plugin marketplace add` as in the Codex section. A plugin that declares an MCP server is marked **Desktop only**, so it does not load in ChatGPT on the web or on mobile.
 
-Workspace: an admin opens **Admin > Plugins**, selects **Add**, then **Import marketplace**, and enters the repository URL `https://github.com/viamrobotics/viam-agentic-kit` in **Source**, with **Path** left empty and, until the kit is merged, this branch in **Branch, tag, or commit**. The import accepts `.agents/plugins/marketplace.json` or `.claude-plugin/marketplace.json`; OpenAI documents no precedence between them, and both list the same single plugin. The imported plugin is again Desktop only.
+Workspace: an admin opens **Admin > Plugins**, selects **Add**, then **Import marketplace**, and enters the repository URL `https://github.com/viamrobotics/viam-agentic-kit` in **Source**, with **Path** left empty. The import accepts `.claude-plugin/marketplace.json`, which lists both plugins. The imported plugins are again Desktop only.
 
 Web, tools only: open **Plugins**, select the plus button, then **Add custom MCP server**. Enter a name, the server URL `https://app.viam.com/mcp`, and choose **OAuth** for authentication. Create it as a plugin, install it, and mention it with `@` in a prompt. Adding a custom MCP server needs developer mode. OpenAI's Help Center documents it for Business and Enterprise/Edu workspaces on ChatGPT web, where an admin turns it on under **Workspace Settings > Permissions & Roles** and each eligible user then enables it in their own settings; Pro users can enable it themselves but can connect only MCP servers with read/fetch permissions, which this server, with its write tools, may not satisfy. See [Developer mode and MCP apps in ChatGPT](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt).
 
@@ -78,49 +81,60 @@ None of the ChatGPT flows was run here.
 
 ### Claude
 
-Claude on the web and in the desktop app is not expected to install this plugin. Its **Upload plugin** route requires a Claude manifest at `.claude-plugin/plugin.json`, and Anthropic's directory lists a plugin without one for Claude Code only, not for claude.ai or Cowork; this kit keeps the plugin in the Agent Plugins layout only. Adding this repository under **Customize > Plugins > Add > Add marketplace** was not tried. Claude gets the same tools and the same skill in two steps instead:
+Installing these plugins in Claude on the web or in the desktop app was not tried. Claude gets the same tools and skills in two steps instead:
 
-Tools: on a Free, Pro, or Max plan, go to **Customize > Connectors**, click **Add custom connector**, and enter `https://app.viam.com/mcp` as the server URL. If the dialog asks, choose **Sign in now** for authentication and **Register automatically** for the OAuth client, then click **Add**. Sign in to Viam when prompted. On a Team or Enterprise plan, an Owner adds the connector under **Organization settings > Connectors** (**Add**, then **Custom**), after which each member opens **Customize > Connectors** and clicks **Connect**. Free accounts can add one custom connector.
+Tools: on a Free, Pro, or Max plan, go to **Customize > Connectors**, click **Add custom connector**, and enter `https://app.viam.com/mcp` as the server URL. If the dialog asks, choose **Sign in now** for authentication and **Register automatically** for the OAuth client, then click **Add**. Sign in to Viam when prompted. On a Team or Enterprise plan, an Owner adds the connector under **Organization settings > Connectors** (**Add**, then **Custom**), after which each member opens **Customize > Connectors** and clicks **Connect**. Free accounts can add one custom connector. The connector brings the server's own skills through `retrieve_skill`.
 
-Skill: zip the `skills/obstacle-setup` folder so that the folder is at the top level of the archive, go to **Customize > Skills**, click **+**, then **+ Create skill**, choose **Upload a skill**, and select the ZIP. Custom skills require code execution to be enabled under **Settings > Capabilities** (or by an Owner under **Organization settings > Plugins & skills** on Team and Enterprise). Neither Claude flow was run here.
+Skills: zip a skill folder, such as `plugins/isaac-sim/skills/workcell-design`, so that the folder is at the top level of the archive, go to **Customize > Skills**, click **+**, then **+ Create skill**, choose **Upload a skill**, and select the ZIP. Custom skills require code execution to be enabled under **Settings > Capabilities** (or by an Owner under **Organization settings > Plugins & skills** on Team and Enterprise). Neither Claude flow was run here.
 
 ### Claude Code
 
-Register the catalog, install the plugin, and sign in to the server the plugin registers:
+Register the catalog, install the plugins, and sign in to the server they register:
 
 ```sh
-claude plugin marketplace add ./viam-agentic-kit       # or: claude plugin marketplace add viamrobotics/viam-agentic-kit
+claude plugin marketplace add viamrobotics/viam-agentic-kit    # or: claude plugin marketplace add ./viam-agentic-kit
 claude plugin install viam-agentic-kit@viam
-claude mcp login plugin:viam-agentic-kit:viam           # or /mcp inside a session
+claude plugin install isaac-sim@viam                           # for Isaac Sim work
+claude mcp login plugin:viam-agentic-kit:viam                  # or /mcp inside a session
 ```
 
-On Claude Code 2.1.292 or later, the first two commands collapse into one:
+Inside a session the skills are `/viam-agentic-kit:viam-skills` and `/isaac-sim:workcell-design`, and the subagents are `@agent-viam-agentic-kit:obstacle-planner` and `@agent-isaac-sim:visual-spatial`. `/mcp` lists the server once, as `plugin:viam-agentic-kit:viam`, or as `plugin:isaac-sim:viam` when only `isaac-sim` is installed. The browser sign-in was not run here. If your claude.ai account already has the Viam connector from the Claude section and you are signed in to Claude Code with that account rather than an API key, the connector is available in Claude Code as well, under its claude.ai name.
 
-```sh
-claude plugin install viam-agentic-kit --marketplace viamrobotics/viam-agentic-kit
-```
-
-Inside a session the skill is `/viam-agentic-kit:obstacle-setup` and `/mcp` lists `plugin:viam-agentic-kit:viam`. The browser sign-in was not run here. If your claude.ai account already has the Viam connector from the Claude section and you are signed in to Claude Code with that account rather than an API key, the connector is available in Claude Code as well, under its claude.ai name.
+`viam-agentic-kit` 0.2.0 lists `isaac-sim` under `dependencies`, so installing or updating it also installs `isaac-sim`. While that entry exists, Claude Code refuses to disable `isaac-sim`, and uninstalling it stops the core plugin from loading. The entry only carries existing users through the split and goes away in the next core release. Running `claude plugin install isaac-sim@viam` yourself marks it as installed on purpose, so it stays when the entry goes.
 
 ### Cursor
 
-Put the checkout in Cursor's local plugin folder and reload:
+Cursor loads each folder in `~/.cursor/plugins/local/` as one plugin, reading its `.claude-plugin/plugin.json`, `skills/`, `agents/` and `.mcp.json`; it does not read the catalog there. Clone the repository into that folder under a name that starts with a dot, which Cursor skips, and link each plugin folder next to it:
 
 ```sh
-git clone https://github.com/viamrobotics/viam-agentic-kit.git ~/.cursor/plugins/local/viam-agentic-kit
+mkdir -p ~/.cursor/plugins/local && cd ~/.cursor/plugins/local
+git clone https://github.com/viamrobotics/viam-agentic-kit.git .viam-agentic-kit
+ln -s .viam-agentic-kit/plugins/viam-agentic-kit viam-agentic-kit
+ln -s .viam-agentic-kit/plugins/isaac-sim isaac-sim                # for Isaac Sim work
 ```
 
-Then restart Cursor or run **Developer: Reload Window**. Cursor reads the root `plugin.json`, the `skills/` directory, and `mcp.json`. Open **Customize** in the sidebar to confirm the `obstacle-setup` skill and the `viam` MCP server are listed, and sign in to Viam from the server's entry before using the tools; Cursor supports OAuth for remote servers, but this sign-in was not run here. The skill is `/obstacle-setup` in Agent chat. On Teams and Enterprise plans, admins control local plugins with **Allow Local Plugin Imports** under **Dashboard > Settings > Security & Identity > Marketplace and Plugins**; it is off by default on Enterprise.
+Then restart Cursor or run **Developer: Reload Window**. Cursor follows a link only when it resolves inside `~/.cursor/plugins/local`, so a link to a clone elsewhere is skipped. `git -C ~/.cursor/plugins/local/.viam-agentic-kit pull` updates both plugins. Open **Customize** in the sidebar to confirm the skills and one Viam MCP server, and sign in to Viam from the server's entry. On Teams and Enterprise plans, admins control local plugins with **Allow Local Plugin Imports** under **Dashboard > Settings > Security & Identity > Marketplace and Plugins**; it is off by default on Enterprise. Cursor also reads the catalog when the repository is added under **Customize > Plugins > Add > From GitHub Repository**, and then offers both plugins. Cursor was not run here.
 
-Distributing this kit through a Cursor marketplace needs a team marketplace, a Teams and Enterprise feature; Cursor's public marketplace lists only Cursor-reviewed official plugins. Cursor's docs say team marketplaces can distribute Agent Plugins, and the path is the Dashboard under **Plugins & MCPs**, where an admin uses **Import from Repo** with this repository's URL (GitHub, GitLab, Bitbucket, and Azure DevOps are accepted), after which members install from **Customize**. The kit ships `.cursor-plugin/marketplace.json` for that import, with one entry whose source is the repository root. Cursor's reference resolves an entry by looking for a `.cursor-plugin/plugin.json` in the entry's directory and otherwise falling back to folder-based discovery, but shows no example of an entry pointing at an Agent Plugins root manifest, so treat the import as untested; if it does not index the plugin, the local plugin folder above is the documented alternative. No Cursor flow was run here.
+## Updating from 0.1.x
+
+Up to 0.1.4, `viam-agentic-kit` was one plugin at the repository root with the skills `obstacle-setup`, `workcell-design`, `episode-capture` and `isaac-sim-module`. From 0.2.0, the Isaac Sim skills and the `visual-spatial` subagent are in `isaac-sim`, and `obstacle-setup` is replaced by the server's own `set-up-obstacles` skill. Existing installs update this way:
+
+- Claude Code: `claude plugin update viam-agentic-kit@viam`, then restart Claude Code. The update installs `isaac-sim` as well.
+- Codex: `codex plugin marketplace upgrade viam`, then `codex plugin add isaac-sim@viam`. Codex does not add `isaac-sim` on its own. It may already have upgraded the marketplace by itself at startup, which moves the core to 0.2.0 and leaves the Isaac Sim skills out until you add `isaac-sim`.
+- Cursor: after a `git pull`, the old clone in `~/.cursor/plugins/local/viam-agentic-kit` loads as an empty plugin. Rename it to the dot name from the Cursor section and link the plugin folders, then reload; Cursor may ask you to sign in to Viam again:
+
+  ```sh
+  cd ~/.cursor/plugins/local && mv viam-agentic-kit .viam-agentic-kit && git -C .viam-agentic-kit pull
+  ln -s .viam-agentic-kit/plugins/viam-agentic-kit viam-agentic-kit && ln -s .viam-agentic-kit/plugins/isaac-sim isaac-sim
+  ```
 
 ## Try it
 
-Ask something the skill covers, on a machine with an arm you can reconfigure:
+Ask something the server's `set-up-obstacles` skill covers, on a machine with an arm you can reconfigure:
 
 > Add a table obstacle to my machine "rover": the table is 1000 by 700 by 25 mm and the arm base is centered on it.
 
-The assistant should call `list_machines` with the name and `read_machine_config` to check for an existing table, then `add_machine_config_item` to create the `table` component and `update_machine_config_item` to give it a frame, and finally `read_machine_config` again to confirm the frame. Both write calls change the machine's saved configuration at once; the client asks you to approve each one.
+The assistant should load `set-up-obstacles` with `retrieve_skill`, or in Claude Code hand the job to `obstacle-planner`. It then calls `list_machines` with the name, `read_machine_metadata` to check that the part runs viam-server 1.12.0 or later, and `read_machine_config` to check for an existing table, then `add_machine_config_item` to create the `table` component as an `rdk:builtin:obstacle` and `update_machine_config_item` to give it a frame, and finally `read_machine_config` again to confirm the frame. Both write calls change the machine's saved configuration at once; the client asks you to approve each one.
 
 A connectivity check that changes nothing and needs no skill:
 
@@ -130,18 +144,18 @@ That is a single call to `list_organizations`.
 
 ## Compatibility
 
-Verified on Linux with the files in this repository. "OAuth discovery" means the client fetched the OAuth metadata, registered itself, and printed the Viam sign-in URL; the browser sign-in itself was not run.
+Verified on Linux with the files in this repository, each client with an empty configuration directory, against a git remote whose default branch moved from the 0.1.4 commit to this layout. No client signed in to Viam.
 
-| Client | Catalog | Verified |
-| --- | --- | --- |
-| Codex CLI 0.162.0 | `.agents/plugins/marketplace.json` | marketplace add from a local path and from GitHub (`--ref` to this branch), plugin install, skill listed as `viam-agentic-kit:obstacle-setup` in the rendered session prompt, `viam` listed by `codex mcp list`, OAuth discovery |
-| ChatGPT | `.agents/plugins/marketplace.json` | not run; follows OpenAI's plugin management and custom MCP server documentation |
-| Claude (claude.ai) | none; connector and skill upload instead | not run; follows Claude's connector and skills documentation |
-| Claude Code 2.1.296 | `.claude-plugin/marketplace.json` | `claude plugin validate` passes, marketplace add from a local path and from GitHub (`#branch`), the one-step `--marketplace` install, plugin install, inventory lists the skill and the `viam` server, OAuth discovery for `plugin:viam-agentic-kit:viam` |
-| Cursor | `.cursor-plugin/marketplace.json` | not run; the catalog follows Cursor's documented shape, and whether its entry resolves to a root Agent Plugins manifest is undocumented |
+| Client | Verified |
+| --- | --- |
+| Claude Code 2.1.322 | install of both plugins, of `viam-agentic-kit` alone (which brings `isaac-sim`), and of `isaac-sim` alone; update of a 0.1.4 install with `claude plugin update viam-agentic-kit@viam`; skills and subagents listed by `claude plugin details`; one Viam server in `claude mcp list` every time |
+| Codex CLI 0.169.0 | install of both plugins and of the core alone; update of a 0.1.4 install with `codex plugin marketplace upgrade viam` and `codex plugin add isaac-sim@viam`, which ends in the same state as a fresh install; skills listed as `<plugin>:<skill>` in the rendered session prompt; one `viam` server in `codex mcp list` every time |
+| Cursor 3.32.23 | not run; the steps above follow its plugin loader's code |
+| ChatGPT | not run; follows OpenAI's plugin management and custom MCP server documentation |
+| Claude (claude.ai) | not run; follows Claude's connector and skills documentation |
 
-`plugin.json` and `mcp.json` validate against the Agent Plugins 1.0.0 JSON Schemas. `claude plugin validate` passes on the repository with one warning, that the catalog has no description, which is omitted to keep it thin. The skill passes the Agent Skills reference validator (`agentskills validate`). The endpoint's tool catalog was confirmed live through an authenticated claude.ai custom connector: `list_organizations` and `list_machines` returned data, and no Viam resource was changed.
+`claude plugin validate` passes at the repository root and in each plugin folder. At the root it warns that the catalog has no description, which is omitted to keep it thin.
 
 ## Keeping the kit in step with the server
 
-Tool names, inputs, and outputs are defined by the server. The skill is adapted from the Viam app's assisted-setup obstacle reference, with its tool names mapped to the MCP server's `read_machine_config`, `add_machine_config_item`, and `update_machine_config_item`. When the server changes, update the skill; the full catalog is in the [MCP server reference](https://docs.viam.com/reference/mcp/). The three catalogs change only when the marketplace name, the plugin name, or the MCP file name changes.
+Tool names, inputs, and outputs are defined by the server, and so are the skills it serves; neither is copied into this repository. When the server changes, update the plugin skills and agents that name its tools and raise each changed plugin's `version`. The full tool catalog is in the [MCP server reference](https://docs.viam.com/reference/mcp/). The catalog changes only when a plugin is added, renamed, or moved.
