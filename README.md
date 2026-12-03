@@ -36,7 +36,7 @@ Two things must be true for tool calls to succeed:
 
 Each catalog is the smallest file its client accepts. The Codex catalog is a name and one entry. The Claude Code catalog adds the `owner` field Claude Code requires and points its entry at `mcp.json`, because Claude Code reads neither the root manifest nor the standard MCP file and otherwise would install the skill without the server. The Cursor catalog has the same shape as Claude Code's without that pointer. Claude Code and Codex install the plugin as `viam-agentic-kit@viam`; ChatGPT and Cursor pick it by name in their UI.
 
-Register a catalog from a local checkout or from GitHub. The repository is `viamrobotics/viam-agentic-kit` and is public. The GitHub forms below read the default branch, `main`. Only `main` changes through review (see [Contributing](#contributing)), so do not point a client at another branch or tag.
+Register a catalog from a local checkout or from GitHub. The repository is `viamrobotics/viam-agentic-kit` and is public. The GitHub forms below read the default branch, `main`. Other branches hold unreviewed work, so do not point a client at them.
 
 ## Install
 
@@ -150,8 +150,6 @@ Tool names, inputs, and outputs are defined by the server. The skill is adapted 
 
 Anyone at Viam can contribute: push a branch, or fork the repository, and open a pull request against `main`. Plugin users install from `main`, so what merges there is what they get.
 
-The Fleet team (`@viamrobotics/fleet-management`) reviews. [`.github/CODEOWNERS`](.github/CODEOWNERS) makes it the owner of everything, so GitHub requests its review automatically. A pull request merges only after a code owner approves it. The latest push must be approved by someone other than the person who pushed it, and new commits dismiss earlier approvals, so what merges is what was approved. The [`Protect main`](https://github.com/viamrobotics/viam-agentic-kit/rules/28699079) ruleset blocks direct pushes, force pushes and deletion of `main` for everyone, admins included.
-
-To make another team an owner of its skill folder, follow the comment in `.github/CODEOWNERS`.
+A pull request needs one approval from someone else at Viam with write access. Merge it with **Squash and merge**. Only admins can push to `main` directly.
 
 Workflows get a read-only `GITHUB_TOKEN`; a job that needs more asks for it with `permissions:`.
