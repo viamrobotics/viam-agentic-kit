@@ -113,7 +113,7 @@ ln -s .viam-agentic-kit/plugins/viam-agentic-kit viam-agentic-kit
 ln -s .viam-agentic-kit/plugins/isaac-sim isaac-sim                # for Isaac Sim work
 ```
 
-Then restart Cursor or run **Developer: Reload Window**. Cursor follows a link only when it resolves inside `~/.cursor/plugins/local`, so a link to a clone elsewhere is skipped. `git -C ~/.cursor/plugins/local/.viam-agentic-kit pull` updates both plugins. Open **Customize** in the sidebar to confirm the skills and one Viam MCP server, and sign in to Viam from the server's entry. On Teams and Enterprise plans, admins control local plugins with **Allow Local Plugin Imports** under **Dashboard > Settings > Security & Identity > Marketplace and Plugins**; it is off by default on Enterprise. Cursor was not run here.
+Then restart Cursor or run **Developer: Reload Window**. Cursor follows a link only when it resolves inside `~/.cursor/plugins/local`, so a link to a clone elsewhere is skipped. `git -C ~/.cursor/plugins/local/.viam-agentic-kit pull` updates both plugins. Open **Customize** in the sidebar to confirm the skills and one Viam MCP server, and sign in to Viam from the server's entry. On Teams and Enterprise plans, admins control local plugins with **Allow Local Plugin Imports** under **Dashboard > Settings > Security & Identity > Marketplace and Plugins**; it is off by default on Enterprise. Cursor also reads the catalog when the repository is added under **Customize > Plugins > Add > From GitHub Repository**, and then offers both plugins. Cursor was not run here.
 
 ## Updating from 0.1.x
 
@@ -121,7 +121,7 @@ Up to 0.1.4, `viam-agentic-kit` was one plugin at the repository root with the s
 
 - Claude Code: `claude plugin update viam-agentic-kit@viam`, then restart Claude Code. The update installs `isaac-sim` as well.
 - Codex: `codex plugin marketplace upgrade viam`, then `codex plugin add isaac-sim@viam`. Codex does not add `isaac-sim` on its own. It may already have upgraded the marketplace by itself at startup, which moves the core to 0.2.0 and leaves the Isaac Sim skills out until you add `isaac-sim`.
-- Cursor: after a `git pull`, the old clone in `~/.cursor/plugins/local/viam-agentic-kit` loads as an empty plugin. Rename it to the dot name from the Cursor section and link the plugin folders:
+- Cursor: after a `git pull`, the old clone in `~/.cursor/plugins/local/viam-agentic-kit` loads as an empty plugin. Rename it to the dot name from the Cursor section and link the plugin folders, then reload; Cursor may ask you to sign in to Viam again:
 
   ```sh
   cd ~/.cursor/plugins/local && mv viam-agentic-kit .viam-agentic-kit && git -C .viam-agentic-kit pull
