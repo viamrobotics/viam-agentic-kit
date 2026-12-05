@@ -41,7 +41,7 @@ SKILL_NAME = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 HOME = re.compile(r"(app-skills/(?:mcp|assistant|common)|assisted-setups/skills|plugins/([^/]+)/skills)/([^/]+)/SKILL\.md")
 GROUPS = ("app-skills/mcp", "app-skills/assistant", "app-skills/common")
 URL_SAFE = re.compile(r"[A-Za-z0-9._~-]+")
-MCP, ASSISTANT, PLUGIN_USERS = "the MCP server", "the config assistant", "plugin users"
+MCP, ASSISTANT = "the MCP server", "the config assistant"
 
 # A citation: a known skill name in backticks, a retrieve_skill call's quoted name and path, or a skill://viam/ address.
 BACKTICKED = re.compile(rf"`({SKILL_NAME})`")
@@ -126,10 +126,10 @@ def citations(text: str, known: set) -> list[tuple[str, str | None]]:
     return [(name, path or None) for name, path in cited]
 
 
-def audiences(home: str) -> tuple:
-    """Who gets a skill kept in this home folder."""
-    return {"app-skills/mcp": (MCP, PLUGIN_USERS), "app-skills/common": (MCP, ASSISTANT, PLUGIN_USERS),
-            "app-skills/assistant": (ASSISTANT,), "assisted-setups/skills": (ASSISTANT,)}.get(home, (PLUGIN_USERS,))
+def audiences(home: str, plugin: str | None) -> tuple:
+    """Who gets a skill kept in this home folder (plugin users also get the MCP server's)."""
+    return {"app-skills/mcp": (MCP,), "app-skills/common": (MCP, ASSISTANT), "app-skills/assistant": (ASSISTANT,),
+            "assisted-setups/skills": (ASSISTANT,)}.get(home, (f"{plugin} plugin users",))
 
 
 def git(kit: Path, *args: str) -> str:
@@ -334,12 +334,11 @@ def check(kit: Path, base: str | None = None) -> list[str]:
         old = {}
         for p in git(kit, "ls-tree", "-r", "--name-only", fork, "--", "app-skills", "assisted-setups", "plugins").splitlines():
             m = HOME.fullmatch(p)
-            for audience in audiences(m[1]) if m else ():
+            for audience in audiences(m[1], m[2]) if m else ():
                 old.setdefault((audience, m[3]), m[0][: -len("/SKILL.md")])
-        now = {(audience, s["name"]) for s in skills.values() for audience in audiences(s["home"])}
         lost = {}
         for (audience, name), folder in sorted(old.items()):
-            if (audience, name) not in now and name not in RETIRED_SKILLS:
+            if name not in gets.get(audience, {}) and name not in RETIRED_SKILLS:
                 lost.setdefault((name, folder), []).append(audience)
         for (name, folder), who in lost.items():
             err(folder, f"skill {name} no longer reaches {' or '.join(who)} as it does on {base}; "
