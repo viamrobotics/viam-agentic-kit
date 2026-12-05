@@ -141,6 +141,8 @@ CASES = [
     ("published name gone", {"app-skills/common/gamma/SKILL.md": None}, "skill gamma no longer reaches", "main"),
     ("name gone for one consumer only", {"app-skills/assistant/notes/SKILL.md": None},
      "skill notes no longer reaches the config assistant", "main"),
+    ("skill moved to another plugin", {HELPER: None, "plugins/sim/skills/helper/SKILL.md": GOOD[HELPER]},
+     "skill helper no longer reaches core plugin users", "main"),
 ]
 
 
@@ -179,7 +181,7 @@ class CheckTest(unittest.TestCase):
     def test_version_raise_and_recorded_retirement_pass(self):
         rename = {"plugins/sim/skills/sim-tips/SKILL.md": None, "plugins/sim/skills/tips/SKILL.md": skill("tips"),
                   "plugins/sim/.claude-plugin/plugin.json": manifest("sim", "1.0.1")}
-        self.assertIn("skill sim-tips no longer reaches plugin users", "\n".join(check.check(self.kit(rename), "main")))
+        self.assertIn("skill sim-tips no longer reaches sim plugin users", "\n".join(check.check(self.kit(rename), "main")))
         mcp_keeps_notes = {"app-skills/assistant/notes/SKILL.md": None, "assisted-setups/skills/delta/SKILL.md": skill("delta")}
         with mock.patch.dict(check.RETIRED_SKILLS, {"sim-tips": "renamed tips", "notes": "the MCP server's only"}):
             self.assertEqual(check.check(self.kit(rename), "main"), [])
