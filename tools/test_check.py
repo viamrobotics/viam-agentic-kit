@@ -91,7 +91,7 @@ CASES = [
      "the MCP server would get two skills named deploy-ml-model"),
     ("name twice for the assistant", {"assisted-setups/skills/notes/SKILL.md": skill("notes")},
      "the config assistant would get two skills named notes"),
-    ("retired name used again", {"plugins/core/skills/obstacle-setup/SKILL.md": skill("obstacle-setup")}, "is retired"),
+    ("retired name used again", {"plugins/core/skills/obstacle-setup/SKILL.md": skill("obstacle-setup")}, "is retired", "main"),
     ("symlink", {"plugins/core/skills/helper/again.md": ("->", "SKILL.md")}, "is a symlink"),
     ("hidden file", {"plugins/core/skills/helper/.notes.md": "x\n"}, "is hidden"),
     ("name unsafe in a URL", {"plugins/core/skills/helper/references/my notes.md": "x\n"}, "not safe in a URL"),
@@ -180,8 +180,10 @@ class CheckTest(unittest.TestCase):
         rename = {"plugins/sim/skills/sim-tips/SKILL.md": None, "plugins/sim/skills/tips/SKILL.md": skill("tips"),
                   "plugins/sim/.claude-plugin/plugin.json": manifest("sim", "1.0.1")}
         self.assertIn("skill sim-tips no longer reaches plugin users", "\n".join(check.check(self.kit(rename), "main")))
-        with mock.patch.dict(check.RETIRED_SKILLS, {"sim-tips": "renamed tips"}):
+        mcp_keeps_notes = {"app-skills/assistant/notes/SKILL.md": None, "assisted-setups/skills/delta/SKILL.md": skill("delta")}
+        with mock.patch.dict(check.RETIRED_SKILLS, {"sim-tips": "renamed tips", "notes": "the MCP server's only"}):
             self.assertEqual(check.check(self.kit(rename), "main"), [])
+            self.assertEqual(check.check(self.kit(mcp_keeps_notes), "main"), [])
 
     def test_using_viam_lists_the_other_mcp_skills(self):
         others = ["alpha", "deploy-ml-model", "gamma", "notes", "set-up-obstacles"]
