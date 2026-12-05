@@ -216,8 +216,6 @@ def check(kit: Path, base: str | None = None) -> list[str]:
                 err(p, f"name {name!r} is not lowercase letters, digits and single hyphens, at most 64 characters")
             if not (isinstance(description, str) and 0 < len(description) <= 1024):
                 err(p, "description is empty or longer than 1,024 characters")
-        if m[3] in RETIRED_SKILLS:
-            err(folder, f"skill {m[3]} is retired ({RETIRED_SKILLS[m[3]]}): pick a new name")
         skill["description"] = description if isinstance(description, str) else ""
 
     # Who gets which skill: no consumer gets one name twice.
@@ -346,6 +344,9 @@ def check(kit: Path, base: str | None = None) -> list[str]:
         for (name, folder), who in lost.items():
             err(folder, f"skill {name} no longer reaches {' or '.join(who)} as it does on {base}; "
                         "if that is intended, add it to RETIRED_SKILLS in tools/check.py")
+        for s in skills.values():
+            if s["name"] in RETIRED_SKILLS and s["name"] not in {name for _, name in old}:
+                err(s["folder"], f"skill {s['name']} is retired ({RETIRED_SKILLS[s['name']]}): pick a new name")
         for plugin in plugins:
             manifest = f"plugins/{plugin}/.claude-plugin/plugin.json"
             try:
