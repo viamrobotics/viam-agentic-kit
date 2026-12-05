@@ -118,8 +118,8 @@ def frontmatter(text: str) -> tuple[dict, str | None]:
 def citations(text: str, known: set) -> list[tuple[str, str | None]]:
     """Every (skill, path or None) the text cites."""
     cited = [(n, None) for n in BACKTICKED.findall(text) if n in known] + ADDRESS.findall(text)
-    for call in re.finditer(r"retrieve_skill", text):  # its arguments follow, up to a blank line or the next call
-        args = re.split(r"retrieve_skill|\n\s*\n", text[call.end():call.end() + 200], maxsplit=1)[0]
+    for call in re.finditer(r"retrieve_skill", text):  # its arguments follow, up to a full stop, a blank line or the next call
+        args = re.split(r"retrieve_skill|\n\s*\n|\.\s", text[call.end():call.end() + 200], maxsplit=1)[0]
         name, path = NAME_ARG.search(args), PATH_ARG.search(args)
         if name:
             cited.append((name[1], path[1] if path else None))
