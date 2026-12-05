@@ -163,9 +163,7 @@ def check(kit: Path, base: str | None = None) -> list[str]:
             return (kit / path).read_text(encoding="utf-8")
         except UnicodeDecodeError:
             err(path, "is not UTF-8")
-        except OSError as e:
-            err(path, f"cannot be read: {e.strerror}")
-        return ""
+            return ""
 
     def read_json(path: str) -> dict:
         try:
