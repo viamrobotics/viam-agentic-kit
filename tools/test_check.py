@@ -160,8 +160,8 @@ class CheckTest(unittest.TestCase):
         cls.addClassCleanup(shutil.rmtree, cls.tmp)
         cls.good = Path(cls.tmp, "good")
         write(cls.good, GOOD)
-        for args in (["init", "--quiet", "--initial-branch=main"], ["add", "."],
-                     ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "--quiet", "--message=good"]):
+        for args in (["init", "--quiet", "--initial-branch=main"], ["add", "--force", "."],  # whatever the developer's git config
+                     ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "--quiet", "--message=good"]):
             subprocess.run(["git", "-C", str(cls.good), *args], check=True)
 
     def kit(self, changes):
