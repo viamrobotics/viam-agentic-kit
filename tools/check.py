@@ -26,6 +26,7 @@ SHARED_REFERENCES = "../shared-references/"  # files every config assistant skil
 # Published skill names that are gone on purpose, with why. A retired name is not used again.
 RETIRED_SKILLS = {
     "obstacle-setup": "viam-agentic-kit 0.2.0: the MCP server's set-up-obstacles replaces it",
+    "sim-workcell-design": "viam-agentic-kit 0.1.0 (#5): renamed workcell-design",
 }
 
 # Text no skill or agent may contain, with why. Skill scripts are code and are not searched.
