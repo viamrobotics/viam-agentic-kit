@@ -351,9 +351,9 @@ def check(kit: Path, base: str | None = None) -> list[str]:
                        "put images in assisted-setups/images and link them")
         elif p.startswith("assisted-setups/images/") and p.count("/") > 2:
             err(p, "is in a folder in assisted-setups/images: the publish copies only the files directly in it")
-        elif p.startswith(("assisted-setups/images/", "assisted-setups/skill-index/")) and not all(
-                URL_SAFE.fullmatch(part) for part in p.split("/")[2:]):  # the publish's gcloud reads [ ] * ? as wildcards
-            err(p, "has a name that is not safe in a URL: use letters, digits, '.', '_', '-', '~'")
+        elif p.startswith(("assisted-setups/images/", "assisted-setups/skill-index/")) and not all(  # gcloud reads [ ] * ? as wildcards
+                URL_SAFE.fullmatch(part) and not part.startswith(".") for part in p.split("/")[2:]):
+            err(p, "has a name that is not safe in a URL: use letters, digits, '.', '_', '-', '~', not starting with '.'")
     setups, ids = {folder for folder, s in skills.items() if s["home"] == "assisted-setups/skills"}, {}
     for p in index_files:
         try:
