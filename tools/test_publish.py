@@ -98,9 +98,9 @@ class Publish(unittest.TestCase):
                     return subprocess.run(["git", "-C", f"{job}/content", *args], check=True, capture_output=True, text=True).stdout.strip()
 
                 def commit(files):  # returns the new commit
-                    for name, text in files.items():
-                        (Path(job, "content", name)).parent.mkdir(parents=True, exist_ok=True)
-                        (Path(job, "content", name)).write_text(text)
+                    for path, text in ((Path(job, "content", name), text) for name, text in files.items()):
+                        path.parent.mkdir(parents=True, exist_ok=True)
+                        path.write_text(text)
                     git("add", "-A")
                     git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "c")
                     return git("rev-parse", "HEAD")

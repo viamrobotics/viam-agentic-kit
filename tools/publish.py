@@ -99,8 +99,8 @@ def main() -> int:
     upload = new + changed if args.merge else new
     if upload:  # before the skills that link them
         gcloud("cp", *([] if args.merge else ["--no-clobber"]), *(str(src / "images" / n) for n in upload), f"gs://{BUCKET}/")
+    sources = [str(src / d) for d in ("skills", "skill-index") if (src / d).is_dir()]  # git keeps no empty folder
     for folder, removed in removals.items():
-        sources = [str(src / d) for d in ("skills", "skill-index") if (src / d).is_dir()]  # git keeps no empty folder
         if sources:
             gcloud("cp", "--recursive", "--cache-control=no-store", *sources, f"gs://{BUCKET}/{folder}/")
         if removed:
