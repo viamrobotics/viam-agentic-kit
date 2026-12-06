@@ -350,7 +350,6 @@ def check(kit: Path, base: str | None = None) -> list[str]:
         elif p.startswith("assisted-setups/images/") and p.count("/") > 2:
             err(p, "is in a folder in assisted-setups/images: the publish copies only the files directly in it")
     setups = {folder for folder, s in skills.items() if s["home"] == "assisted-setups/skills"}
-    builtin = {name.lower() for name, s in gets[ASSISTANT].items() if not s or s["home"] != "assisted-setups/skills"}
     for p in index_files:
         try:
             entry = json.loads(read(p))
@@ -369,10 +368,11 @@ def check(kit: Path, base: str | None = None) -> list[str]:
             if entry.get(key) is not None and not ok(entry[key]):
                 err(p, f"{key} is not {kind}")
         path, reference = entry.get("path"), entry.get("skillReference")
-        if isinstance(path, str) and "assisted-setups/" + posixpath.normpath("/" + path.strip()).lstrip("/") not in setups:
+        folder = "assisted-setups/" + posixpath.normpath("/" + path.strip()).lstrip("/") if nonempty(path) else ""
+        if folder and folder not in setups:
             err(p, f"path {path!r} is not a setup's folder with a SKILL.md in assisted-setups/skills")
-        if isinstance(reference, str) and reference.strip().lower() in builtin:  # the app matches names in any case
-            err(p, f"skillReference {reference!r} is a built-in skill of the config assistant, which this setup would replace")
+        elif folder and nonempty(reference) and reference != folder.rsplit("/", 1)[1]:  # so no setup takes another skill's name
+            err(p, f"skillReference {reference!r} is not {folder.rsplit('/', 1)[1]}, the setup at its path")
 
     # Plugins
     catalog, cataloged = ".claude-plugin/marketplace.json", set()
