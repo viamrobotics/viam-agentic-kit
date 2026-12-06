@@ -38,7 +38,7 @@ def card(**changes):
     """A setup's index file; a change to None leaves the field out."""
     entry = {"id": "delta", "name": "Delta", "skillReference": "delta", "description": "Set up delta.", "path": "skills/delta",
              "assistedSetupMessage": "Launch skill delta", "coverImage": PICTURE, "difficulty": "beginner", "features": ["Frames"],
-             "requirements": {"hardware": ["An arm"]}, "auto_triggers": [{"question": "Set up delta?", "fragment_ids": [],
+             "requirements": {"hardware": ["An arm"]}, "auto_triggers": [{"question": "Set up delta?", "fragment_ids": None,
                                                                            "models": [{"api": "rdk:component:arm", "model": "x:delta:arm"}]}],
              "unknownField": 1, **changes}
     return json.dumps({key: value for key, value in entry.items() if value is not None})
@@ -172,6 +172,8 @@ CASES = [
     ("trigger model without an api", {CARD: card(auto_triggers=[{"question": "Set up?", "models": [{"model": "x:delta:arm"}]}])},
      "auto_triggers is not a list of triggers"),
     ("trigger without models or fragments", {CARD: card(auto_triggers=[{"question": "Set up?", "models": []}])}, "auto_triggers is not"),
+    ("trigger list of another type", {CARD: card(auto_triggers=[{"question": "Set up?", "models": "", "fragment_ids": ["f1"]}])},
+     "auto_triggers is not"),
     ("index path without a SKILL.md", {CARD: card(path="skills/gone")}, "path 'skills/gone' is not a setup's folder"),
     ("index path inside a setup", {CARD: card(path="skills/delta/scripts")}, "path 'skills/delta/scripts' is not a setup's folder"),
     ("skillReference of an app skill", {CARD: card(skillReference="Run-Assisted-Setup")}, "is a built-in skill of the config assistant"),
