@@ -26,8 +26,6 @@ class Failed(Exception):
 
 
 class Client:
-    NAME = COMMAND = HOME = ""
-
     def __init__(self, home: Path):
         home.mkdir()
         self.home, self.env = home, {**os.environ, self.HOME: str(home)}
@@ -88,10 +86,6 @@ class Codex(Client):
         return [s["name"] for s in servers if s["name"] == "viam" or VIAM.search(json.dumps(s.get("transport")))]
 
 
-def skills_in(folder: Path) -> set[str]:
-    return {p.parent.name for p in folder.glob("skills/*/SKILL.md")}
-
-
 def check(kit: Path, clients) -> tuple[list[str], list[str]]:
     """Installs the kit's plugins on each client; returns (errors, warnings)."""
     catalog = json.loads((kit / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
@@ -117,7 +111,7 @@ def check(kit: Path, clients) -> tuple[list[str], list[str]]:
                 print(f"{client.NAME}: {name} lists {', '.join(sorted(listed)) or 'no skills'}")
                 # ponytail: a plugin from another repo is compared with the copy the client fetched, so a file
                 # the client drops on the way goes unnoticed; clone its source here if that starts to matter.
-                for skill in sorted(skills_in(folder or copy) - listed):
+                for skill in sorted({p.parent.name for p in (folder or copy).glob("skills/*/SKILL.md")} - listed):
                     problems.append(f"{client.NAME}: {name}: skill {skill} is in the plugin's folder but not listed")
             try:
                 servers = client.viam_servers()
