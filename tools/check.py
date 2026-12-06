@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import posixpath
 import re
 import shutil
 import subprocess
@@ -50,6 +51,42 @@ BACKTICKED = re.compile(rf"`({SKILL_NAME})`")
 NAME_ARG = re.compile(r"""\bname["'`]?\s*[:=]?\s*["'`]([\w-]+)["'`]""")
 PATH_ARG = re.compile(r"""\bpath["'`]?\s*[:=]?\s*["'`]([^"'`\s]+)["'`]""")
 ADDRESS = re.compile(r"skill://viam/([\w-]+)(?:/([\w./-]*\w))?")
+
+# A link to a file at the root of the bucket the app reads, where the publish copies assisted-setups/images.
+IMAGE = re.compile(r"""https?://storage\.googleapis\.com/ai-assistant-assets/([^\s"'()<>`]+)""")
+
+
+def nonempty(value) -> bool:
+    return isinstance(value, str) and value.strip() != ""
+
+
+def texts(value) -> bool:
+    return value is None or (isinstance(value, list) and all(isinstance(v, str) for v in value))
+
+
+def trigger(value) -> bool:
+    """An auto trigger the browser keeps: a question, and models or fragment ids it can read."""
+    if not isinstance(value, dict):
+        return False
+    models, fragments = value.get("models") or [], value.get("fragment_ids") or []
+    return (nonempty(value.get("question")) and isinstance(models, list) and isinstance(fragments, list) and bool(models or fragments)
+            and all(isinstance(m, dict) and nonempty(m.get("api")) and nonempty(m.get("model")) for m in models)
+            and all(nonempty(f) for f in fragments))
+
+
+# The optional fields of a setup's index file and the types the app's readers need: Go's skillCatalogEntry
+# (inference/assistant_assets.go) drops a file with any field of another type; the browser's parseTutorial
+# (ui/src/lib/api/assisted-setup.ts) drops what it can't read without a word. Other fields are free.
+INDEX_FIELDS = {
+    **{key: ("a string", lambda v: isinstance(v, str)) for key in ("description", "skillDescription", "shortDescription",
+                                                                   "estimatedTime", "coverImage", "author", "version", "lastUpdated")},
+    "difficulty": ("beginner, intermediate or advanced", lambda v: v in ("beginner", "intermediate", "advanced")),
+    "features": ("a list of strings", texts),
+    "requirements": ("an object whose hardware and optional are lists of strings",
+                     lambda v: isinstance(v, dict) and texts(v.get("hardware")) and texts(v.get("optional"))),
+    "auto_triggers": ("a list of triggers, each a question with models (api and model) or fragment_ids",
+                      lambda v: isinstance(v, list) and all(map(trigger, v))),
+}
 
 # Plain YAML values that some parser reads as a bool, null, number or date instead of a string.
 NOT_A_STRING = re.compile(r"""(?ix) ~ | null | true | false | yes | no | on | off | y | n | <<
@@ -261,12 +298,18 @@ def check(kit: Path, base: str | None = None) -> list[str]:
                     err(f"{s['folder']}/{f}", "is not UTF-8")
     readers += [(p, read(p), [f"{p.split('/')[1]} plugin users"]) for p in published
                 if re.fullmatch(r"plugins/[^/]+/agents/[^/]+\.md", p)]
+    index_files = [p for p in published if p.startswith("assisted-setups/skill-index/") and p.lower().endswith(".json")]
+    readers += [(p, read(p), []) for p in index_files]  # a setup's card and the description the assistant reads
+    images = {p[len("assisted-setups/images/"):] for p in published if p.startswith("assisted-setups/images/")}
     known = {s["name"] for s in skills.values()} | APP_MCP_SKILLS | APP_ASSISTANT_SKILLS | set(RETIRED_SKILLS)
     for p, text, consumers in readers:
         for pattern, why in RETIRED_PATTERNS.items():
             found = re.search(pattern, text.replace("\\_", "_"))
             if found:
                 err(p, f"{found[0]!r} is retired: {why}")
+        for link in IMAGE.finditer(text):
+            if link[1].rstrip(".,") not in images:
+                err(p, f"links {link[0].rstrip('.,')}, which is not in assisted-setups/images")
         for name, path in citations(text, known):
             problem = next(filter(None, (follow(c, name, path) for c in consumers)), None)
             if problem:
@@ -293,6 +336,43 @@ def check(kit: Path, base: str | None = None) -> list[str]:
         if listed_names != others:
             err(p, f"'## Other Viam skills' misses {sorted(others - listed_names)} and lists {sorted(listed_names - others)}, "
                    "unlike app-skills/mcp and app-skills/common")
+
+    # Under assisted-setups/
+    for p in published:
+        if p.startswith("assisted-setups/skills/"):
+            try:
+                binary = "\0" in (kit / p).read_bytes().decode("utf-8")
+            except UnicodeDecodeError:
+                binary = True
+            if binary:
+                err(p, "is binary: the app reads every file in a setup's folder as text; "
+                       "put images in assisted-setups/images and link them")
+        elif p.startswith("assisted-setups/images/") and p.count("/") > 2:
+            err(p, "is in a folder in assisted-setups/images: the publish copies only the files directly in it")
+    setups = {folder for folder, s in skills.items() if s["home"] == "assisted-setups/skills"}
+    builtin = {name.lower() for name, s in gets[ASSISTANT].items() if not s or s["home"] != "assisted-setups/skills"}
+    for p in index_files:
+        try:
+            entry = json.loads(read(p))
+        except ValueError as e:
+            err(p, f"cannot be read as JSON: {e}")
+            continue
+        if not isinstance(entry, dict):
+            err(p, "is not a JSON object")
+            continue
+        for key in ("id", "name", "skillReference", "assistedSetupMessage", "path"):
+            if not nonempty(entry.get(key)):
+                err(p, f"{key} is not a non-empty string, so the app drops this setup")
+        if not (nonempty(entry.get("description")) or nonempty(entry.get("skillDescription"))):
+            err(p, "has neither a description nor a skillDescription, so the app drops this setup")
+        for key, (kind, ok) in INDEX_FIELDS.items():
+            if entry.get(key) is not None and not ok(entry[key]):
+                err(p, f"{key} is not {kind}")
+        path, reference = entry.get("path"), entry.get("skillReference")
+        if isinstance(path, str) and "assisted-setups/" + posixpath.normpath("/" + path.strip()).lstrip("/") not in setups:
+            err(p, f"path {path!r} is not a setup's folder with a SKILL.md in assisted-setups/skills")
+        if isinstance(reference, str) and reference.strip().lower() in builtin:  # the app matches names in any case
+            err(p, f"skillReference {reference!r} is a built-in skill of the config assistant, which this setup would replace")
 
     # Plugins
     catalog = ".claude-plugin/marketplace.json"

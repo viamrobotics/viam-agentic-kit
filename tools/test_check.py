@@ -17,6 +17,9 @@ import check  # noqa: E402
 MCP = json.dumps({"mcpServers": {"viam": {"type": "http", "url": "https://app.viam.com/mcp"}}})
 HELPER = "plugins/core/skills/helper/SKILL.md"
 ALPHA = "app-skills/mcp/alpha/SKILL.md"
+DELTA = "assisted-setups/skills/delta/SKILL.md"
+CARD = "assisted-setups/skill-index/delta.json"
+PICTURE = "https://storage.googleapis.com/ai-assistant-assets/delta.webp"
 
 
 def skill(name, body="", extra="", description=None):
@@ -31,11 +34,21 @@ def agent(body):
     return f"---\nname: planner\ndescription: Plans.\n---\n\n{body}\n"
 
 
+def card(**changes):
+    """A setup's index file; a change to None leaves the field out."""
+    entry = {"id": "delta", "name": "Delta", "skillReference": "delta", "description": "Set up delta.", "path": "skills/delta",
+             "assistedSetupMessage": "Launch skill delta", "coverImage": PICTURE, "difficulty": "beginner", "features": ["Frames"],
+             "requirements": {"hardware": ["An arm"]}, "auto_triggers": [{"question": "Set up delta?", "fragment_ids": [],
+                                                                           "models": [{"api": "rdk:component:arm", "model": "x:delta:arm"}]}],
+             "unknownField": 1, **changes}
+    return json.dumps({key: value for key, value in entry.items() if value is not None})
+
+
 def catalog(*sources):
     return json.dumps({"name": "viam", "owner": {"name": "Viam"}, "plugins": [{"name": n, "source": s} for n, s in sources]})
 
 
-# A small kit that passes: two plugins, a skill in each app-skills group and an assisted setup.
+# A small kit that passes: two plugins, a skill in each app-skills group and an assisted setup with two cards.
 GOOD = {
     ".claude-plugin/marketplace.json": catalog(("core", "./plugins/core"), ("sim", "./plugins/sim"),
                                                ("remote", {"source": "git-subdir", "url": "https://github.com/viam-labs/remote.git",
@@ -58,7 +71,11 @@ GOOD = {
     "app-skills/assistant/notes/SKILL.md": skill("notes", "Use `edit-obstacle`, or call `retrieve_skill` with name `delta` "
                                                  "and path `../shared-references/frame-config.md`."),
     "app-skills/common/gamma/SKILL.md": skill("gamma", description="'Facts: both products'"),
-    "assisted-setups/skills/delta/SKILL.md": skill("delta", "Load `run-assisted-setup`, then `notes`."),
+    DELTA: skill("delta", f"Load `run-assisted-setup`, then `notes`. ![The cell]({PICTURE})"),
+    "assisted-setups/skills/delta/scripts/poses.sh": "echo poses\n",
+    CARD: card(),
+    "assisted-setups/skill-index/delta-page-2.json": card(id="delta-2", path="./skills/delta/", auto_triggers=None),
+    "assisted-setups/images/delta.webp": b"RIFF\x10\x00\x00\x00WEBPVP8 ",
 }
 
 # (rule, changes to GOOD (None deletes a file, ("->", target) makes a symlink), expected error[, base])
@@ -144,6 +161,29 @@ CASES = [
     (".mcp.json without mcpServers", {"plugins/sim/.mcp.json": json.dumps(json.loads(MCP)["mcpServers"])}, "has no mcpServers object"),
     ("descriptions over 4,000", {f"plugins/sim/skills/s{i}/SKILL.md": skill(f"s{i}", description="x" * 1000) for i in range(5)},
      "characters, over 4,000"),
+    ("index file not JSON", {CARD: "{"}, "delta.json: cannot be read as JSON"),
+    ("index file not an object", {CARD: "[]"}, "delta.json: is not a JSON object"),
+    ("index without an id", {CARD: card(id=None)}, "id is not a non-empty string, so the app drops this setup"),
+    ("index with a blank name", {CARD: card(name=" ")}, "name is not a non-empty string"),
+    ("index without a description", {CARD: card(description=None)}, "has neither a description nor a skillDescription"),
+    ("index field of another type", {CARD: card(version=2)}, "version is not a string"),
+    ("index features not a list", {CARD: card(features="Frames")}, "features is not a list of strings"),
+    ("index difficulty unknown", {CARD: card(difficulty="expert")}, "difficulty is not beginner, intermediate or advanced"),
+    ("index requirements not lists", {CARD: card(requirements={"hardware": "An arm"})}, "requirements is not an object"),
+    ("trigger model without an api", {CARD: card(auto_triggers=[{"question": "Set up?", "models": [{"model": "x:delta:arm"}]}])},
+     "auto_triggers is not a list of triggers"),
+    ("trigger without models or fragments", {CARD: card(auto_triggers=[{"question": "Set up?", "models": []}])}, "auto_triggers is not"),
+    ("index path without a SKILL.md", {CARD: card(path="skills/gone")}, "path 'skills/gone' is not a setup's folder"),
+    ("index path inside a setup", {CARD: card(path="skills/delta/scripts")}, "path 'skills/delta/scripts' is not a setup's folder"),
+    ("skillReference of an app skill", {CARD: card(skillReference="Run-Assisted-Setup")}, "is a built-in skill of the config assistant"),
+    ("skillReference of a kit skill", {CARD: card(skillReference="notes")}, "skillReference 'notes' is a built-in skill"),
+    ("image link to a missing file", {DELTA: skill("delta", "See https://storage.googleapis.com/ai-assistant-assets/gone.webp.")},
+     "links https://storage.googleapis.com/ai-assistant-assets/gone.webp, which is not in assisted-setups/images"),
+    ("cover image missing", {CARD: card(coverImage="https://storage.googleapis.com/ai-assistant-assets/gone.png")},
+     "delta.json: links https://storage.googleapis.com/ai-assistant-assets/gone.png"),
+    ("binary file in a setup", {"assisted-setups/skills/delta/assets/photo.png": b"\x89PNG\r\n\x1a\n"}, "photo.png: is binary"),
+    ("NUL in a setup's file", {"assisted-setups/skills/delta/references/notes.md": "a\0b"}, "notes.md: is binary"),
+    ("image in a folder", {"assisted-setups/images/old/delta.webp": b"RIFF"}, "is in a folder in assisted-setups/images"),
     ("change without a version raise", {HELPER: skill("helper", "Changed.")}, "raise its version above 1.0.0", "main"),
     ("new file without a version raise", {"plugins/core/skills/helper/references/new.md": "x\n"}, "raise its version above 1.0.0", "main"),
     ("published name gone", {"app-skills/common/gamma/SKILL.md": None}, "skill gamma no longer reaches", "main"),
@@ -224,7 +264,7 @@ def write(kit, files):
         if isinstance(content, tuple):
             os.symlink(content[1], target)
         else:
-            target.write_bytes(content.encode())
+            target.write_bytes(content if isinstance(content, bytes) else content.encode())
 
 
 if __name__ == "__main__":
