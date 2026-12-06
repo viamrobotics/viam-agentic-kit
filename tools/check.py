@@ -298,7 +298,7 @@ def check(kit: Path, base: str | None = None) -> list[str]:
     for entry in read_json(catalog).get("plugins", []):
         source = entry.get("source") if isinstance(entry, dict) else None
         if not isinstance(source, str):
-            continue  # a plugin in another repo: APP-18836 installs it
+            continue  # a plugin in another repo: tools/check_install.py installs it
         if not re.fullmatch(r"\./plugins/[^/]+/?", source):
             err(catalog, f"plugin {entry.get('name')}: source {source} is not ./plugins/<folder>")
             continue
