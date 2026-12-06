@@ -3,9 +3,11 @@
 
 Fails when a plugin does not install, when a client does not list a skill that the plugin's folder holds,
 or when the viam MCP server is not registered exactly once with every plugin installed. A plugin from
-another repo only warns. Each client starts from an empty configuration directory, so your own setup is
-left alone; nothing signs in and no model is called. Uses the claude and codex commands on your PATH;
-CI pins their versions in .github/workflows/check.yml.
+another repo only warns. Claude Code lists every skill folder whether or not the skill loads, so on Claude
+Code this proves the install, not that each skill loads; Codex lists only the skills it loads, and
+tools/check.py checks the skill files. Each client starts from an empty configuration directory, so your
+own setup is left alone; nothing signs in and no model is called. Uses the claude and codex commands on
+your PATH; CI pins their versions in .github/workflows/check.yml.
 """
 
 from __future__ import annotations
@@ -56,6 +58,7 @@ class Claude(Client):
         return Path(path)
 
     def skills(self, plugin: str) -> set[str]:
+        """Every skill folder Claude Code found, whether or not the skill loads."""
         listed = re.search(r"^\s*Skills \(\d+\)(.*)$", self.run("plugin", "details", plugin), re.M)
         return {s.strip() for s in listed[1].split(",")} - {""} if listed else set()
 
