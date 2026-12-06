@@ -215,6 +215,8 @@ class CheckTest(unittest.TestCase):
         self.assertIn("plugins/core: claude plugin validate refuses it", "\n".join(errors))
         errors = check.claude_validate(self.kit({"plugins/sim/.claude-plugin/plugin.json": '{"name": 5}'}))
         self.assertIn("plugins/sim: claude plugin validate refuses it", "\n".join(errors))
+        bare = self.kit({".claude-plugin/marketplace.json": json.dumps({"name": "viam", "owner": {"name": "Viam"}, "plugins": ["remote"]})})
+        self.assertIn(".: claude plugin validate refuses it", "\n".join(check.check(bare) + check.claude_validate(bare)))
 
 
 def write(kit, files):
