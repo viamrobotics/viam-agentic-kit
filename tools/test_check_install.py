@@ -4,8 +4,6 @@
 CI runs the real clients on the kit itself; this tests what the check makes of their output.
 """
 
-import contextlib
-import io
 import json
 import sys
 import tempfile
@@ -14,7 +12,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_install  # noqa: E402
-from check_install import Failed  # noqa: E402
 
 VIAM = {"type": "http", "url": "https://app.viam.com/mcp"}
 REMOTE = {"source": "git-subdir", "url": "https://github.com/viam-labs/remote.git", "path": "plugin"}
@@ -48,7 +45,7 @@ class CheckInstallTest(unittest.TestCase):
             added = f"plugin marketplace add {kit}"
             claude = replay(check_install.Claude(kit / "claude"), {
                 added: "", "plugin install core@viam": "", "plugin install skipped@viam": "",
-                "plugin install remote@viam": Failed("`claude plugin install remote@viam` fails: ✘ Failed to install plugin"),
+                "plugin install remote@viam": check_install.Failed("`claude plugin install remote@viam` fails: ✘ Failed to install plugin"),
                 "plugin list --json": [{"id": "core@viam", "installPath": "/cache/core"},
                                        {"id": "skipped@viam", "installPath": "/cache/skipped"},
                                        {"id": "cc-plugin-verbs@builtin", "version": "unknown"}],
@@ -64,8 +61,7 @@ class CheckInstallTest(unittest.TestCase):
                 "debug prompt-input": PROMPT,
                 "mcp list --json": [{"name": "viam", "transport": VIAM}, {"name": "viam2", "transport": VIAM}],
             })
-            with contextlib.redirect_stdout(io.StringIO()):
-                errors, warnings = check_install.check(kit, (claude, codex))
+            errors, warnings = check_install.check(kit, (claude, codex))
         twice = "Codex: the viam MCP server is registered 2 times, not once: viam, viam2"
         self.assertEqual(errors, ["Codex: core: skill tips is in the plugin's folder but not listed",
                                   "Codex: skipped: `codex plugin add skipped@viam` reports no error, but `codex plugin list` "
