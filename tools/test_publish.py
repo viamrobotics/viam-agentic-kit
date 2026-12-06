@@ -5,6 +5,9 @@ import base64
 import contextlib
 import hashlib
 import io
+import os
+import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -78,6 +81,33 @@ class Publish(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "Cloud console"):
             self.publish("staging", "--write", "abc", bucket=bucket)
         self.assertEqual(bucket, {"staging/skills/a/x[1].md": md5("x")})
+
+    def test_newest(self):  # publish.yml's step that keeps a late or re-run merge from publishing over a newer main
+        workflow = (Path(__file__).resolve().parent.parent / ".github/workflows/publish.yml").read_text()
+        step = re.search(r"- id: newest\n +run: \|\n((?: {10}.*\n)+)", workflow)[1]
+        for later, event, publishes in [({}, "push", True), ({"README.md": "2"}, "push", True), ({"assisted-setups/a": "3"}, "push", False),
+                                        ({"tools/publish.py": "2"}, "push", False), ({"tools/publish.py": "2"}, "workflow_dispatch", True)]:
+            with self.subTest(later=later, event=event), tempfile.TemporaryDirectory() as job:
+                def git(*args):
+                    return subprocess.run(["git", "-C", f"{job}/content", *args], check=True, capture_output=True, text=True).stdout.strip()
+
+                def commit(files):  # returns the new commit
+                    for name, text in files.items():
+                        (Path(job, "content", name)).parent.mkdir(parents=True, exist_ok=True)
+                        (Path(job, "content", name)).write_text(text)
+                    git("add", "-A")
+                    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "c")
+                    return git("rev-parse", "HEAD")
+
+                subprocess.run(["git", "init", "-q", f"{job}/content"], check=True, capture_output=True)
+                commit({"assisted-setups/a": "1", "tools/publish.py": "1", "README.md": "1"})
+                merge = commit({"assisted-setups/a": "2"})
+                git("update-ref", "refs/remotes/origin/main", commit(later))
+                git("checkout", "-q", "--detach", merge)
+                Path(job, "output").write_text("")
+                subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", step], cwd=job, check=True, capture_output=True,
+                               env={**os.environ, "EVENT": event, "GITHUB_OUTPUT": f"{job}/output"})
+                self.assertEqual("publish=true" in Path(job, "output").read_text(), publishes)
 
 
 if __name__ == "__main__":

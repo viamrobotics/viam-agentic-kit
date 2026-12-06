@@ -74,12 +74,13 @@ jobs:
           ref: ${{ needs.check.outputs.commit }} # what the check passed, even if the branch has moved on
           path: content
           fetch-depth: 0 # for main
-      # A late or re-run merge never publishes over newer setups; the newer merge's own run publishes those.
+      # A late or re-run merge never publishes over a newer main: a merge that changes what a publish reads (the push
+      # trigger's paths) runs its own publish.
       - id: newest
         run: |
-          main=$(git -C content rev-parse origin/main:assisted-setups)
-          if [ "$EVENT" = push ] && [ "$(git -C content rev-parse HEAD:assisted-setups)" != "$main" ]; then
-            echo "::notice::main has newer assisted setups, which its own run publishes"
+          newer=$(git -C content diff --name-only HEAD origin/main -- assisted-setups app-skills tools/publish.py .github/workflows/publish.yml)
+          if [ "$EVENT" = push ] && [ -n "$newer" ]; then
+            echo "::notice::main has since changed what a publish reads, and its own run publishes that"
           else
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
