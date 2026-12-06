@@ -194,6 +194,7 @@ CASES = [
     ("image in a folder", {"assisted-setups/images/old/delta.webp": b"RIFF"}, "is in a folder in assisted-setups/images"),
     ("image name unsafe in a URL", {"assisted-setups/images/delta[1].webp": b"RIFF"}, "delta[1].webp: has a name that is not safe in a URL"),
     ("hidden image", {"assisted-setups/images/.delta.webp": b"RIFF"}, ".delta.webp: has a name that is not safe in a URL"),
+    ("card name unsafe in a URL", {"assisted-setups/skill-index/delta[1].json": card(id="delta-3")}, "delta[1].json: has a name that is not safe in a URL"),
     ("change without a version raise", {HELPER: skill("helper", "Changed.")}, "raise its version above 1.0.0", "main"),
     ("new file without a version raise", {"plugins/core/skills/helper/references/new.md": "x\n"}, "raise its version above 1.0.0", "main"),
     ("published name gone", {"app-skills/common/gamma/SKILL.md": None}, "skill gamma no longer reaches", "main"),
