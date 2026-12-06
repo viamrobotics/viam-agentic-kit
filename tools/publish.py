@@ -93,6 +93,8 @@ def main() -> int:
             out.write(text)
     if not args.write:
         return 0
+    if any(c in n for names in removals.values() for n in names for c in "*?[]"):  # gcloud rm would read them as wildcards
+        sys.exit("the bucket holds a name with * ? [ or ] to remove: delete it in the Cloud console, then run again")
 
     upload = new + changed if args.merge else new
     if upload:  # before the skills that link them

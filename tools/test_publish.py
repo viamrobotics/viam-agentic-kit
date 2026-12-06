@@ -74,6 +74,10 @@ class Publish(unittest.TestCase):
             self.publish("prod", bucket={})  # a manual run never writes prod
         with self.assertRaisesRegex(SystemExit, "does not hold what was copied"):
             self.publish("staging", "--write", "abc", bucket={}, copies=False)
+        bucket = {"staging/skills/a/x[1].md": md5("x")}  # left by another publisher
+        with self.assertRaisesRegex(SystemExit, "Cloud console"):
+            self.publish("staging", "--write", "abc", bucket=bucket)
+        self.assertEqual(bucket, {"staging/skills/a/x[1].md": md5("x")})
 
 
 if __name__ == "__main__":
