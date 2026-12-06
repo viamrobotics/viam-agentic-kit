@@ -2,7 +2,7 @@
 
 Plugins that help an existing AI assistant use the [Viam MCP server](https://docs.viam.com/reference/mcp/) well.
 
-The MCP server is part of the Viam app and is served at `https://app.viam.com/mcp`. It exposes the Viam fleet API as MCP tools, and every tool runs with the signed-in user's own Viam permissions. Its `retrieve_skill` tool serves Viam's own skills, such as `using-viam` and `set-up-obstacles`. This repository contains no server code and no credentials. It packages the connection settings, skills and subagents as two installable plugins, and its one marketplace catalog lists them with a third, `mujoco-sim`, which stays in its module's repository.
+The MCP server is part of the Viam app and is served at `https://app.viam.com/mcp`. It exposes the Viam fleet API as MCP tools, and every tool runs with the signed-in user's own Viam permissions. Its `retrieve_skill` tool serves Viam's own skills, such as `using-viam` and `set-up-obstacles`. This repository contains no server code and no credentials. It packages the connection settings, skills and subagents as two installable plugins, and its one marketplace catalog lists them with a third, `mujoco-sim`, which stays in its module's repository. It also holds the [assisted setups](#assisted-setups) that the Viam app's config assistant runs.
 
 ## Plugins
 
@@ -23,6 +23,9 @@ All three plugins declare the server under the same key and URL, and a client wi
 | `plugins/<plugin>/.mcp.json` | The `viam` server: `https://app.viam.com/mcp` over Streamable HTTP, no headers, no secrets |
 | `plugins/<plugin>/skills/<skill>/SKILL.md` | [Agent Skills](https://agentskills.io/specification) |
 | `plugins/<plugin>/agents/<agent>.md` | [Claude Code subagents](https://code.claude.com/docs/en/sub-agents) |
+| `assisted-setups/skills/<setup>/` | An assisted setup's skill, which the config assistant serves |
+| `assisted-setups/skill-index/<setup>.json` | The setup's card in the app |
+| `assisted-setups/images/` | Images that setups and cards link |
 
 Each plugin folder is self-contained, and every file in it is a real file: Codex drops symlinks when it installs a plugin. Skills and agents name the server's tools by their bare names, such as `list_machines`, because the prefix a client puts in front of a tool depends on which plugin registered the server first.
 
@@ -163,9 +166,17 @@ Verified on Linux with the files in this repository, each client with an empty c
 
 `claude plugin validate` passes at the repository root and in each plugin folder. At the root it warns that the catalog has no description, which is omitted to keep it thin.
 
+## Assisted setups
+
+The Viam app's config assistant runs the guided setups in `assisted-setups/`, each from a card in the app. The app reads them at runtime from the public `ai-assistant-assets` bucket, which [viamrobotics/ai-assistant-assets](https://github.com/viamrobotics/ai-assistant-assets) still publishes until this repository's publish replaces it (APP-18843). A setup has three parts:
+
+- `assisted-setups/skills/<setup>/`: the `SKILL.md` the assistant loads after `run-assisted-setup`, and the files it reads by path, such as `references/`. Name the folder `assisted-setup-<what it sets up>`. The app strips the frontmatter and reads every file in the folder as text, so the folder holds no images. Files under `../shared-references/` still ship with the app.
+- `assisted-setups/skill-index/<setup>.json`: the card. `id`, `name`, `skillReference` (the name the assistant loads the skill by), `assistedSetupMessage`, `path` (`skills/<setup>`) and a `description` or `skillDescription` are required. Every other field the app reads, such as `auto_triggers`, must have the type it expects, and other fields are allowed. Two cards may point at one skill.
+- Images in `assisted-setups/images/`, which the publish copies to the bucket root. Link each as `https://storage.googleapis.com/ai-assistant-assets/<file>`.
+
 ## Checks
 
-Run `python3 tools/check.py` before opening a pull request; CI runs the same check on every pull request. It rejects what the app, a client or the kit's rules would refuse: frontmatter the app's loader can't read, a skill name that differs from its folder or that one consumer would get twice, a citation of a skill or file that its reader doesn't get, retired text, a plugin whose `.mcp.json` does not declare the `viam` server exactly as in the layout above, a plugin from another repository without a `git-subdir` source, a plugin change without a raised `version`, and anything `claude plugin validate` refuses. It needs Python 3.9 or later, git, and Claude Code. `python3 tools/test_check.py` tests it with one bad example per rule.
+Run `python3 tools/check.py` before opening a pull request; CI runs the same check on every pull request. It rejects what the app, a client or the kit's rules would refuse: frontmatter the app's loader can't read, a skill name that differs from its folder or that one consumer would get twice, a citation of a skill or file that its reader doesn't get, retired text, a plugin whose `.mcp.json` does not declare the `viam` server exactly as in the layout above, a plugin from another repository without a `git-subdir` source, a plugin change without a raised `version`, an assisted setup's card that the app would drop or whose `path` or `skillReference` is wrong, a link to an image missing from `assisted-setups/images`, a binary file in a setup's folder, and anything `claude plugin validate` refuses. It needs Python 3.9 or later, git, and Claude Code. `python3 tools/test_check.py` tests it with one bad example per rule.
 
 A pull request that changes `plugins/`, the catalog, the install check or a pinned client version also installs every plugin in the catalog on Claude Code and on Codex, each from an empty configuration directory, and fails when a plugin does not install, when a client does not list a skill that the plugin's folder holds, or when the `viam` server is not registered exactly once with every plugin installed. `claude plugin details` lists every skill folder whether or not the skill loads, so on Claude Code the check proves the install and the folders, not that each skill loads; Codex lists only the skills it loads. A plugin that lives in another repo, such as `mujoco-sim`, only warns. Nothing signs in to Viam and no model is called. CI pins both clients' versions at the top of `.github/workflows/check.yml`; raising one is an ordinary pull request. `python3 tools/check_install.py` runs the same check with the `claude` and `codex` on your PATH and leaves your own configuration alone; `python3 tools/test_check_install.py` tests it with recorded client output.
 
