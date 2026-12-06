@@ -58,7 +58,6 @@ class Claude(Client):
         return Path(path)
 
     def skills(self, plugin: str) -> set[str]:
-        """Every skill folder Claude Code found, whether or not the skill loads."""
         listed = re.search(r"^\s*Skills \(\d+\)(.*)$", self.run("plugin", "details", plugin), re.M)
         return {s.strip() for s in listed[1].split(",")} - {""} if listed else set()
 
