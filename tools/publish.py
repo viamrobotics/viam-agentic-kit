@@ -100,7 +100,9 @@ def main() -> int:
     if upload:  # before the skills that link them
         gcloud("cp", *([] if args.merge else ["--no-clobber"]), *(str(src / "images" / n) for n in upload), f"gs://{BUCKET}/")
     for folder, removed in removals.items():
-        gcloud("cp", "--recursive", "--cache-control=no-store", str(src / "skills"), str(src / "skill-index"), f"gs://{BUCKET}/{folder}/")
+        sources = [str(src / d) for d in ("skills", "skill-index") if (src / d).is_dir()]  # git keeps no empty folder
+        if sources:
+            gcloud("cp", "--recursive", "--cache-control=no-store", *sources, f"gs://{BUCKET}/{folder}/")
         if removed:
             gcloud("rm", *(f"gs://{BUCKET}/{folder}/{n}" for n in removed))
         if published(folder) != mine:  # how gcloud names a copy is easy to get wrong; .synced then stays as it was
