@@ -72,7 +72,6 @@ GOOD = {
                                                  "and path `../shared-references/frame-config.md`."),
     "app-skills/common/gamma/SKILL.md": skill("gamma", description="'Facts: both products'"),
     DELTA: skill("delta", f"Load `run-assisted-setup`, then `notes`. ![The cell]({PICTURE})"),
-    "assisted-setups/skills/delta/scripts/poses.sh": "echo poses\n",
     CARD: card(),
     "assisted-setups/skill-index/delta-page-2.json": card(id="delta-2", path="./skills/delta/", auto_triggers=None),
     "assisted-setups/images/delta.webp": b"RIFF\x10\x00\x00\x00WEBPVP8 ",
