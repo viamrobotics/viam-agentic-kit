@@ -112,4 +112,4 @@ jobs:
           token: ${{ secrets.SLACK_BOT_TOKEN }}
           payload: |
             channel: ${{ vars.FLEET_SLACK_CHANNEL_ID }}
-            text: "Publishing assisted setups to ${{ needs.target.outputs.folders }} failed, so the app may read a half-published folder. Running the failed jobs again repairs it: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            text: "Publishing assisted setups to ${{ needs.target.outputs.folders }} failed. Running the failed jobs again repairs it: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
