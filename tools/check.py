@@ -61,7 +61,8 @@ def nonempty(value) -> bool:
 
 
 def texts(value) -> bool:
-    return value is None or (isinstance(value, list) and all(isinstance(v, str) for v in value))
+    """None, or a list of distinct strings: the app's list of setups breaks on a repeated one."""
+    return value is None or (isinstance(value, list) and all(isinstance(v, str) for v in value) and len(set(value)) == len(value))
 
 
 def trigger(value) -> bool:
@@ -82,8 +83,8 @@ INDEX_FIELDS = {
     **{key: ("a string", lambda v: isinstance(v, str)) for key in ("description", "skillDescription", "shortDescription",
                                                                    "estimatedTime", "coverImage", "author", "version", "lastUpdated")},
     "difficulty": ("beginner, intermediate or advanced", lambda v: v in ("beginner", "intermediate", "advanced")),
-    "features": ("a list of strings", texts),
-    "requirements": ("an object whose hardware and optional are lists of strings",
+    "features": ("a list of distinct strings", texts),
+    "requirements": ("an object whose hardware and optional are lists of distinct strings",
                      lambda v: isinstance(v, dict) and texts(v.get("hardware")) and texts(v.get("optional"))),
     "auto_triggers": ("a list of triggers, each a question with models (api and model) or fragment_ids",
                       lambda v: isinstance(v, list) and all(map(trigger, v))),
