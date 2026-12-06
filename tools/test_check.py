@@ -38,7 +38,8 @@ def catalog(*sources):
 # A small kit that passes: two plugins, a skill in each app-skills group and an assisted setup.
 GOOD = {
     ".claude-plugin/marketplace.json": catalog(("core", "./plugins/core"), ("sim", "./plugins/sim"),
-                                               ("remote", {"source": "github", "repo": "viam-labs/remote"})),
+                                               ("remote", {"source": "git-subdir", "url": "https://github.com/viam-labs/remote.git",
+                                                           "path": "plugin"})),
     "plugins/core/.claude-plugin/plugin.json": manifest("core"),
     "plugins/core/.mcp.json": MCP,
     HELPER: skill("helper", "Load `using-viam`, then `retrieve_skill` with `name` `alpha` and `path` `references/notes.md`.\n\n"
@@ -131,6 +132,8 @@ CASES = [
     ("catalog name differs", {"plugins/sim/.claude-plugin/plugin.json": manifest("simulation")}, "names it simulation"),
     ("catalog source without ./", {".claude-plugin/marketplace.json": catalog(("core", "plugins/core"))}, "is not ./plugins/<folder>"),
     ("catalog source outside plugins/", {".claude-plugin/marketplace.json": catalog(("core", "./core"))}, "is not ./plugins/<folder>"),
+    ("remote plugin from github", {".claude-plugin/marketplace.json": catalog(("remote", {"source": "github", "repo": "viam-labs/remote"}))},
+     "plugin remote: a plugin from another repo needs a git-subdir source"),
     ("Viam server at another URL", {"plugins/sim/.mcp.json": MCP.replace("app.viam.com", "app.viam.dev")},
      "plugins/sim/.mcp.json: must declare the Viam server exactly as"),
     ("Viam server renamed", {"plugins/sim/.mcp.json": MCP.replace('"viam"', '"viam2"')}, "must declare the Viam server exactly as"),

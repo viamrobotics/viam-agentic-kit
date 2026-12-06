@@ -2,7 +2,7 @@
 
 Plugins that help an existing AI assistant use the [Viam MCP server](https://docs.viam.com/reference/mcp/) well.
 
-The MCP server is part of the Viam app and is served at `https://app.viam.com/mcp`. It exposes the Viam fleet API as MCP tools, and every tool runs with the signed-in user's own Viam permissions. Its `retrieve_skill` tool serves Viam's own skills, such as `using-viam` and `set-up-obstacles`. This repository contains no server code and no credentials. It packages the connection settings, skills and subagents as two installable plugins, listed in one marketplace catalog.
+The MCP server is part of the Viam app and is served at `https://app.viam.com/mcp`. It exposes the Viam fleet API as MCP tools, and every tool runs with the signed-in user's own Viam permissions. Its `retrieve_skill` tool serves Viam's own skills, such as `using-viam` and `set-up-obstacles`. This repository contains no server code and no credentials. It packages the connection settings, skills and subagents as two installable plugins, and its one marketplace catalog lists them with a third, `mujoco-sim`, which stays in its module's repository.
 
 ## Plugins
 
@@ -10,8 +10,9 @@ The MCP server is part of the Viam app and is served at `https://app.viam.com/mc
 | --- | --- |
 | `viam-agentic-kit` | The `viam` MCP server. The `viam-skills` skill, which has the assistant load the server's skills with `retrieve_skill`, starting with `using-viam`. The `obstacle-planner` subagent, which sets up motion-planning obstacles by following the server's `set-up-obstacles` skill. |
 | `isaac-sim` | The same `viam` MCP server. The skills `workcell-design`, `episode-capture` and `isaac-sim-module`, for Viam's hosted Isaac Sim simulation and the policy-training scripts in [viam-labs/cosmos-tutorial](https://github.com/viam-labs/cosmos-tutorial), and the `visual-spatial` subagent. |
+| `mujoco-sim` | The same `viam` MCP server. The `mujoco-sim-cell` skill, which builds and tests a simulated robot cell from a prompt with the `viam-labs:mujoco-sim` MuJoCo module and runs `viam-server` on your computer; it needs `viam-server`, the `viam` CLI and `uv`. It lives in [viam-labs/viam-mujoco-sim](https://github.com/viam-labs/viam-mujoco-sim) under `plugin/`, next to the module whose release it pins. |
 
-Both plugins declare the server under the same key and URL, and a client with both installed connects it once. The MuJoCo simulation has its own plugin, `mujoco-sim`, in [viam-labs/viam-mujoco-sim](https://github.com/viam-labs/viam-mujoco-sim).
+All three plugins declare the server under the same key and URL, and a client with several installed connects it once.
 
 ## Layout
 
@@ -40,7 +41,11 @@ Two things must be true for tool calls to succeed:
 
 ## Marketplace
 
-`.claude-plugin/marketplace.json` names the marketplace `viam` and lists each plugin with its folder as the source. Claude Code reads it, and Codex reads it as a Claude-compatible catalog. The plugins install as `viam-agentic-kit@viam` and `isaac-sim@viam`. Register the catalog from GitHub (`viamrobotics/viam-agentic-kit`) or from a local checkout:
+`.claude-plugin/marketplace.json` names the marketplace `viam` and lists each plugin of this repository with its folder as the source. Claude Code reads it, and Codex reads it as a Claude-compatible catalog. The plugins install as `viam-agentic-kit@viam`, `isaac-sim@viam` and `mujoco-sim@viam`.
+
+`mujoco-sim` stays in [viam-labs/viam-mujoco-sim](https://github.com/viam-labs/viam-mujoco-sim): the module's release workflow refuses a release that the skill does not pin, and the module's tests import the skill's scripts. Its entry is a `git-subdir` source, the `plugin` folder of `https://github.com/viam-labs/viam-mujoco-sim.git`, because that is the form both clients install from another repository: with a `github` or `url` source, Claude Code reports success but installs the repository root without the skill, and Codex skips the entry or fails to install it. The entry names no commit, so a client installs the module repository's default branch as it is, and no pin needs raising here. Claude Code delivers a change to an existing install only when the plugin's `version` changes, which the module repository does on each release. Codex installs the default branch again when you add the plugin again, or when `codex plugin marketplace upgrade viam`, which Codex may also run by itself at startup, finds a new commit in this repository. The module repository's own catalog, `viam-mujoco-sim`, still works; install `mujoco-sim` from one catalog, not both, or the client lists its skill twice.
+
+A catalog you registered before a plugin was added lists it only after `claude plugin marketplace update viam` or `codex plugin marketplace upgrade viam`. Register the catalog from GitHub (`viamrobotics/viam-agentic-kit`) or from a local checkout:
 
 ```sh
 git clone https://github.com/viamrobotics/viam-agentic-kit.git
@@ -56,6 +61,7 @@ Register the catalog, add the plugins, and sign in to the `viam` server they dec
 codex plugin marketplace add viamrobotics/viam-agentic-kit    # or: codex plugin marketplace add ./viam-agentic-kit
 codex plugin add viam-agentic-kit@viam
 codex plugin add isaac-sim@viam                                # for Isaac Sim work
+codex plugin add mujoco-sim@viam                               # for MuJoCo simulation
 codex mcp login viam
 ```
 
@@ -65,7 +71,7 @@ codex mcp login viam
 codex '$isaac-sim:workcell-design Help me design a simulated workcell for picking a block with one arm.'
 ```
 
-To remove the kit, run `codex plugin remove isaac-sim@viam`, `codex plugin remove viam-agentic-kit@viam`, and then `codex plugin marketplace remove viam`.
+To remove the kit, run `codex plugin remove` for each plugin you added, such as `codex plugin remove isaac-sim@viam`, and then `codex plugin marketplace remove viam`.
 
 ### ChatGPT
 
@@ -73,7 +79,7 @@ ChatGPT gets the plugins from a marketplace and the tools from the plugins' MCP 
 
 Desktop app: OpenAI documents the desktop app as the place to install and test a local plugin, from a marketplace registered with `codex plugin marketplace add` as in the Codex section. A plugin that declares an MCP server is marked **Desktop only**, so it does not load in ChatGPT on the web or on mobile.
 
-Workspace: an admin opens **Admin > Plugins**, selects **Add**, then **Import marketplace**, and enters the repository URL `https://github.com/viamrobotics/viam-agentic-kit` in **Source**, with **Path** left empty. The import accepts `.claude-plugin/marketplace.json`, which lists both plugins. The imported plugins are again Desktop only.
+Workspace: an admin opens **Admin > Plugins**, selects **Add**, then **Import marketplace**, and enters the repository URL `https://github.com/viamrobotics/viam-agentic-kit` in **Source**, with **Path** left empty. The import accepts `.claude-plugin/marketplace.json`, which lists the plugins. The imported plugins are again Desktop only.
 
 Web, tools only: open **Plugins**, select the plus button, then **Add custom MCP server**. Enter a name, the server URL `https://app.viam.com/mcp`, and choose **OAuth** for authentication. Create it as a plugin, install it, and mention it with `@` in a prompt. Adding a custom MCP server needs developer mode. OpenAI's Help Center documents it for Business and Enterprise/Edu workspaces on ChatGPT web, where an admin turns it on under **Workspace Settings > Permissions & Roles** and each eligible user then enables it in their own settings; Pro users can enable it themselves but can connect only MCP servers with read/fetch permissions, which this server, with its write tools, may not satisfy. See [Developer mode and MCP apps in ChatGPT](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt).
 
@@ -95,10 +101,11 @@ Register the catalog, install the plugins, and sign in to the server they regist
 claude plugin marketplace add viamrobotics/viam-agentic-kit    # or: claude plugin marketplace add ./viam-agentic-kit
 claude plugin install viam-agentic-kit@viam
 claude plugin install isaac-sim@viam                           # for Isaac Sim work
+claude plugin install mujoco-sim@viam                          # for MuJoCo simulation
 claude mcp login plugin:viam-agentic-kit:viam                  # or /mcp inside a session
 ```
 
-Inside a session the skills are `/viam-agentic-kit:viam-skills` and `/isaac-sim:workcell-design`, and the subagents are `@agent-viam-agentic-kit:obstacle-planner` and `@agent-isaac-sim:visual-spatial`. `/mcp` lists the server once, as `plugin:viam-agentic-kit:viam`, or as `plugin:isaac-sim:viam` when only `isaac-sim` is installed. The browser sign-in was not run here. If your claude.ai account already has the Viam connector from the Claude section and you are signed in to Claude Code with that account rather than an API key, the connector is available in Claude Code as well, under its claude.ai name.
+Inside a session the skills are `/viam-agentic-kit:viam-skills` and `/isaac-sim:workcell-design`, and the subagents are `@agent-viam-agentic-kit:obstacle-planner` and `@agent-isaac-sim:visual-spatial`. `/mcp` lists the server once, named after the plugin installed first: `plugin:viam-agentic-kit:viam` after the commands above, or `plugin:mujoco-sim:viam` when you install only `mujoco-sim`; sign in with that name. The browser sign-in was not run here. If your claude.ai account already has the Viam connector from the Claude section and you are signed in to Claude Code with that account rather than an API key, the connector is available in Claude Code as well, under its claude.ai name.
 
 `viam-agentic-kit` 0.2.0 lists `isaac-sim` under `dependencies`, so installing or updating it also installs `isaac-sim`. While that entry exists, Claude Code refuses to disable `isaac-sim`, and uninstalling it stops the core plugin from loading. The entry only carries existing users through the split and goes away in the next core release. Running `claude plugin install isaac-sim@viam` yourself marks it as installed on purpose, so it stays when the entry goes.
 
@@ -113,7 +120,7 @@ ln -s .viam-agentic-kit/plugins/viam-agentic-kit viam-agentic-kit
 ln -s .viam-agentic-kit/plugins/isaac-sim isaac-sim                # for Isaac Sim work
 ```
 
-Then restart Cursor or run **Developer: Reload Window**. Cursor follows a link only when it resolves inside `~/.cursor/plugins/local`, so a link to a clone elsewhere is skipped. `git -C ~/.cursor/plugins/local/.viam-agentic-kit pull` updates both plugins. Open **Customize** in the sidebar to confirm the skills and one Viam MCP server, and sign in to Viam from the server's entry. On Teams and Enterprise plans, admins control local plugins with **Allow Local Plugin Imports** under **Dashboard > Settings > Security & Identity > Marketplace and Plugins**; it is off by default on Enterprise. Cursor also reads the catalog when the repository is added under **Customize > Plugins > Add > From GitHub Repository**, and then offers both plugins. Cursor was not run here.
+Then restart Cursor or run **Developer: Reload Window**. Cursor follows a link only when it resolves inside `~/.cursor/plugins/local`, so a link to a clone elsewhere is skipped. `git -C ~/.cursor/plugins/local/.viam-agentic-kit pull` updates both plugins. Open **Customize** in the sidebar to confirm the skills and one Viam MCP server, and sign in to Viam from the server's entry. On Teams and Enterprise plans, admins control local plugins with **Allow Local Plugin Imports** under **Dashboard > Settings > Security & Identity > Marketplace and Plugins**; it is off by default on Enterprise. Cursor also reads the catalog when the repository is added under **Customize > Plugins > Add > From GitHub Repository**, and then offers this repository's plugins. Cursor was not run here.
 
 ## Updating from 0.1.x
 
@@ -148,8 +155,8 @@ Verified on Linux with the files in this repository, each client with an empty c
 
 | Client | Verified |
 | --- | --- |
-| Claude Code 2.1.322 | install of both plugins, of `viam-agentic-kit` alone (which brings `isaac-sim`), and of `isaac-sim` alone; update of a 0.1.4 install with `claude plugin update viam-agentic-kit@viam`; skills and subagents listed by `claude plugin details`; one Viam server in `claude mcp list` every time |
-| Codex CLI 0.169.0 | install of both plugins and of the core alone; update of a 0.1.4 install with `codex plugin marketplace upgrade viam` and `codex plugin add isaac-sim@viam`, which ends in the same state as a fresh install; skills listed as `<plugin>:<skill>` in the rendered session prompt; one `viam` server in `codex mcp list` every time |
+| Claude Code 2.1.322 | install of both plugins, of `viam-agentic-kit` alone (which brings `isaac-sim`), and of `isaac-sim` alone; update of a 0.1.4 install with `claude plugin update viam-agentic-kit@viam`; skills and subagents listed by `claude plugin details`; install of `mujoco-sim` from its repository's default branch, alone and with both kit plugins; with local repositories, `claude plugin update` delivered a `mujoco-sim` change only once its `version` was raised; one Viam server in `claude mcp list` every time |
+| Codex CLI 0.169.0 | install of both plugins and of the core alone; update of a 0.1.4 install with `codex plugin marketplace upgrade viam` and `codex plugin add isaac-sim@viam`, which ends in the same state as a fresh install; skills listed as `<plugin>:<skill>` in the rendered session prompt; install of `mujoco-sim` alone and with both kit plugins; with local repositories, a `mujoco-sim` change arrived with `codex plugin add`, or with `codex plugin marketplace upgrade` after a new commit in the catalog's repository; one `viam` server in `codex mcp list` every time |
 | Cursor 3.32.23 | not run; the steps above follow its plugin loader's code |
 | ChatGPT | not run; follows OpenAI's plugin management and custom MCP server documentation |
 | Claude (claude.ai) | not run; follows Claude's connector and skills documentation |
@@ -158,9 +165,9 @@ Verified on Linux with the files in this repository, each client with an empty c
 
 ## Checks
 
-Run `python3 tools/check.py` before opening a pull request; CI runs the same check on every pull request. It rejects what the app, a client or the kit's rules would refuse: frontmatter the app's loader can't read, a skill name that differs from its folder or that one consumer would get twice, a citation of a skill or file that its reader doesn't get, retired text, a plugin whose `.mcp.json` does not declare the `viam` server exactly as in the layout above, a plugin change without a raised `version`, and anything `claude plugin validate` refuses. It needs Python 3.9 or later, git, and Claude Code. `python3 tools/test_check.py` tests it with one bad example per rule.
+Run `python3 tools/check.py` before opening a pull request; CI runs the same check on every pull request. It rejects what the app, a client or the kit's rules would refuse: frontmatter the app's loader can't read, a skill name that differs from its folder or that one consumer would get twice, a citation of a skill or file that its reader doesn't get, retired text, a plugin whose `.mcp.json` does not declare the `viam` server exactly as in the layout above, a plugin from another repository without a `git-subdir` source, a plugin change without a raised `version`, and anything `claude plugin validate` refuses. It needs Python 3.9 or later, git, and Claude Code. `python3 tools/test_check.py` tests it with one bad example per rule.
 
-A pull request that changes `plugins/`, the catalog, the install check or a pinned client version also installs every plugin in the catalog on Claude Code and on Codex, each from an empty configuration directory, and fails when a plugin does not install, when a client does not list a skill that the plugin's folder holds, or when the `viam` server is not registered exactly once with every plugin installed. `claude plugin details` lists every skill folder whether or not the skill loads, so on Claude Code the check proves the install and the folders, not that each skill loads; Codex lists only the skills it loads. A plugin that lives in another repo only warns. Nothing signs in to Viam and no model is called. CI pins both clients' versions at the top of `.github/workflows/check.yml`; raising one is an ordinary pull request. `python3 tools/check_install.py` runs the same check with the `claude` and `codex` on your PATH and leaves your own configuration alone; `python3 tools/test_check_install.py` tests it with recorded client output.
+A pull request that changes `plugins/`, the catalog, the install check or a pinned client version also installs every plugin in the catalog on Claude Code and on Codex, each from an empty configuration directory, and fails when a plugin does not install, when a client does not list a skill that the plugin's folder holds, or when the `viam` server is not registered exactly once with every plugin installed. `claude plugin details` lists every skill folder whether or not the skill loads, so on Claude Code the check proves the install and the folders, not that each skill loads; Codex lists only the skills it loads. A plugin that lives in another repo, such as `mujoco-sim`, only warns. Nothing signs in to Viam and no model is called. CI pins both clients' versions at the top of `.github/workflows/check.yml`; raising one is an ordinary pull request. `python3 tools/check_install.py` runs the same check with the `claude` and `codex` on your PATH and leaves your own configuration alone; `python3 tools/test_check_install.py` tests it with recorded client output.
 
 A published skill name is never reused. To retire or rename a skill, add its old name to `RETIRED_SKILLS` in `tools/check.py`, which also lists retired text and, until they move into the kit, the app's own skills.
 

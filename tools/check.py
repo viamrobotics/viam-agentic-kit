@@ -297,8 +297,11 @@ def check(kit: Path, base: str | None = None) -> list[str]:
     catalog, cataloged = ".claude-plugin/marketplace.json", set()
     for entry in read_json(catalog).get("plugins") or []:
         source = entry.get("source") if isinstance(entry, dict) else None
-        if not isinstance(source, str):
-            continue  # a plugin in another repo: tools/check_install.py installs it
+        if not isinstance(source, str):  # a plugin in another repo: tools/check_install.py installs it
+            if not (isinstance(source, dict) and source.get("source") == "git-subdir"):
+                err(catalog, f"plugin {entry.get('name')}: a plugin from another repo needs a git-subdir source: with a "
+                             "github or url source, Codex skips or fails it and Claude Code installs it without its skills")
+            continue
         if not re.fullmatch(r"\./plugins/[^/]+/?", source):
             err(catalog, f"plugin {entry.get('name')}: source {source} is not ./plugins/<folder>")
             continue
