@@ -2,7 +2,20 @@ name: Check
 
 on:
   pull_request:
-  workflow_call: # the publish to the bucket runs this first
+  workflow_call: # the publish runs this first, with main's code on what it publishes
+    inputs:
+      ref:
+        description: The commit or branch to check
+        type: string
+        required: true
+      base:
+        description: The ref to compare it with
+        type: string
+        required: true
+    outputs:
+      commit:
+        description: The commit checked, which the publish then publishes
+        value: ${{ jobs.check.outputs.commit }}
 
 permissions:
   contents: read
@@ -14,17 +27,29 @@ env: # the client versions CI runs; raising one is an ordinary pull request
 jobs:
   check:
     runs-on: ubuntu-latest
+    outputs:
+      commit: ${{ steps.content.outputs.commit }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7 # the check's code
+      - uses: actions/checkout@v7 # what it checks
         with:
+          ref: ${{ inputs.ref }}
+          path: content
           fetch-depth: 0 # versions and published skill names are compared with the base branch
+      - id: content
+        run: echo "commit=$(git -C content rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - run: npm install --global "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
       - run: python3 tools/test_check.py
       - run: python3 tools/test_check_install.py
-      # A pull request compares with its base; a publish with the commit before it (main takes only squash merges).
-      - run: python3 tools/check.py --base "${BASE_REF:+origin/}${BASE_REF:-HEAD~1}"
+      - run: python3 tools/test_publish.py
+      # A pull request compares with its base; a publish names what it compares with.
+      - run: python3 tools/check.py --kit content --base "${BASE:-origin/$BASE_REF}"
         env:
+          BASE: ${{ inputs.base }}
           BASE_REF: ${{ github.base_ref }}
+      # What merging would change in prod/, compared with the public bucket; the run's summary shows it.
+      - if: github.event_name == 'pull_request'
+        run: python3 tools/publish.py content/assisted-setups --merge prod
 
   install:
     if: github.event_name == 'pull_request'

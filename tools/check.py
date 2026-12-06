@@ -351,6 +351,9 @@ def check(kit: Path, base: str | None = None) -> list[str]:
                        "put images in assisted-setups/images and link them")
         elif p.startswith("assisted-setups/images/") and p.count("/") > 2:
             err(p, "is in a folder in assisted-setups/images: the publish copies only the files directly in it")
+        elif p.startswith(("assisted-setups/images/", "assisted-setups/skill-index/")) and not all(
+                URL_SAFE.fullmatch(part) for part in p.split("/")[2:]):  # the publish's gcloud reads [ ] * ? as wildcards
+            err(p, "has a name that is not safe in a URL: use letters, digits, '.', '_', '-', '~'")
     setups, ids = {folder for folder, s in skills.items() if s["home"] == "assisted-setups/skills"}, {}
     for p in index_files:
         try:
@@ -460,8 +463,10 @@ def claude_validate(kit: Path) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--base", help="the ref to compare versions and skill names with (default: origin/main, else main)")
+    parser.add_argument("--kit", type=Path, default=Path(__file__).resolve().parent.parent,
+                        help="the kit's work tree to check (default: the one holding this script)")
     args = parser.parse_args()
-    kit = Path(__file__).resolve().parent.parent
+    kit = args.kit.resolve()
     base = args.base or ("origin/main" if subprocess.run(["git", "-C", str(kit), "rev-parse", "--verify", "--quiet", "origin/main"],
                                                          capture_output=True).returncode == 0 else "main")
     errors = check(kit, base) + claude_validate(kit)
