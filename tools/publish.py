@@ -82,12 +82,10 @@ def main() -> int:
     new, changed, _ = changes(images, listing("", "/"))  # the root's own files; nothing there is deleted
     kept = "keeps the bucket's (a manual run only adds new names)"
     report = summary("Bucket root", {"adds": new, "replaces" if args.merge else kept: changed}, len(images) - len(new) - len(changed))
-    plans = {}
+    mine, removals = {**local(src / "skills", "skills/"), **local(src / "skill-index", "skill-index/")}, {}
     for folder in args.folders:
-        mine, theirs = {**local(src / "skills", "skills/"), **local(src / "skill-index", "skill-index/")}, published(folder)
-        added, edited, removed = changes(mine, theirs)
-        plans[folder] = mine, removed
-        report += summary(f"{folder}/", {"adds": added, "changes": edited, "removes": removed}, len(mine) - len(added) - len(edited))
+        added, edited, removals[folder] = changes(mine, published(folder))
+        report += summary(f"{folder}/", {"adds": added, "changes": edited, "removes": removals[folder]}, len(mine) - len(added) - len(edited))
     text = "\n".join(report) + "\n"
     print(text, flush=True)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
@@ -99,7 +97,7 @@ def main() -> int:
     upload = new + changed if args.merge else new
     if upload:  # before the skills that link them
         gcloud("cp", *([] if args.merge else ["--no-clobber"]), *(str(src / "images" / n) for n in upload), f"gs://{BUCKET}/")
-    for folder, (mine, removed) in plans.items():
+    for folder, removed in removals.items():
         gcloud("cp", "--recursive", "--cache-control=no-store", str(src / "skills"), str(src / "skill-index"), f"gs://{BUCKET}/{folder}/")
         if removed:
             gcloud("rm", *(f"gs://{BUCKET}/{folder}/{n}" for n in removed))
