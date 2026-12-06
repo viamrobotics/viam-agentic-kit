@@ -7,6 +7,10 @@ on:
 permissions:
   contents: read
 
+env: # the client versions CI runs; raising one is an ordinary pull request
+  CLAUDE_CODE_VERSION: 2.1.322
+  CODEX_VERSION: 0.169.0
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -14,9 +18,28 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # versions and published skill names are compared with the base branch
-      - run: npm install --global @anthropic-ai/claude-code
+      - run: npm install --global "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
       - run: python3 tools/test_check.py
+      - run: python3 tools/test_check_install.py
       # A pull request compares with its base; a publish with the commit before it (main takes only squash merges).
       - run: python3 tools/check.py --base "${BASE_REF:+origin/}${BASE_REF:-HEAD~1}"
         env:
           BASE_REF: ${{ github.base_ref }}
+
+  install:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # Installs only for a change to a plugin, the catalog, this check or a pinned version: a skill fix elsewhere
+      # passes without installing anything.
+      - id: changed
+        run: git diff --quiet "origin/$BASE_REF...HEAD" -- plugins .claude-plugin tools/check_install.py .github/workflows/check.yml || echo "plugins=true" >> "$GITHUB_OUTPUT"
+        env:
+          BASE_REF: ${{ github.base_ref }}
+      - if: steps.changed.outputs.plugins
+        run: npm install --global "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION" "@openai/codex@$CODEX_VERSION"
+      - if: steps.changed.outputs.plugins
+        run: python3 tools/check_install.py
