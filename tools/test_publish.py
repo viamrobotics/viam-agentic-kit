@@ -72,6 +72,12 @@ class Publish(unittest.TestCase):
                 ["cp", "--recursive", "--cache-control=no-store", "SRC/skills", "SRC/skill-index", GS + folder],
                 ["cp", "--cache-control=no-store", "-", GS + folder + ".synced", "abc\n"])])
 
+    def test_last_card_removed(self):  # leaves no skill-index/ folder, and its card must still go
+        with mock.patch.dict(SOURCE, {n: t for n, t in SOURCE.items() if not n.startswith("skill-index/")}, clear=True):
+            _, ran = self.publish("staging", "--write", "abc", bucket={"staging/skill-index/a.json": md5("{}")})
+        self.assertEqual(ran[1:3], [["cp", "--recursive", "--cache-control=no-store", "SRC/skills", GS + "staging/"],
+                                    ["rm", GS + "staging/skill-index/a.json"]])
+
     def test_refuses(self):
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
             self.publish("prod", bucket={})  # a manual run never writes prod
