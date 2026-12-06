@@ -218,6 +218,9 @@ def check(kit: Path, base: str | None = None) -> list[str]:
             if not (isinstance(description, str) and 0 < len(description) <= 1024):
                 err(p, "description is empty or longer than 1,024 characters")
         skill["description"] = description if isinstance(description, str) else ""
+    for folder in sorted({"/".join(p.split("/")[:i]) for p in published for i in range(3, p.count("/") + 1)}):
+        if HOME.fullmatch(folder + "/SKILL.md") and folder not in skills:
+            err(folder, "has no SKILL.md")  # clients skip such a folder without a word
 
     # Who gets which skill: no consumer gets one name twice.
     plugins = plugin_folders(published)
@@ -277,9 +280,6 @@ def check(kit: Path, base: str | None = None) -> list[str]:
                 err(p, "has CRLF line endings: the app reads LF only")
             if p.rsplit("/", 1)[0] in GROUPS:
                 err(p, f"is a file directly in {p.rsplit('/', 1)[0]}: each skill is a folder")
-    for folder in sorted({"/".join(p.split("/")[:3]) for p in published if p.count("/") >= 3 and "/".join(p.split("/")[:2]) in GROUPS}):
-        if folder not in skills:
-            err(folder, "has no SKILL.md")
     names = ", ".join(sorted(gets[MCP])).encode()
     if len(names) > 880:
         err("app-skills", f"the MCP server's skill names take {len(names)} bytes joined with ', '; "
