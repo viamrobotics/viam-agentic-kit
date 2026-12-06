@@ -1,0 +1,48 @@
+{
+  "id": "so101-arm-setup",
+  "name": "SO-101 Arm Setup",
+  "description": "Configure an SO-101 (LeRobot) arm in the machine builder: find the serial port with discovery, provision unique motor IDs, run calibration, then command one small joint move to confirm the arm API works. Replaces the SO-101 Viam setup app. Pick-and-place is a separate follow-on.",
+  "skillDescription": "Guided assisted setup for an SO-101 (LeRobot) arm: discovery for the serial port, config fill-in, motor ID provisioning, arm/gripper frames and table workspace, calibration, then one MoveToJointPositions smoke test. Prefers Approve/Deny live machine RPCs for DiscoverResources, DoCommand, GetJointPositions, and MoveToJointPositions (no Quick test paste-back), and checkbox confirmation for physical steps. Ends after calibration and the motion check — not pick-and-place. Replaces the SO-101 Viam setup app. Run it through run-assisted-setup.",
+  "shortDescription": "SO-101 discovery, motor IDs, calibration, and a motion smoke test",
+  "path": "skills/assisted-setup-so101",
+  "difficulty": "beginner",
+  "estimatedTime": "15-30 minutes",
+  "requirements": {
+    "hardware": [
+      "SO-101 arm",
+      "USB cable connected between the arm and machine running Viam"
+    ],
+    "optional": []
+  },
+  "features": [
+    "Serial port discovery",
+    "Motor ID provisioning",
+    "Arm and gripper frame setup",
+    "Table workspace obstacle",
+    "Joint calibration (homing and ranges)",
+    "One MoveToJointPositions smoke test"
+  ],
+  "assistedSetupMessage": "Launch skill assisted-setup-so101",
+  "skillReference": "assisted-setup-so101",
+  "coverImage": "https://storage.googleapis.com/ai-assistant-assets/so101-arm.png",
+  "author": "Viam",
+  "version": "2.1.5",
+  "lastUpdated": "2026-08-24",
+  "auto_triggers": [
+    {
+      "question": "I see you added an SO-101 arm. Would you like help setting it up?",
+      "models": [
+        { "api": "rdk:component:arm", "model": "devrel:so101:arm" },
+        { "api": "rdk:component:arm", "model": "devrel:so101:simulated" }
+      ],
+      "fragment_ids": []
+    },
+    {
+      "question": "I see you added a RealSense camera. Would you like help setting it up for your SO-101 arm?",
+      "models": [
+        { "api": "rdk:component:camera", "model": "viam:camera:realsense" }
+      ],
+      "fragment_ids": []
+    }
+  ]
+}
