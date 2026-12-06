@@ -350,7 +350,7 @@ def check(kit: Path, base: str | None = None) -> list[str]:
                        "put images in assisted-setups/images and link them")
         elif p.startswith("assisted-setups/images/") and p.count("/") > 2:
             err(p, "is in a folder in assisted-setups/images: the publish copies only the files directly in it")
-    setups = {folder for folder, s in skills.items() if s["home"] == "assisted-setups/skills"}
+    setups, ids = {folder for folder, s in skills.items() if s["home"] == "assisted-setups/skills"}, {}
     for p in index_files:
         try:
             entry = json.loads(read(p))
@@ -363,6 +363,8 @@ def check(kit: Path, base: str | None = None) -> list[str]:
         for key in ("id", "name", "skillReference", "assistedSetupMessage", "path"):
             if not nonempty(entry.get(key)):
                 err(p, f"{key} is not a non-empty string, so the app drops this setup")
+        if nonempty(entry.get("id")) and ids.setdefault(entry["id"].strip(), p) != p:  # the app trims ids
+            err(p, f"id {entry['id']!r} is also the id of {ids[entry['id'].strip()]}: the app's list of setups breaks on a repeated id")
         if not (nonempty(entry.get("description")) or nonempty(entry.get("skillDescription"))):
             err(p, "has neither a description nor a skillDescription, so the app drops this setup")
         for key, (kind, ok) in INDEX_FIELDS.items():

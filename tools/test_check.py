@@ -174,6 +174,8 @@ CASES = [
     ("trigger without models or fragments", {CARD: card(auto_triggers=[{"question": "Set up?", "models": []}])}, "auto_triggers is not"),
     ("trigger list of another type", {CARD: card(auto_triggers=[{"question": "Set up?", "models": "", "fragment_ids": ["f1"]}])},
      "auto_triggers is not"),
+    ("two cards with one id", {"assisted-setups/skill-index/delta-page-2.json": card(id=" delta", path="skills/delta")},
+     "id 'delta' is also the id of assisted-setups/skill-index/delta-page-2.json"),
     ("index path without a SKILL.md", {CARD: card(path="skills/gone")}, "path 'skills/gone' is not a setup's folder"),
     ("index path inside a setup", {CARD: card(path="skills/delta/scripts")}, "path 'skills/delta/scripts' is not a setup's folder"),
     ("skillReference of a built-in skill", {CARD: card(skillReference="run-assisted-setup")},
