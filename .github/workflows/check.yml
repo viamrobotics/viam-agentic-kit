@@ -49,6 +49,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
       # What merging would change in prod/, compared with the public bucket; the run's summary shows it.
       - if: github.event_name == 'pull_request'
+        continue-on-error: true # a bucket outage leaves out the summary, not the check
         run: python3 tools/publish.py content/assisted-setups --merge prod
 
   install:
