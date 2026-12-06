@@ -67,7 +67,8 @@ def trigger(value) -> bool:
     """An auto trigger the browser keeps: a question, and models or fragment ids it can read."""
     if not isinstance(value, dict):
         return False
-    models, fragments = value.get("models") or [], value.get("fragment_ids") or []
+    models = [] if value.get("models") is None else value["models"]
+    fragments = [] if value.get("fragment_ids") is None else value["fragment_ids"]
     return (nonempty(value.get("question")) and isinstance(models, list) and isinstance(fragments, list) and bool(models or fragments)
             and all(isinstance(m, dict) and nonempty(m.get("api")) and nonempty(m.get("model")) for m in models)
             and all(nonempty(f) for f in fragments))
