@@ -1,0 +1,115 @@
+name: Publish
+
+# Publishes assisted-setups/ to gs://ai-assistant-assets, which the Viam app reads, in its folders:
+#   prod/     app.viam.com
+#   staging/  app.viam.dev, and a preview whose own folder is not published
+#   pr-N/     the preview of app pull request N
+# A merge to main publishes main to staging/, then prod/. A manual run, started on main, publishes a branch to staging/
+# or pr-N/. See the README's Publishing section.
+
+on:
+  push:
+    branches: [main]
+    paths: [assisted-setups/**, app-skills/**, .github/workflows/publish.yml, tools/publish.py]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: The branch to publish
+        required: true
+      target:
+        description: staging, or the number of the app pull request whose preview reads it (not this repository's)
+        required: true
+
+permissions:
+  contents: read
+
+concurrency: # one publish at a time, in order, and none waiting is dropped
+  group: publish
+  queue: max
+
+jobs:
+  target:
+    runs-on: ubuntu-latest
+    outputs:
+      folders: ${{ steps.target.outputs.folders }}
+    steps:
+      - id: target
+        run: |
+          if [ "$EVENT" = push ]; then
+            folders="staging prod"
+          elif [ "$REF" != refs/heads/main ]; then
+            echo "::error::Start the run on main, and name the branch to publish"
+            exit 1
+          elif [ "$TARGET" = staging ]; then
+            folders=staging
+          elif [[ $TARGET =~ ^(pr-)?([1-9][0-9]*)$ ]]; then
+            folders="pr-${BASH_REMATCH[2]}"
+          else
+            echo "::error::The target is staging or the number of an app pull request; only a merge to main publishes prod"
+            exit 1
+          fi
+          echo "folders=$folders" >> "$GITHUB_OUTPUT"
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          TARGET: ${{ inputs.target }}
+
+  check:
+    needs: target
+    uses: ./.github/workflows/check.yml
+    with:
+      ref: ${{ github.event_name == 'push' && github.sha || inputs.branch }}
+      # A merge compares with main before the push, which lands a merged stack at once.
+      base: ${{ github.event_name == 'push' && github.event.before || 'origin/main' }}
+
+  publish:
+    needs: [target, check]
+    if: false # ai-assistant-assets publishes until the cutover, which deletes this line
+    runs-on: ubuntu-latest
+    environment: ai-assistant-assets # holds the credential, for main only
+    steps:
+      - uses: actions/checkout@v7 # main's code: of what it publishes, the job only reads files
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.check.outputs.commit }} # what the check passed, even if the branch has moved on
+          path: content
+          fetch-depth: 0 # for main
+      # A late or re-run merge never publishes over newer setups; the newer merge's own run publishes those.
+      - id: newest
+        run: |
+          main=$(git -C content rev-parse origin/main:assisted-setups)
+          if [ "$EVENT" = push ] && [ "$(git -C content rev-parse HEAD:assisted-setups)" != "$main" ]; then
+            echo "::notice::main has newer assisted setups, which its own run publishes"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          EVENT: ${{ github.event_name }}
+      - if: steps.newest.outputs.publish
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+      - if: steps.newest.outputs.publish
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - if: steps.newest.outputs.publish
+        timeout-minutes: 10 # fails the job, which tells the Fleet team
+        run: python3 tools/publish.py content/assisted-setups $FOLDERS $MERGE --write "$COMMIT"
+        env:
+          FOLDERS: ${{ needs.target.outputs.folders }}
+          MERGE: ${{ github.event_name == 'push' && '--merge' || '' }}
+          COMMIT: ${{ needs.check.outputs.commit }}
+
+  # A merge's publish that fails, or any publish that fails once it may have written; a preview the check refuses
+  # only fails its own run.
+  notify:
+    needs: [target, check, publish]
+    if: failure() && (github.event_name == 'push' || needs.publish.result == 'failure')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: slackapi/slack-github-action@dcb1066f776dd043e64d0e8ba94ca15cc7e1875d # v4.0.0
+        with:
+          method: chat.postMessage
+          token: ${{ secrets.SLACK_BOT_TOKEN }}
+          payload: |
+            channel: ${{ vars.FLEET_SLACK_CHANNEL_ID }}
+            text: "Publishing assisted setups to ${{ needs.target.outputs.folders }} failed, so the app may read a half-published folder. Running the failed jobs again repairs it: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
