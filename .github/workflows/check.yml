@@ -16,7 +16,8 @@ jobs:
           fetch-depth: 0 # versions and published skill names are compared with the base branch
       - run: npm install --global @anthropic-ai/claude-code
       - run: python3 tools/test_check.py
-      # A pull request compares with its base; a publish with the commit before it (main takes only squash merges).
-      - run: python3 tools/check.py --base "${BASE_REF:+origin/}${BASE_REF:-HEAD~1}"
+      # A pull request compares with its base; a publish with main before the push, which lands a merged stack at once.
+      - run: python3 tools/check.py --base "${BASE_REF:+origin/}${BASE_REF:-$BEFORE}"
         env:
           BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
