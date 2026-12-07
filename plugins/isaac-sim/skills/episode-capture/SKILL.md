@@ -19,6 +19,8 @@ when designing the motions for a robot task, you can do manual runthroughs using
 
 when you lift or manipulate something, check the simulator state to make sure that it really was lifted.
 
+when you `Grab` through `call_machine_api`, pass `disable_sessions: true`; otherwise the gripper can relax shortly after the call returns and drop what it holds. only do this for grip commands, since anything started without a session keeps going until a later call stops it.
+
 don't call `stop_simulation` to save money between run-throughs or capture runs, even though the sim is billed per minute; only stop it when the user explicitly asks.
 
 ## Capturing
