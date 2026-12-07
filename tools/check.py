@@ -293,7 +293,7 @@ def check(kit: Path, base: str | None = None) -> list[str]:
                    "unlike app-skills/mcp and app-skills/common")
 
     # Plugins
-    catalog = ".claude-plugin/marketplace.json"
+    catalog, cataloged = ".claude-plugin/marketplace.json", set()
     for entry in read_json(catalog).get("plugins", []):
         source = entry.get("source") if isinstance(entry, dict) else None
         if not isinstance(source, str):
@@ -301,6 +301,7 @@ def check(kit: Path, base: str | None = None) -> list[str]:
         if not re.fullmatch(r"\./plugins/[^/]+/?", source):
             err(catalog, f"plugin {entry.get('name')}: source {source} is not ./plugins/<folder>")
             continue
+        cataloged.add(source.split("/")[2])  # ./plugins/<folder>
         named = read_json(f"{source}/.claude-plugin/plugin.json").get("name")
         if named != entry.get("name"):
             err(catalog, f"plugin {entry.get('name')}: its manifest in {source} names it {named}")
@@ -323,6 +324,8 @@ def check(kit: Path, base: str | None = None) -> list[str]:
         total = sum(len(s["description"]) for s in skills.values() if s["plugin"] == plugin)
         if total > 4000:
             err(f"plugins/{plugin}/skills", f"skill descriptions add up to {total} characters, over 4,000")
+    for plugin in sorted(set(plugins) - cataloged):
+        err(f"plugins/{plugin}", f"is not in {catalog}: list it there, or delete the folder")
 
     # Compared with base
     if base:
