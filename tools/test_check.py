@@ -141,6 +141,8 @@ CASES = [
     ("new file without a version raise", {"plugins/core/skills/helper/references/new.md": "x\n"}, "raise its version above 1.0.0", "main"),
     ("plugin folder not in the catalog", {".claude-plugin/marketplace.json": catalog(("core", "./plugins/core"))},
      "plugins/sim: is not in .claude-plugin/marketplace.json"),
+    ("catalog plugin list null", {".claude-plugin/marketplace.json": json.dumps({"name": "viam", "plugins": None})},
+     "plugins/core: is not in .claude-plugin/marketplace.json"),
     ("published name gone", {"app-skills/common/gamma/SKILL.md": None}, "skill gamma no longer reaches", "main"),
     ("name gone for one consumer only", {"app-skills/assistant/notes/SKILL.md": None},
      "skill notes no longer reaches the config assistant", "main"),

@@ -294,7 +294,7 @@ def check(kit: Path, base: str | None = None) -> list[str]:
 
     # Plugins
     catalog, cataloged = ".claude-plugin/marketplace.json", set()
-    for entry in read_json(catalog).get("plugins", []):
+    for entry in read_json(catalog).get("plugins") or []:
         source = entry.get("source") if isinstance(entry, dict) else None
         if not isinstance(source, str):
             continue  # a plugin in another repo: APP-18836 installs it
