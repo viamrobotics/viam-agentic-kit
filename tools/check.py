@@ -32,7 +32,6 @@ RETIRED_SKILLS = {
 # Text no skill or agent may contain, with why. Skill scripts are code and are not searched.
 RETIRED_PATTERNS = {
     r"\buse_skill\b": "skills load with retrieve_skill",
-    r"\bdisable_sessions\b": "no Viam MCP tool takes it",
     r"\bmcp__\w+": "name tools by their bare names: the mcp__ prefix depends on the client",
     r"""\bmodel["'`]?\s*[:=|]\s*["'`]?viam:obstacle-pack:obstacle(?![\w:-])""": "new obstacles are rdk:builtin:obstacle",
 }

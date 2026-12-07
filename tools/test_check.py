@@ -45,7 +45,7 @@ GOOD = {
                             "Call `retrieve_skill` with `name` `gamma`, then `retrieve_skill` with `path` `references/notes.md` "
                             "and `name` `alpha`. `retrieve_skill` takes the name of a skill and, for a file, a path: `SKILL.md`.\n\n"
                             'Call retrieve_skill with name "gamma". Later, the path "references/notes.md" option loads alpha\'s notes.'),
-    "plugins/core/skills/helper/scripts/run.py": "options = RobotClient.Options(disable_sessions=True)\n",
+    "plugins/core/skills/helper/scripts/run.py": 'tools = ["mcp__viam__list_machines"]\n',
     "plugins/core/agents/planner.md": agent("Follow `helper` and `set-up-obstacles`. See skill://viam/alpha/references/notes.md."),
     "plugins/sim/.claude-plugin/plugin.json": manifest("sim"),
     "plugins/sim/.mcp.json": MCP,
@@ -114,7 +114,6 @@ CASES = [
      "cites skill sim-tips, which is not available to core plugin users"),
     ("retired skill cited", {HELPER: skill("helper", "Use `obstacle-setup`.")}, "(retired: "),
     ("use_skill", {HELPER: skill("helper", "Call use_skill first.")}, "'use_skill' is retired"),
-    ("disable_sessions", {HELPER: skill("helper", "Pass disable_sessions: true.")}, "'disable_sessions' is retired"),
     ("mcp__ prefix", {"plugins/core/agents/planner.md": agent("Call mcp__viam__list_machines.")}, "'mcp__viam__list_machines' is retired"),
     ("obstacle-pack config", {ALPHA: skill("alpha", '{"name": "table", "model": "viam:obstacle-pack:obstacle"}')}, "is retired"),
     ("obstacle-pack in a table", {ALPHA: skill("alpha", "| model | `viam:obstacle-pack:obstacle` |")}, "is retired"),
