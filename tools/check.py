@@ -363,13 +363,15 @@ def check(kit: Path, base: str | None = None) -> list[str]:
 
 
 def claude_validate(kit: Path) -> list[str]:
-    """Runs `claude plugin validate` at the kit's root and in each plugin folder git knows."""
+    """Runs `claude plugin validate` at the kit's root, and with --strict in each plugin folder git knows: Claude Code
+    only warns about an agent without a description, then offers it as just 'Agent from <plugin> plugin'."""
     claude = shutil.which("claude")
     if not claude:
         return ["claude: not found; install Claude Code (npm install --global @anthropic-ai/claude-code)"]
     errors = []
     for folder in ["."] + [f"plugins/{p}" for p in plugin_folders(listed(kit))]:
-        run = subprocess.run([claude, "plugin", "validate", str(kit / folder)], capture_output=True, text=True)
+        strict = ["--strict"] if folder != "." else []  # the catalog has no description, which --strict refuses
+        run = subprocess.run([claude, "plugin", "validate", *strict, str(kit / folder)], capture_output=True, text=True)
         if run.returncode:
             errors.append(f"{folder}: claude plugin validate refuses it:\n{run.stdout}{run.stderr}")
     return errors

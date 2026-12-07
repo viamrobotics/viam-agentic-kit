@@ -24,7 +24,7 @@ def skill(name, body="", extra="", description=None):
 
 
 def manifest(name, version="1.0.0", **more):
-    return json.dumps({"name": name, "version": version, "description": f"The {name} plugin.", **more})
+    return json.dumps({"name": name, "version": version, "description": f"The {name} plugin.", "author": {"name": "Viam"}, **more})
 
 
 def agent(body):
@@ -203,6 +203,8 @@ class CheckTest(unittest.TestCase):
     @unittest.skipUnless(shutil.which("claude"), "needs Claude Code")
     def test_claude_plugin_validate(self):
         self.assertEqual(check.claude_validate(self.kit({})), [])
+        errors = check.claude_validate(self.kit({"plugins/core/agents/planner.md": "# Planner\n\nPlans.\n"}))
+        self.assertIn("plugins/core: claude plugin validate refuses it", "\n".join(errors))
         errors = check.claude_validate(self.kit({"plugins/sim/.claude-plugin/plugin.json": '{"name": 5}'}))
         self.assertIn("plugins/sim: claude plugin validate refuses it", "\n".join(errors))
 
