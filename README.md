@@ -156,6 +156,12 @@ Verified on Linux with the files in this repository, each client with an empty c
 
 `claude plugin validate` passes at the repository root and in each plugin folder. At the root it warns that the catalog has no description, which is omitted to keep it thin.
 
+## Checks
+
+Run `python3 tools/check.py` before opening a pull request; CI runs the same check on every pull request. It rejects what the app, a client or the kit's rules would refuse: frontmatter the app's loader can't read, a skill name that differs from its folder or that one consumer would get twice, a citation of a skill or file that its reader doesn't get, retired text, a plugin change without a raised `version`, and anything `claude plugin validate` refuses. It needs Python 3.9 or later, git, and Claude Code. `python3 tools/test_check.py` tests it with one bad example per rule.
+
+A published skill name is never reused. To retire or rename a skill, add its old name to `RETIRED_SKILLS` in `tools/check.py`, which also lists retired text and, until they move into the kit, the app's own skills.
+
 ## Keeping the kit in step with the server
 
 Tool names, inputs, and outputs are defined by the server, and so are the skills it serves; neither is copied into this repository. When the server changes, update the plugin skills and agents that name its tools and raise each changed plugin's `version`. The full tool catalog is in the [MCP server reference](https://docs.viam.com/reference/mcp/). The catalog changes only when a plugin is added, renamed, or moved.

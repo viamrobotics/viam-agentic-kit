@@ -1,0 +1,393 @@
+#!/usr/bin/env python3
+"""The kit's check, run on every pull request and before every publish: python3 tools/check.py
+
+Rejects what the app's skill loaders or the plugin clients would refuse, and what breaks the kit's own
+rules. Versions and published skill names are compared with --base (default origin/main, else main).
+Needs Python 3.9 or later, git, and Claude Code for `claude plugin validate`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import unicodedata
+from pathlib import Path
+
+# The app's own skills, until they move into the kit: APP-18838 empties the first list, APP-18844 the second.
+APP_MCP_SKILLS = {"using-viam", "set-up-obstacles", "resource-notes", "deploy-ml-model"}
+APP_ASSISTANT_SKILLS = {"configure-frame", "edit-obstacle", "machine-shell-diagnostics", "resource-notes", "run-assisted-setup"}
+SHARED_REFERENCES = "../shared-references/"  # files every config assistant skill can load by path
+
+# Published skill names that are gone on purpose, with why. A retired name is not used again.
+RETIRED_SKILLS = {
+    "obstacle-setup": "viam-agentic-kit 0.2.0: the MCP server's set-up-obstacles replaces it",
+    "sim-workcell-design": "viam-agentic-kit 0.1.0 (#5): renamed workcell-design",
+}
+
+# Text no skill or agent may contain, with why. Skill scripts are code and are not searched.
+RETIRED_PATTERNS = {
+    r"\buse_skill\b": "skills load with retrieve_skill",
+    r"\bmcp__\w+": "name tools by their bare names: the mcp__ prefix depends on the client",
+    r"""\bmodel["'`]?\s*[:=|]\s*["'`]?viam:obstacle-pack:obstacle(?![\w:-])""": "new obstacles are rdk:builtin:obstacle",
+}
+
+FIELDS = ("name", "description", "license", "compatibility", "metadata", "allowed-tools")
+SKILL_NAME = r"[a-z0-9]+(?:-[a-z0-9]+)*"
+HOME = re.compile(r"(app-skills/(?:mcp|assistant|common)|assisted-setups/skills|plugins/([^/]+)/skills)/([^/]+)/SKILL\.md")
+GROUPS = ("app-skills/mcp", "app-skills/assistant", "app-skills/common")
+URL_SAFE = re.compile(r"[A-Za-z0-9._~-]+")
+MCP, ASSISTANT = "the MCP server", "the config assistant"
+
+# A citation: a known skill name in backticks, a retrieve_skill call's quoted name and path, or a skill://viam/ address.
+BACKTICKED = re.compile(rf"`({SKILL_NAME})`")
+NAME_ARG = re.compile(r"""\bname["'`]?\s*[:=]?\s*["'`]([\w-]+)["'`]""")
+PATH_ARG = re.compile(r"""\bpath["'`]?\s*[:=]?\s*["'`]([^"'`\s]+)["'`]""")
+ADDRESS = re.compile(r"skill://viam/([\w-]+)(?:/([\w./-]*\w))?")
+
+# Plain YAML values that some parser reads as a bool, null, number or date instead of a string.
+NOT_A_STRING = re.compile(r"""(?ix) ~ | null | true | false | yes | no | on | off | y | n | <<
+    | [-+]? (?: \d[\d_]* (?: \.[\d_]* )? | \.\d[\d_]* ) (?: e[-+]?\d+ )?
+    | [-+]? \. (?: inf | nan ) | [-+]? (?: 0x[\da-f_]+ | 0o[-+]?[0-7_]+ | 0b[-+]?[01_]+ )
+    | \d+ (?: :[0-5]?\d )+ (?: \.\d* )? | \d{4}-\d\d?-\d\d? (?: [t\s] \s* \d .* )?""")
+
+
+def not_a_string(token: str) -> bool:
+    return bool(NOT_A_STRING.fullmatch(token) or NOT_A_STRING.fullmatch(token.replace("_", "")))  # yaml.v3 drops _ in numbers
+
+
+def scalar(value: str) -> str:
+    """Reads a one-line YAML value that every parser reads as the same string, or raises ValueError(why)."""
+    if value.startswith('"'):
+        if re.fullmatch(r'"(?:[^"\\]|\\["\\])*"', value):
+            return json.loads(value)
+        raise ValueError('is not one double-quoted string with only \\" and \\\\ escapes')
+    if value.startswith("'"):
+        quoted = re.fullmatch(r"'((?:[^']|'')*)'", value)
+        if quoted:
+            return quoted[1].replace("''", "'")
+        raise ValueError("is not one single-quoted string")
+    if value[:1] in ("|", ">"):
+        raise ValueError("is a multi-line value: write it on one line")
+    if value.startswith("#") or " #" in value:
+        raise ValueError("has a YAML comment: remove it, or quote the value")
+    if not value or value[0] in "-?:,[]{}&*!%@`" or ": " in value or value.endswith(":") or not_a_string(value):
+        raise ValueError("is not text that YAML reads as a string: quote it")
+    return value
+
+
+def frontmatter(text: str) -> tuple[dict, str | None]:
+    """Reads a SKILL.md's frontmatter as the app's loader frames it, accepting only the YAML that the app's
+    parser (yaml.v3) and every client read alike: `key: value` lines, and `metadata:` over indented ones."""
+    if not text.startswith("---\n"):
+        return {}, "does not start with a --- frontmatter line"
+    block, closed, _ = text[4:].partition("\n---\n")
+    if not closed:
+        return {}, "frontmatter is not closed with a --- line"
+    if any(c not in " \n" and unicodedata.category(c)[0] in "CZ" for c in block):
+        return {}, "frontmatter has a tab, an unusual space or an invisible character"
+    fields, parent, indent = {}, None, None  # parent: the field whose indented lines follow
+    for line in block.split("\n"):
+        if not line.strip(" ") or line.lstrip(" ").startswith("#"):
+            continue
+        m = re.fullmatch(r"( *)([\w.-]{1,1024}):(?: +(.*))?", line)
+        pad = m[1] if m else ""
+        if not m or not_a_string(m[2]) or (pad and (parent is None or indent not in (None, pad))):
+            return {}, f"cannot read frontmatter line {line.strip(' ')!r}: write key: value on one line"
+        key, value = m[2], (m[3] or "").strip(" ")
+        if pad:
+            target, label, indent = fields[parent], f"{parent}.{key}", pad
+        else:
+            target, label, parent, indent = fields, key, None, None
+        if key in target:
+            return {}, f"frontmatter has {label} twice"
+        if not value and not pad:
+            fields[key], parent = {}, key  # a map follows; with nothing under it, the field has no value
+            continue
+        try:
+            target[key] = scalar(value)
+        except ValueError as why:
+            return {}, f"frontmatter {label}: {value!r} {why}"
+    return fields, None
+
+
+def citations(text: str, known: set) -> list[tuple[str, str | None]]:
+    """Every (skill, path or None) the text cites."""
+    cited = [(n, None) for n in BACKTICKED.findall(text) if n in known] + ADDRESS.findall(text)
+    for call in re.finditer(r"retrieve_skill", text):  # its arguments follow, up to a full stop, a blank line or the next call
+        args = re.split(r"retrieve_skill|\n\s*\n|\.\s", text[call.end():call.end() + 200], maxsplit=1)[0]
+        name, path = NAME_ARG.search(args), PATH_ARG.search(args)
+        if name:
+            cited.append((name[1], path[1] if path else None))
+    return [(name, path or None) for name, path in cited]
+
+
+def audiences(home: str, plugin: str | None) -> tuple:
+    """Who gets a skill kept in this home folder (plugin users also get the MCP server's)."""
+    return {"app-skills/mcp": (MCP,), "app-skills/common": (MCP, ASSISTANT), "app-skills/assistant": (ASSISTANT,),
+            "assisted-setups/skills": (ASSISTANT,)}.get(home, (f"{plugin} plugin users",))
+
+
+def git(kit: Path, *args: str) -> str:
+    return subprocess.run(["git", "-C", str(kit), *args], capture_output=True, text=True, check=True).stdout
+
+
+def listed(kit: Path) -> list[str]:
+    """Every file git would commit: tracked or new, and not ignored."""
+    paths = git(kit, "ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0")
+    return sorted({p for p in paths if p and os.path.lexists(kit / p)})
+
+
+def plugin_folders(paths: list[str]) -> list[str]:
+    return sorted({p.split("/")[1] for p in paths if p.startswith("plugins/") and p.count("/") >= 2})
+
+
+def semver(version) -> tuple:
+    m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", version) if isinstance(version, str) else None
+    return tuple(map(int, m.groups())) if m else (-1,)
+
+
+def check(kit: Path, base: str | None = None) -> list[str]:
+    """Returns every problem in the kit at `kit`, a git work tree. With `base`, compares with it too."""
+    errors = []
+
+    def err(where: str, message: str):
+        errors.append(f"{where}: {message}")
+
+    def read(path: str) -> str:
+        try:
+            return (kit / path).read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            err(path, "is not UTF-8")
+            return ""
+
+    def read_json(path: str) -> dict:
+        try:
+            data = json.loads((kit / path).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            err(path, f"cannot be read as JSON: {e}")
+            return {}
+        return data if isinstance(data, dict) else {}
+
+    published = [p for p in listed(kit) if p.split("/")[0] in ("app-skills", "assisted-setups", "plugins")]
+    for p in published:
+        if (kit / p).is_symlink():
+            err(p, "is a symlink: Codex drops symlinks, so every file is a real file")
+    published = [p for p in published if not (kit / p).is_symlink()]
+
+    # Skills, anywhere in the kit
+    skills = {}
+    for p in published:
+        if p.rsplit("/", 1)[-1] != "SKILL.md":
+            continue
+        m = HOME.fullmatch(p)
+        if not m:
+            err(p, "is not in a skill folder: app-skills/<mcp|assistant|common>/<skill>/, "
+                   "assisted-setups/skills/<skill>/ or plugins/<plugin>/skills/<skill>/")
+            continue
+        folder = p[: -len("/SKILL.md")]
+        skill = skills[folder] = {"folder": folder, "home": m[1], "plugin": m[2], "name": m[3],
+                                  "files": {q[len(folder) + 1:] for q in published if q.startswith(folder + "/")}}
+        for f in sorted(skill["files"]):
+            parts = f.split("/")
+            if any(part.startswith(".") for part in parts):
+                err(f"{folder}/{f}", "is hidden: clients and the publish skip hidden files")
+            elif not all(URL_SAFE.fullmatch(part) for part in parts):
+                err(f"{folder}/{f}", "has a name that is not safe in a URL: use letters, digits, '.', '_', '-', '~'")
+        fields, problem = frontmatter(read(p))
+        if problem:
+            err(p, problem)
+        for key, value in fields.items():
+            if key not in FIELDS:
+                err(p, f"frontmatter field {key} is not one of {', '.join(FIELDS)}")
+            elif key == "metadata" and not (isinstance(value, dict) and value):
+                err(p, "metadata is not a map of strings")
+            elif key != "metadata" and not isinstance(value, str):
+                err(p, f"{key} is not a string")
+        name, description = fields.get("name"), fields.get("description")
+        if not problem:
+            if name != m[3]:
+                err(p, f"name {name!r} is not the folder name {m[3]!r}")
+            if not (isinstance(name, str) and len(name) <= 64 and re.fullmatch(SKILL_NAME, name)):
+                err(p, f"name {name!r} is not lowercase letters, digits and single hyphens, at most 64 characters")
+            if not (isinstance(description, str) and 0 < len(description) <= 1024):
+                err(p, "description is empty or longer than 1,024 characters")
+        skill["description"] = description if isinstance(description, str) else ""
+    for folder in sorted({"/".join(p.split("/")[:i]) for p in published for i in range(3, p.count("/") + 1)}):
+        if HOME.fullmatch(folder + "/SKILL.md") and folder not in skills:
+            err(folder, "has no SKILL.md")  # clients skip such a folder without a word
+
+    # Who gets which skill: no consumer gets one name twice.
+    plugins = plugin_folders(published)
+    homes = {MCP: (("app-skills/mcp", "app-skills/common"), APP_MCP_SKILLS),
+             ASSISTANT: (("app-skills/assistant", "app-skills/common", "assisted-setups/skills"), APP_ASSISTANT_SKILLS)}
+    for plugin in plugins:
+        homes[f"{plugin} plugin users"] = ((f"plugins/{plugin}/skills", "app-skills/mcp", "app-skills/common"), APP_MCP_SKILLS)
+    where = lambda s: s["folder"] if s else "the app's own skills"  # noqa: E731
+    gets = {}
+    for consumer, (folders, app_skills) in homes.items():
+        got = gets[consumer] = {}
+        for name, s in [(s["name"], s) for s in skills.values() if s["home"] in folders] + [(n, None) for n in sorted(app_skills)]:
+            if name in got:
+                err(where(s or got[name]), f"{consumer} would get two skills named {name}: {where(got[name])} and {where(s)}")
+            got.setdefault(name, s)
+
+    def follow(consumer: str, name: str, path: str | None) -> str | None:
+        if name not in gets[consumer]:
+            retired = f" (retired: {RETIRED_SKILLS[name]})" if name in RETIRED_SKILLS else ""
+            return f"cites skill {name}, which is not available to {consumer}{retired}"
+        target = gets[consumer][name]
+        if path is None or target is None or (consumer == ASSISTANT and path.startswith(SHARED_REFERENCES)):
+            return None  # ponytail: the app's own skills' files are unknown until they move into the kit
+        return None if path in target["files"] else f"cites {name}/{path}, which does not exist"
+
+    # Citations and retired text, in skill files (scripts aside) and plugin agents
+    readers = []
+    for s in skills.values():
+        consumers = [c for c, (folders, _) in homes.items() if s["home"] in folders]
+        for f in sorted(s["files"]):
+            if f.startswith("scripts/"):
+                continue
+            try:
+                readers.append((f"{s['folder']}/{f}", (kit / s["folder"] / f).read_bytes().decode("utf-8"), consumers))
+            except UnicodeDecodeError:
+                if f.endswith(".md"):
+                    err(f"{s['folder']}/{f}", "is not UTF-8")
+    readers += [(p, read(p), [f"{p.split('/')[1]} plugin users"]) for p in published
+                if re.fullmatch(r"plugins/[^/]+/agents/[^/]+\.md", p)]
+    known = {s["name"] for s in skills.values()} | APP_MCP_SKILLS | APP_ASSISTANT_SKILLS | set(RETIRED_SKILLS)
+    for p, text, consumers in readers:
+        for pattern, why in RETIRED_PATTERNS.items():
+            found = re.search(pattern, text.replace("\\_", "_"))
+            if found:
+                err(p, f"{found[0]!r} is retired: {why}")
+        for name, path in citations(text, known):
+            problem = next(filter(None, (follow(c, name, path) for c in consumers)), None)
+            if problem:
+                err(p, problem)
+
+    # Under app-skills/
+    for p in published:
+        if p.startswith("app-skills/"):
+            if not p.endswith(".md"):
+                err(p, "is not markdown: the app serves only .md files")
+            if b"\r" in (kit / p).read_bytes():
+                err(p, "has CRLF line endings: the app reads LF only")
+            if p.rsplit("/", 1)[0] in GROUPS:
+                err(p, f"is a file directly in {p.rsplit('/', 1)[0]}: each skill is a folder")
+    names = ", ".join(sorted(gets[MCP])).encode()
+    if len(names) > 880:
+        err("app-skills", f"the MCP server's skill names take {len(names)} bytes joined with ', '; "
+                          "retrieve_skill's description has room for 880")
+    if "app-skills/mcp/using-viam" in skills:
+        p = "app-skills/mcp/using-viam/SKILL.md"
+        section = re.search(r"^## Other Viam skills\n(.*?)(?=^#{1,2} |\Z)", read(p), re.M | re.S)
+        listed_names = set(re.findall(rf"^\s*[-*+] `({SKILL_NAME})`", section[1], re.M)) if section else set()
+        others = set(gets[MCP]) - {"using-viam"}
+        if listed_names != others:
+            err(p, f"'## Other Viam skills' misses {sorted(others - listed_names)} and lists {sorted(listed_names - others)}, "
+                   "unlike app-skills/mcp and app-skills/common")
+
+    # Plugins
+    catalog, cataloged = ".claude-plugin/marketplace.json", set()
+    for entry in read_json(catalog).get("plugins") or []:
+        source = entry.get("source") if isinstance(entry, dict) else None
+        if not isinstance(source, str):
+            continue  # a plugin in another repo: APP-18836 installs it
+        if not re.fullmatch(r"\./plugins/[^/]+/?", source):
+            err(catalog, f"plugin {entry.get('name')}: source {source} is not ./plugins/<folder>")
+            continue
+        cataloged.add(source.split("/")[2])  # ./plugins/<folder>
+        named = read_json(f"{source}/.claude-plugin/plugin.json").get("name")
+        if named != entry.get("name"):
+            err(catalog, f"plugin {entry.get('name')}: its manifest in {source} names it {named}")
+    entries = {}
+    for plugin in plugins:
+        manifest, mcp_json = f"plugins/{plugin}/.claude-plugin/plugin.json", f"plugins/{plugin}/.mcp.json"
+        if "mcpServers" in read_json(manifest):
+            err(manifest, "declares MCP servers: declare them in the plugin's .mcp.json")
+        if mcp_json in published:
+            servers = read_json(mcp_json).get("mcpServers")
+            if not isinstance(servers, dict):
+                err(mcp_json, "has no mcpServers object")
+                continue
+            viam = {k: v for k, v in servers.items() if k == "viam" or re.search(r"viam\.(com|dev)", json.dumps(v))}
+            if viam:
+                entries[plugin] = json.dumps(viam, sort_keys=True)
+    if len(set(entries.values())) > 1:
+        err("plugins", "the plugins' Viam MCP entries differ: " + "; ".join(f"{p} {v}" for p, v in entries.items()))
+    for plugin in plugins:
+        total = sum(len(s["description"]) for s in skills.values() if s["plugin"] == plugin)
+        if total > 4000:
+            err(f"plugins/{plugin}/skills", f"skill descriptions add up to {total} characters, over 4,000")
+    for plugin in sorted(set(plugins) - cataloged):
+        err(f"plugins/{plugin}", f"is not in {catalog}: list it there, or delete the folder")
+
+    # Compared with base
+    if base:
+        try:
+            fork = git(kit, "merge-base", base, "HEAD").strip()
+        except subprocess.CalledProcessError:
+            err(base, f"cannot compare with {base}: fetch it, for example git fetch origin main")
+            return list(dict.fromkeys(errors))
+        old = {}
+        for p in git(kit, "ls-tree", "-r", "--name-only", fork, "--", "app-skills", "assisted-setups", "plugins").splitlines():
+            m = HOME.fullmatch(p)
+            for audience in audiences(m[1], m[2]) if m else ():
+                old.setdefault((audience, m[3]), m[0][: -len("/SKILL.md")])
+        lost = {}
+        for (audience, name), folder in sorted(old.items()):
+            if name not in gets.get(audience, {}) and name not in RETIRED_SKILLS:
+                lost.setdefault((name, folder), []).append(audience)
+        for (name, folder), who in lost.items():
+            err(folder, f"skill {name} no longer reaches {' or '.join(who)} as it does on {base}; "
+                        "if that is intended, add it to RETIRED_SKILLS in tools/check.py")
+        for s in skills.values():
+            if s["name"] in RETIRED_SKILLS and s["name"] not in {name for _, name in old}:
+                err(s["folder"], f"skill {s['name']} is retired ({RETIRED_SKILLS[s['name']]}): pick a new name")
+        for plugin in plugins:
+            manifest = f"plugins/{plugin}/.claude-plugin/plugin.json"
+            try:
+                was = json.loads(git(kit, "show", f"{fork}:{manifest}"))["version"]
+            except (subprocess.CalledProcessError, ValueError, KeyError, TypeError):
+                continue  # a new plugin
+            changed = git(kit, "diff", "--name-only", fork, "--", f"plugins/{plugin}")
+            changed += git(kit, "ls-files", "--others", "--exclude-standard", "--", f"plugins/{plugin}")
+            if changed.strip() and semver(read_json(manifest).get("version")) <= semver(was):
+                err(manifest, f"plugins/{plugin} changed since {base}: raise its version above {was}")
+    return list(dict.fromkeys(errors))
+
+
+def claude_validate(kit: Path) -> list[str]:
+    """Runs `claude plugin validate` at the kit's root, and with --strict in each plugin folder git knows: Claude Code
+    only warns about an agent without a description, then offers it as just 'Agent from <plugin> plugin'."""
+    claude = shutil.which("claude")
+    if not claude:
+        return ["claude: not found; install Claude Code (npm install --global @anthropic-ai/claude-code)"]
+    errors = []
+    for folder in ["."] + [f"plugins/{p}" for p in plugin_folders(listed(kit))]:
+        strict = ["--strict"] if folder != "." else []  # the catalog has no description, which --strict refuses
+        run = subprocess.run([claude, "plugin", "validate", *strict, str(kit / folder)], capture_output=True, text=True)
+        if run.returncode:
+            errors.append(f"{folder}: claude plugin validate refuses it:\n{run.stdout}{run.stderr}")
+    return errors
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--base", help="the ref to compare versions and skill names with (default: origin/main, else main)")
+    args = parser.parse_args()
+    kit = Path(__file__).resolve().parent.parent
+    base = args.base or ("origin/main" if subprocess.run(["git", "-C", str(kit), "rev-parse", "--verify", "--quiet", "origin/main"],
+                                                         capture_output=True).returncode == 0 else "main")
+    errors = check(kit, base) + claude_validate(kit)
+    print("\n".join(errors) if errors else f"The kit passes its check against {base}.")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

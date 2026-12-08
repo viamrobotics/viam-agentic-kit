@@ -1,0 +1,23 @@
+name: Check
+
+on:
+  pull_request:
+  workflow_call: # the publish to the bucket runs this first
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # versions and published skill names are compared with the base branch
+      - run: npm install --global @anthropic-ai/claude-code
+      - run: python3 tools/test_check.py
+      # A pull request compares with its base; a publish with main before the push, which lands a merged stack at once.
+      - run: python3 tools/check.py --base "${BASE_REF:+origin/}${BASE_REF:-$BEFORE}"
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
