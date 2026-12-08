@@ -92,6 +92,7 @@ INDEX_FIELDS = {
                                                                    "estimatedTime", "coverImage", "author", "version", "lastUpdated")},
     "difficulty": ("beginner, intermediate or advanced", lambda v: v in ("beginner", "intermediate", "advanced")),
     "features": ("a list of distinct strings", texts),
+    "requiresTools": ("a list of strings", lambda v: isinstance(v, list) and all(isinstance(t, str) for t in v)),
     "requirements": ("an object whose hardware and optional are lists of distinct strings",
                      lambda v: isinstance(v, dict) and texts(v.get("hardware")) and texts(v.get("optional"))),
     "auto_triggers": ("a list of triggers, each a question with models (api and model) or fragment_ids",

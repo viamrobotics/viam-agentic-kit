@@ -38,6 +38,7 @@ def card(**changes):
     """A setup's index file; a change to None leaves the field out."""
     entry = {"id": "delta", "name": "Delta", "skillReference": "delta", "description": "Set up delta.", "path": "skills/delta",
              "assistedSetupMessage": "Launch skill delta", "coverImage": PICTURE, "difficulty": "beginner", "features": ["Frames"],
+             "requiresTools": ["call_machine_api"],
              "requirements": {"hardware": ["An arm"]}, "auto_triggers": [{"question": "Set up delta?", "fragment_ids": None,
                                                                            "models": [{"api": "rdk:component:arm", "model": "x:delta:arm"}]}],
              "unknownField": 1, **changes}
@@ -170,6 +171,8 @@ CASES = [
     ("index field of another type", {CARD: card(version=2)}, "version is not a string"),
     ("index features not a list", {CARD: card(features="Frames")}, "features is not a list of distinct strings"),
     ("repeated feature", {CARD: card(features=["Frames", "Frames"])}, "features is not a list of distinct strings"),
+    ("index requiresTools not a list", {CARD: card(requiresTools="call_machine_api")}, "requiresTools is not a list of strings"),
+    ("index requiresTools entry not a string", {CARD: card(requiresTools=["call_machine_api", 5])}, "requiresTools is not a list of strings"),
     ("index difficulty unknown", {CARD: card(difficulty="expert")}, "difficulty is not beginner, intermediate or advanced"),
     ("index requirements not lists", {CARD: card(requirements={"hardware": "An arm"})}, "requirements is not an object"),
     ("trigger model without an api", {CARD: card(auto_triggers=[{"question": "Set up?", "models": [{"model": "x:delta:arm"}]}])},
