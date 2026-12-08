@@ -174,11 +174,11 @@ Verified on Linux with the files in this repository, each client with an empty c
 For now the server serves the copy built into the Viam app, from `skills/catalog` in the app's repository, and these skills are changed there. Nothing here is published, and this copy only mirrors the app's, byte for byte, until the server loads its skills from this repository. To copy the app's again, from a checkout of the app in `../app`:
 
 ```sh
-git -C ../app fetch origin main
-rm -r app-skills/mcp && mkdir app-skills/mcp && git -C ../app archive origin/main:skills/catalog | tar -x -C app-skills/mcp
+git -C ../app fetch origin main && git -C ../app rev-parse FETCH_HEAD:skills/catalog &&
+rm -r app-skills/mcp && mkdir app-skills/mcp && git -C ../app archive FETCH_HEAD:skills/catalog | tar -x -C app-skills/mcp
 ```
 
-Once that is committed, `git rev-parse HEAD:app-skills/mcp` prints the same id as `git -C ../app rev-parse origin/main:skills/catalog` when every name, path and byte matches.
+Once that is committed, `git rev-parse HEAD:app-skills/mcp` prints the id the first line printed when every name, path and byte matches.
 
 ## Assisted setups
 
