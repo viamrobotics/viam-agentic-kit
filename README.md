@@ -2,7 +2,7 @@
 
 Plugins that help an existing AI assistant use the [Viam MCP server](https://docs.viam.com/reference/mcp/) well.
 
-The MCP server is part of the Viam app and is served at `https://app.viam.com/mcp`. It exposes the Viam fleet API as MCP tools, and every tool runs with the signed-in user's own Viam permissions. Its `retrieve_skill` tool serves Viam's own skills, such as `using-viam` and `set-up-obstacles`. This repository contains no server code and no credentials. It packages the connection settings, skills and subagents as two installable plugins, and its one marketplace catalog lists them with a third, `mujoco-sim`, which stays in its module's repository. It also holds the [assisted setups](#assisted-setups) that the Viam app's config assistant runs.
+The MCP server is part of the Viam app and is served at `https://app.viam.com/mcp`. It exposes the Viam fleet API as MCP tools, and every tool runs with the signed-in user's own Viam permissions. Its `retrieve_skill` tool serves Viam's own skills, such as `using-viam` and `set-up-obstacles`. This repository contains no server code and no credentials. It packages the connection settings, skills and subagents as two installable plugins, and its one marketplace catalog lists them with a third, `mujoco-sim`, which stays in its module's repository. It also holds the [assisted setups](#assisted-setups) that the Viam app's config assistant runs, and a copy of the [skills the MCP server serves](#mcp-server-skills).
 
 ## Plugins
 
@@ -23,6 +23,7 @@ All three plugins declare the server under the same key and URL, and a client wi
 | `plugins/<plugin>/.mcp.json` | The `viam` server: `https://app.viam.com/mcp` over Streamable HTTP, no headers, no secrets |
 | `plugins/<plugin>/skills/<skill>/SKILL.md` | [Agent Skills](https://agentskills.io/specification) |
 | `plugins/<plugin>/agents/<agent>.md` | [Claude Code subagents](https://code.claude.com/docs/en/sub-agents) |
+| `app-skills/mcp/<skill>/` | A skill the MCP server serves with `retrieve_skill`, copied from the Viam app |
 | `assisted-setups/skills/<setup>/` | An assisted setup's skill, which the config assistant serves |
 | `assisted-setups/skill-index/<setup>.json` | The setup's card in the app |
 | `assisted-setups/images/` | Images that setups and cards link |
@@ -166,6 +167,19 @@ Verified on Linux with the files in this repository, each client with an empty c
 
 `claude plugin validate` passes at the repository root and in each plugin folder. At the root it warns that the catalog has no description, which is omitted to keep it thin.
 
+## MCP server skills
+
+`app-skills/mcp/<skill>/` holds the skills the MCP server serves with `retrieve_skill`: `using-viam`, `set-up-obstacles`, `resource-notes` and `deploy-ml-model`. Clients load their files by name and path, as `skill://viam/<skill>/<path>`.
+
+For now the server serves the copy built into the Viam app, from `skills/catalog` in the app's repository, and these skills are changed there. Nothing here is published, and this copy only mirrors the app's, byte for byte, until the server loads its skills from this repository. To copy the app's again, from a checkout of the app in `../app`:
+
+```sh
+git -C ../app fetch origin main
+rm -r app-skills/mcp && mkdir app-skills/mcp && git -C ../app archive origin/main:skills/catalog | tar -x -C app-skills/mcp
+```
+
+Once that is committed, `git rev-parse HEAD:app-skills/mcp` prints the same id as `git -C ../app rev-parse origin/main:skills/catalog` when every name, path and byte matches. The check also requires `using-viam`'s `## Other Viam skills` section to list every other skill the server serves.
+
 ## Assisted setups
 
 The Viam app's config assistant runs the guided setups in `assisted-setups/`, each from a card in the app. The app reads them at runtime from the public `ai-assistant-assets` bucket, where this repository [publishes](#publishing) them. A setup has three parts:
@@ -193,8 +207,8 @@ Run `python3 tools/check.py` before opening a pull request; CI runs the same che
 
 A pull request that changes `plugins/`, the catalog, the install check or a pinned client version also installs every plugin in the catalog on Claude Code and on Codex, each from an empty configuration directory, and fails when a plugin does not install, when a client does not list a skill that the plugin's folder holds, or when the `viam` server is not registered exactly once with every plugin installed. `claude plugin details` lists every skill folder whether or not the skill loads, so on Claude Code the check proves the install and the folders, not that each skill loads; Codex lists only the skills it loads. A plugin that lives in another repo, such as `mujoco-sim`, only warns. Nothing signs in to Viam and no model is called. CI pins both clients' versions at the top of `.github/workflows/check.yml`; raising one is an ordinary pull request. `python3 tools/check_install.py` runs the same check with the `claude` and `codex` on your PATH and leaves your own configuration alone; `python3 tools/test_check_install.py` tests it with recorded client output.
 
-A published skill name is never reused. To retire or rename a skill, add its old name to `RETIRED_SKILLS` in `tools/check.py`, which also lists retired text and, until they move into the kit, the app's own skills.
+A published skill name is never reused. To retire or rename a skill, add its old name to `RETIRED_SKILLS` in `tools/check.py`, which also lists retired text and, until they move into the kit, the config assistant's own skills.
 
 ## Keeping the kit in step with the server
 
-Tool names, inputs, and outputs are defined by the server, and so are the skills it serves; neither is copied into this repository. When the server changes, update the plugin skills and agents that name its tools and raise each changed plugin's `version`. The full tool catalog is in the [MCP server reference](https://docs.viam.com/reference/mcp/). The catalog changes only when a plugin is added, renamed, or moved.
+Tool names, inputs, and outputs are defined by the server and are not copied into this repository. The skills it serves are, as a mirror of the app's: see [MCP server skills](#mcp-server-skills). When the server changes, update the plugin skills and agents that name its tools and raise each changed plugin's `version`. The full tool catalog is in the [MCP server reference](https://docs.viam.com/reference/mcp/). The catalog changes only when a plugin is added, renamed, or moved.

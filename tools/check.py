@@ -19,8 +19,8 @@ import sys
 import unicodedata
 from pathlib import Path
 
-# The app's own skills, until they move into the kit: APP-18838 empties the first list, APP-18844 the second.
-APP_MCP_SKILLS = {"using-viam", "set-up-obstacles", "resource-notes", "deploy-ml-model"}
+# The app's own skills, until they move into the kit: the MCP server's are all in app-skills/mcp, and APP-18844 empties the second list.
+APP_MCP_SKILLS = set()
 APP_ASSISTANT_SKILLS = {"configure-frame", "edit-obstacle", "machine-shell-diagnostics", "resource-notes", "run-assisted-setup"}
 SHARED_REFERENCES = "../shared-references/"  # files every config assistant skill can load by path
 VIAM_MCP = {"viam": {"type": "http", "url": "https://app.viam.com/mcp"}}  # every plugin's .mcp.json declares it
