@@ -106,8 +106,8 @@ CASES = [
     ("description over 1,024", {HELPER: skill("helper", description="x" * 1025)}, "longer than 1,024"),
     ("name twice for plugin users", {"plugins/core/skills/alpha/SKILL.md": skill("alpha")},
      "core plugin users would get two skills named alpha"),
-    ("name twice with the app's list", {"app-skills/mcp/deploy-ml-model/SKILL.md": skill("deploy-ml-model")},
-     "the MCP server would get two skills named deploy-ml-model"),
+    ("name twice with the app's list", {"app-skills/assistant/edit-obstacle/SKILL.md": skill("edit-obstacle")},
+     "the config assistant would get two skills named edit-obstacle"),
     ("name twice for the assistant", {"assisted-setups/skills/notes/SKILL.md": skill("notes")},
      "the config assistant would get two skills named notes"),
     ("retired name used again", {"plugins/core/skills/obstacle-setup/SKILL.md": skill("obstacle-setup")}, "is retired", "main"),
@@ -218,8 +218,7 @@ CASES = [
 class CheckTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        for name, value in (("APP_MCP_SKILLS", {"using-viam", "set-up-obstacles", "deploy-ml-model"}),
-                            ("APP_ASSISTANT_SKILLS", {"edit-obstacle", "run-assisted-setup"}),
+        for name, value in (("APP_ASSISTANT_SKILLS", {"edit-obstacle", "run-assisted-setup"}),
                             ("RETIRED_SKILLS", {"obstacle-setup": "replaced"})):
             patcher = mock.patch.object(check, name, value)  # the kit's own lists change as skills move in
             patcher.start()
@@ -257,13 +256,12 @@ class CheckTest(unittest.TestCase):
             self.assertEqual(check.check(self.kit(mcp_keeps_notes), "main"), [])
 
     def test_using_viam_lists_the_other_mcp_skills(self):
-        others = ["alpha", "deploy-ml-model", "gamma", "notes", "set-up-obstacles"]
-        listing = ("## Other Viam skills\n\n" + "".join(f"- `{n}`: what it does.\n" for n in others[:2]) + "\n### More\n\n"
-                   + "".join(f"* `{n}`: what it does.\n" for n in others[2:]) + "\n## Next\n\n- `retrieve_skill`: a tool.\n")
+        others = ["alpha", "gamma", "notes"]
+        listing = ("## Other Viam skills\n\n" + "".join(f"- `{n}`: what it does.\n" for n in others[:1]) + "\n### More\n\n"
+                   + "".join(f"* `{n}`: what it does.\n" for n in others[1:]) + "\n## Next\n\n- `retrieve_skill`: a tool.\n")
         using = "app-skills/mcp/using-viam/SKILL.md"
-        with mock.patch.object(check, "APP_MCP_SKILLS", check.APP_MCP_SKILLS - {"using-viam"}):
-            self.assertEqual(check.check(self.kit({using: skill("using-viam", listing)})), [])
-            errors = check.check(self.kit({using: skill("using-viam", listing.replace("* `gamma`", "* `gama`"))}))
+        self.assertEqual(check.check(self.kit({using: skill("using-viam", listing)})), [])
+        errors = check.check(self.kit({using: skill("using-viam", listing.replace("* `gamma`", "* `gama`"))}))
         self.assertIn("misses ['gamma'] and lists ['gama']", "\n".join(errors))
 
     @unittest.skipUnless(shutil.which("claude"), "needs Claude Code")

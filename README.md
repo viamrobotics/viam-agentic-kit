@@ -169,7 +169,7 @@ Verified on Linux with the files in this repository, each client with an empty c
 
 ## MCP server skills
 
-`app-skills/mcp/<skill>/` holds the skills the MCP server serves with `retrieve_skill`: `using-viam`, `set-up-obstacles`, `resource-notes` and `deploy-ml-model`. Clients load their files by name and path, as `skill://viam/<skill>/<path>`.
+`app-skills/mcp/<skill>/` holds the skills the MCP server serves with `retrieve_skill`: `using-viam`, `set-up-obstacles`, `resource-notes` and `deploy-ml-model`.
 
 For now the server serves the copy built into the Viam app, from `skills/catalog` in the app's repository, and these skills are changed there. Nothing here is published, and this copy only mirrors the app's, byte for byte, until the server loads its skills from this repository. To copy the app's again, from a checkout of the app in `../app`:
 
@@ -178,7 +178,7 @@ git -C ../app fetch origin main
 rm -r app-skills/mcp && mkdir app-skills/mcp && git -C ../app archive origin/main:skills/catalog | tar -x -C app-skills/mcp
 ```
 
-Once that is committed, `git rev-parse HEAD:app-skills/mcp` prints the same id as `git -C ../app rev-parse origin/main:skills/catalog` when every name, path and byte matches. The check also requires `using-viam`'s `## Other Viam skills` section to list every other skill the server serves.
+Once that is committed, `git rev-parse HEAD:app-skills/mcp` prints the same id as `git -C ../app rev-parse origin/main:skills/catalog` when every name, path and byte matches.
 
 ## Assisted setups
 
@@ -211,4 +211,4 @@ A published skill name is never reused. To retire or rename a skill, add its old
 
 ## Keeping the kit in step with the server
 
-Tool names, inputs, and outputs are defined by the server and are not copied into this repository. The skills it serves are, as a mirror of the app's: see [MCP server skills](#mcp-server-skills). When the server changes, update the plugin skills and agents that name its tools and raise each changed plugin's `version`. The full tool catalog is in the [MCP server reference](https://docs.viam.com/reference/mcp/). The catalog changes only when a plugin is added, renamed, or moved.
+Tool names, inputs, and outputs are defined by the server and are not copied into this repository. The skills it serves are mirrored in [`app-skills/mcp`](#mcp-server-skills). When the server changes, update the plugin skills and agents that name its tools and raise each changed plugin's `version`. The full tool catalog is in the [MCP server reference](https://docs.viam.com/reference/mcp/). The catalog changes only when a plugin is added, renamed, or moved.
