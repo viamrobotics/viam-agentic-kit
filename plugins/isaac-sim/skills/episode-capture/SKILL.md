@@ -19,7 +19,7 @@ when designing the motions for a robot task, you can do manual runthroughs using
 
 when you lift or manipulate something, check the simulator state to make sure that it really was lifted.
 
-when you issue mcp grip commands, use `disable_sessions=True` to prevent it from relaxing when the connection closes. only do this for grip commands.
+when you `Grab` through `call_machine_api`, pass `disable_sessions: true`; otherwise the gripper can relax shortly after the call returns and drop what it holds. only do this for grip commands, since anything started without a session keeps going until a later call stops it.
 
 don't call `stop_simulation` to save money between run-throughs or capture runs, even though the sim is billed per minute; only stop it when the user explicitly asks.
 
@@ -51,7 +51,7 @@ the default scripts specify nudging as degrees, interval, duration. interval and
 
 use perturbations on about half of episodes; with the standard episode script, you'll need to do this with two runs targeting the same dataset.
 
-when in doubt, call down to the visuospatial agent for help.
+when in doubt, call down to the visual-spatial agent for help.
 
 ## success state
 

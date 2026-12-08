@@ -2,6 +2,7 @@
   "name": "viam",
   "owner": { "name": "Viam" },
   "plugins": [
-    { "name": "viam-agentic-kit", "source": "./", "mcpServers": "./mcp.json" }
+    { "name": "viam-agentic-kit", "source": "./plugins/viam-agentic-kit" },
+    { "name": "isaac-sim", "source": "./plugins/isaac-sim" }
   ]
 }
