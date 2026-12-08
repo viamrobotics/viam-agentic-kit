@@ -1,12 +1,11 @@
 {
   "name": "viam-agentic-kit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Connects the Viam MCP server at https://app.viam.com/mcp, with a skill that loads the server's Viam skills and an agent that sets up motion-planning obstacles.",
   "author": {
     "name": "Viam",
     "url": "https://www.viam.com"
   },
   "homepage": "https://github.com/viamrobotics/viam-agentic-kit",
-  "repository": "https://github.com/viamrobotics/viam-agentic-kit",
-  "dependencies": ["isaac-sim"]
+  "repository": "https://github.com/viamrobotics/viam-agentic-kit"
 }
