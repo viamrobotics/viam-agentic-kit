@@ -36,6 +36,15 @@ RETIRED_PATTERNS = {
     r"\buse_skill\b": "skills load with retrieve_skill",
     r"\bmcp__\w+": "name tools by their bare names: the mcp__ prefix depends on the client",
     r"""\bmodel["'`]?\s*[:=|]\s*["'`]?viam:obstacle-pack:obstacle(?![\w:-])""": "new obstacles are rdk:builtin:obstacle",
+    r"\bsuggest_save\b": "every write saves at once, so there is no save step",
+    r"\badd_config_item\b": "use add_machine_config_item, or add_fragment_config_item on a fragment",
+    r"\bupdate_config_item\b": "use update_machine_config_item, or update_fragment_config_item on a fragment",
+    r"\bdelete_config_item\b": "use delete_machine_config_item, or delete_fragment_config_item on a fragment",
+    r"\bedit_fragment_mods\b": "set a fragment override on a machine with set_machine_config_properties",
+    r"\bread_current_config\b": "renamed read_draft_config",
+    r"\bread_current_config_errors_and_warnings\b": "renamed read_draft_config_errors_and_warnings",
+    r"\bcreate_inline_module\b": "renamed create_machine_inline_module; on a fragment, create_fragment_inline_module",
+    r"\bget_fragment_contents\b": "renamed read_fragment_config",
 }
 
 FIELDS = ("name", "description", "license", "compatibility", "metadata", "allowed-tools")

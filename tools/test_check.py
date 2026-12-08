@@ -132,6 +132,9 @@ CASES = [
     ("retired skill cited", {HELPER: skill("helper", "Use `obstacle-setup`.")}, "(retired: "),
     ("use_skill", {HELPER: skill("helper", "Call use_skill first.")}, "'use_skill' is retired"),
     ("mcp__ prefix", {"plugins/core/agents/planner.md": agent("Call mcp__viam__list_machines.")}, "'mcp__viam__list_machines' is retired"),
+    *[(f"retired tool {name}", {DELTA: skill("delta", f"Call `{name}`, then continue.")}, f"'{name}' is retired")
+      for name in ("suggest_save", "add_config_item", "update_config_item", "delete_config_item", "edit_fragment_mods",
+                   "read_current_config", "read_current_config_errors_and_warnings", "create_inline_module", "get_fragment_contents")],
     ("obstacle-pack config", {ALPHA: skill("alpha", '{"name": "table", "model": "viam:obstacle-pack:obstacle"}')}, "is retired"),
     ("obstacle-pack in a table", {ALPHA: skill("alpha", "| model | `viam:obstacle-pack:obstacle` |")}, "is retired"),
     ("retired text in a reference file", {"plugins/core/skills/helper/references/table.json": '{"model": "viam:obstacle-pack:obstacle"}'},
