@@ -69,6 +69,14 @@ class CheckInstallTest(unittest.TestCase):
         self.assertEqual(warnings, ["Claude Code: remote: `claude plugin install remote@viam` fails: ✘ Failed to install plugin",
                                     "Codex: remote: skill sim is in the plugin's folder but not listed", twice])
 
+    def test_skips_catalog_entries_it_cannot_read(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            kit = Path(tmp)
+            (kit / ".claude-plugin").mkdir()
+            for plugins in (None, ["remote"]):  # tools/check.py reports both, and Codex refuses them
+                (kit / ".claude-plugin/marketplace.json").write_text(json.dumps({"name": "viam", "plugins": plugins}))
+                self.assertEqual(check_install.check(kit, ()), ([], []))
+
 
 if __name__ == "__main__":
     unittest.main()

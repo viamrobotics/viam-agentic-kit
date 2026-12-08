@@ -92,7 +92,8 @@ def check(kit: Path, clients) -> tuple[list[str], list[str]]:
     """Installs the kit's plugins on each client; returns (errors, warnings)."""
     catalog = json.loads((kit / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
     at, errors, warnings = "@" + catalog["name"], [], []
-    entries = [(p["name"], p["source"]) for p in catalog["plugins"]]
+    # Skips what tools/check.py reports, such as a null plugin list or a bare name; Codex refuses that catalog.
+    entries = [(p["name"], p["source"]) for p in catalog.get("plugins") or [] if isinstance(p, dict)]
     # The kit's own plugins first, then the ones from other repos, which only warn.
     groups = [([(n, kit / s) for n, s in entries if isinstance(s, str)], errors),
               ([(n, None) for n, s in entries if not isinstance(s, str)], warnings)]
