@@ -3,6 +3,7 @@
   "owner": { "name": "Viam" },
   "plugins": [
     { "name": "viam-agentic-kit", "source": "./plugins/viam-agentic-kit" },
-    { "name": "isaac-sim", "source": "./plugins/isaac-sim" }
+    { "name": "isaac-sim", "source": "./plugins/isaac-sim" },
+    { "name": "mujoco-sim", "source": { "source": "git-subdir", "url": "https://github.com/viam-labs/viam-mujoco-sim.git", "path": "plugin" } }
   ]
 }
