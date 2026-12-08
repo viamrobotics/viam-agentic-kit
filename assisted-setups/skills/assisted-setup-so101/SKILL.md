@@ -1,6 +1,6 @@
 ---
 name: assisted-setup-so101
-description: Guides users through first-time SO-101 arm setup on Viam — discovery for the serial port, config fill-in, motor ID provisioning, calibration, then one simple MoveToJointPositions call to confirm motion works. Prefer call_machine_api for DiscoverResources, DoCommand, GetJointPositions, and MoveToJointPositions (run from chat — no Quick test paste-back), and confirm_and_continue for physical wiring/pose steps. Use when the user adds or mentions an SO-101 / SO101 arm, "devrel:so101", LeRobot arm, SO-101 setup/calibration, motor setup, discovery for SO-101, "Launch skill assisted-setup-so101", or asks to replace the SO-101 Viam setup app. Do not continue into pick-and-place, pose teaching, or leader teleop.
+description: Guides users through first-time SO-101 arm setup on Viam — discovery for the serial port, config fill-in, motor ID provisioning, calibration, then one simple MoveToJointPositions call to confirm motion works. Prefer call_machine_api for DoCommand and MoveToJointPositions, and read_machine_api for DiscoverResources and GetJointPositions (run from chat — no Quick test paste-back), and confirm_and_continue for physical wiring/pose steps. Use when the user adds or mentions an SO-101 / SO101 arm, "devrel:so101", LeRobot arm, SO-101 setup/calibration, motor setup, discovery for SO-101, "Launch skill assisted-setup-so101", or asks to replace the SO-101 Viam setup app. Do not continue into pick-and-place, pose teaching, or leader teleop.
 metadata:
   author: cursor
   version: 2.2.0
@@ -18,7 +18,7 @@ Hardware command details live in `references/`.
 
 1. **Show your work.** After each step, tell the user what you staged or which API call you made.
 2. **Drive it yourself; don't gate.** Do config work in order without asking permission to advance. Pause only for physical actions (via `confirm_and_continue`), facts only they have (serial port when discovery is empty), and the check before a call that moves the arm or changes its torque (rule 3).
-3. **Prefer `call_machine_api` for live hardware.** Use it for DiscoverResources, every DoCommand (motor setup, calibration, `set_torque`), `GetJointPositions`, and the smoke-test `MoveToJointPositions`. Call it **in a response by itself** (never with other tools). It runs as soon as you call it — there is no Approve step — and you get the JSON response: **never** ask them to paste DoCommand / Discover output into chat, and do **not** use `add_to_quick_test` for these flows. Before a call that moves the arm or turns torque on or off, call `confirm_and_continue` alone with the checks it needs (support the arm, clear the workspace) and make the call only after they Continue. If they Skip, do not make it; ask what they want to do instead. Discovery, `GetJointPositions`, and motor-ID and homing DoCommands move nothing and need no check.
+3. **Prefer `call_machine_api` for live hardware.** Use it for every DoCommand (motor setup, calibration, `set_torque`) and the smoke-test `MoveToJointPositions`. DiscoverResources and `GetJointPositions` only read, so `call_machine_api` refuses them: call `read_machine_api` with the same arguments. Call it **in a response by itself** (never with other tools). It runs as soon as you call it — there is no Approve step — and you get the JSON response: **never** ask them to paste DoCommand / Discover output into chat, and do **not** use `add_to_quick_test` for these flows. Before a call that moves the arm or turns torque on or off, call `confirm_and_continue` alone with the checks it needs (support the arm, clear the workspace) and make the call only after they Continue. If they Skip, do not make it; ask what they want to do instead. Discovery, `GetJointPositions`, and motor-ID and homing DoCommands move nothing and need no check.
 4. **Prefer `confirm_and_continue` for physical / manual steps.** Use it (alone) whenever the user must wire, reconnect a single motor, daisy-chain, support the limp arm, clear the workspace, or hand-pose the arm before the next API call. Pass each action as a checkbox label. Prefer it over asking them to type "ready" / "continue" / "it's connected", and over `ask_user_question` for those confirmations.
 5. **Every config change saves at once.** The machine applies it once it fetches the new config, so before a call that needs a resource you just added or changed, confirm with `read_machine_status` that it is ready.
 6. **Config before questions about hardware.** Call `read_draft_config` before asking which resources to add. Reuse existing `so101-arm` / `so101-gripper` / `so101-calibration` / `so101-discovery` — never duplicate them or use port-suffixed names.
@@ -29,7 +29,7 @@ Hardware command details live in `references/`.
 
 ### `call_machine_api` patterns (this skill)
 
-**Discover** (discovery service):
+**Discover** (discovery service), with `read_machine_api`:
 
 ```json
 {
@@ -55,7 +55,7 @@ Arm DoCommand uses `api: "rdk:component:arm"`.
 
 Interpret the returned `response` yourself and continue. If the call returns an error, ask how to proceed; do not claim the call ran.
 
-**GetJointPositions** (arm), used after calibration reload and before the smoke-test move:
+**GetJointPositions** (arm), with `read_machine_api`, used after calibration reload and before the smoke-test move:
 
 ```json
 {
@@ -107,7 +107,7 @@ Load `references/discovery-and-config.md` when you need exact models/attributes.
 1. Call `read_draft_config`.
 2. If no `devrel:so101:discovery` service exists, add one with `add_machine_config_item` (`item_type: "service"`, `api: "rdk:service:discovery"`, model `devrel:so101:discovery`, empty attributes; `module_id` from search). Report the name (often `so101-discovery`).
 3. If discovery was newly added, confirm with `read_machine_status` that it is ready (rule 5).
-4. Call `call_machine_api` with method `DiscoverResources` on the discovery service (`api: "rdk:service:discovery"`, empty `request`). Alone in that response. Read the returned component configs (ports, suggested arm / gripper / calibration names and attributes). Do **not** ask for daisy-chain confirmation before this call — discovery runs first.
+4. Call `read_machine_api` with method `DiscoverResources` on the discovery service (`api: "rdk:service:discovery"`, empty `request`). Alone in that response. Read the returned component configs (ports, suggested arm / gripper / calibration names and attributes). Do **not** ask for daisy-chain confirmation before this call — discovery runs first.
 5. **If discovery suggested components** (servos 1 and 6 responded):
    - Read `port` and other attributes from discovery, but stage with canonical names: `so101-calibration`, `so101-arm`, `so101-gripper` (gripper `"arm": "so101-arm"`). **Copy `calibration_file` onto the arm only if discovery returned it** — omission means no file on disk yet; do **not** invent one. On the calibration sensor you may set `calibration_file: "so101_calibration.json"` as the **save destination** (module default) even when discovery omitted it. Do not re-add ones already present. See `references/discovery-and-config.md`.
    - Remember whether discovery returned `calibration_file` (needed for Step 5).
@@ -197,7 +197,7 @@ Config already has arm, gripper, calibration file, and motors verified. Enter at
 ### Discovery finds nothing on a configured arm
 
 Cause: Wrong USB port, permissions, power off, or motor IDs not 1 and 6 yet.
-Solution: Confirm cable/power; on Linux `sudo chmod 666 <port>`; run motor setup if IDs were never assigned; retry `DiscoverResources` via `call_machine_api`.
+Solution: Confirm cable/power; on Linux `sudo chmod 666 <port>`; run motor setup if IDs were never assigned; retry `DiscoverResources` via `read_machine_api`.
 
 ### `motor_setup_discover` fails
 

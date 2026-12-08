@@ -47,7 +47,7 @@ On a standard mount the translation and `th` are known (RealSense `-80, 35, 35` 
 
 ## Vision do-commands (control code)
 
-In this phase the base module is replaced with the vision-enabled listing in `assets/module-template.md` ("Vision-enabled listing") via `run_tool_chain_as_subagent` (see SKILL step 6.4). It adds the segmenter, camera, and arm as dependencies and four actions:
+In this phase the base module is replaced with the vision-enabled listing in `assets/module-template.md` ("Vision-enabled listing") with `update_inline_module_code` (see SKILL step 6.4). It adds the segmenter, camera, and arm as dependencies and four actions:
 
 - `find-object` — query only, the arm does not move: answers `{"found": true, "world_position": {"x": …, "y": …, "z": …}}` (the object's center in **world** mm) or `{"found": false}`. Use it to confirm the camera, colors, and frame are right before commanding any motion. **Always use the world frame** — see "World vs local frame" below.
 - `go-to-watch` — park the arm at the fixed watch pose (`WATCH_POSE`) so the camera looks down at the workspace from above. Run it **before** the 3D-scene point-cloud / detection confirmation and before `find-object` — after a static cycle the arm is often left at the place pose, so the camera is aimed at that spot instead of the whole table.

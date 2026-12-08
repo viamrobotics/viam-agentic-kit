@@ -145,10 +145,10 @@ Do **not** add `port`, `calibration_file`, or `baudrate` to the gripper — thos
 }
 ```
 
-### How you run discovery (`call_machine_api`)
+### How you run discovery (`read_machine_api`)
 
 1. Discovery service is in the config and **saved**, status **ready**.
-2. Call `call_machine_api` **alone** (no other tools in that response):
+2. Call `read_machine_api` **alone** (no other tools in that response):
 
 ```json
 {
