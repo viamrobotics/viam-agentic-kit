@@ -22,6 +22,7 @@ from pathlib import Path
 APP_MCP_SKILLS = {"using-viam", "set-up-obstacles", "resource-notes", "deploy-ml-model"}
 APP_ASSISTANT_SKILLS = {"configure-frame", "edit-obstacle", "machine-shell-diagnostics", "resource-notes", "run-assisted-setup"}
 SHARED_REFERENCES = "../shared-references/"  # files every config assistant skill can load by path
+VIAM_MCP = {"viam": {"type": "http", "url": "https://app.viam.com/mcp"}}  # every plugin's .mcp.json declares it
 
 # Published skill names that are gone on purpose, with why. A retired name is not used again.
 RETIRED_SKILLS = {
@@ -297,7 +298,7 @@ def check(kit: Path, base: str | None = None) -> list[str]:
     for entry in read_json(catalog).get("plugins") or []:
         source = entry.get("source") if isinstance(entry, dict) else None
         if not isinstance(source, str):
-            continue  # a plugin in another repo: APP-18836 installs it
+            continue  # a plugin in another repo: tools/check_install.py installs it
         if not re.fullmatch(r"\./plugins/[^/]+/?", source):
             err(catalog, f"plugin {entry.get('name')}: source {source} is not ./plugins/<folder>")
             continue
@@ -305,21 +306,17 @@ def check(kit: Path, base: str | None = None) -> list[str]:
         named = read_json(f"{source}/.claude-plugin/plugin.json").get("name")
         if named != entry.get("name"):
             err(catalog, f"plugin {entry.get('name')}: its manifest in {source} names it {named}")
-    entries = {}
     for plugin in plugins:
         manifest, mcp_json = f"plugins/{plugin}/.claude-plugin/plugin.json", f"plugins/{plugin}/.mcp.json"
         if "mcpServers" in read_json(manifest):
             err(manifest, "declares MCP servers: declare them in the plugin's .mcp.json")
-        if mcp_json in published:
-            servers = read_json(mcp_json).get("mcpServers")
-            if not isinstance(servers, dict):
-                err(mcp_json, "has no mcpServers object")
-                continue
-            viam = {k: v for k, v in servers.items() if k == "viam" or re.search(r"viam\.(com|dev)", json.dumps(v))}
-            if viam:
-                entries[plugin] = json.dumps(viam, sort_keys=True)
-    if len(set(entries.values())) > 1:
-        err("plugins", "the plugins' Viam MCP entries differ: " + "; ".join(f"{p} {v}" for p, v in entries.items()))
+        servers = read_json(mcp_json).get("mcpServers") if mcp_json in published else {}
+        if not isinstance(servers, dict):
+            err(mcp_json, "has no mcpServers object")
+            continue
+        viam = {k: v for k, v in servers.items() if k == "viam" or re.search(r"viam\.(com|dev)", json.dumps(v))}
+        if viam != VIAM_MCP:
+            err(mcp_json, f"must declare the Viam server exactly as {json.dumps(VIAM_MCP)}, not {json.dumps(viam)}")
     for plugin in plugins:
         total = sum(len(s["description"]) for s in skills.values() if s["plugin"] == plugin)
         if total > 4000:
