@@ -56,12 +56,12 @@ GOOD = {
                                                            "path": "plugin"})),
     "plugins/core/.claude-plugin/plugin.json": manifest("core"),
     "plugins/core/.mcp.json": MCP,
-    HELPER: skill("helper", "Load `using-viam`, then `retrieve_skill` with `name` `alpha` and `path` `references/notes.md`.\n\n"
+    HELPER: skill("helper", "`retrieve_skill` with `name` `alpha` and `path` `references/notes.md`.\n\n"
                             "Call `retrieve_skill` with `name` `gamma`, then `retrieve_skill` with `path` `references/notes.md` "
                             "and `name` `alpha`. `retrieve_skill` takes the name of a skill and, for a file, a path: `SKILL.md`.\n\n"
                             'Call retrieve_skill with name "gamma". Later, the path "references/notes.md" option loads alpha\'s notes.'),
     "plugins/core/skills/helper/scripts/run.py": 'tools = ["mcp__viam__list_machines"]\n',
-    "plugins/core/agents/planner.md": agent("Follow `helper` and `set-up-obstacles`. See skill://viam/alpha/references/notes.md."),
+    "plugins/core/agents/planner.md": agent("Follow `helper`. See skill://viam/alpha/references/notes.md."),
     "plugins/sim/.claude-plugin/plugin.json": manifest("sim"),
     "plugins/sim/.mcp.json": MCP,
     "plugins/sim/skills/sim-tips/SKILL.md": skill("sim-tips", "Leftover `viam:obstacle-pack:obstacle`; "
