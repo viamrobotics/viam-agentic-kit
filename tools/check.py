@@ -334,6 +334,8 @@ def check(kit: Path, base: str | None = None) -> list[str]:
                 err(p, "has CRLF line endings: the app reads LF only")
             if p.rsplit("/", 1)[0] in GROUPS:
                 err(p, f"is a file directly in {p.rsplit('/', 1)[0]}: each skill is a folder")
+            elif not p.startswith(tuple(f"{g}/" for g in GROUPS)):
+                err(p, f"is not in {', '.join(GROUPS)}, the folders the publish copies")
     names = ", ".join(sorted(gets[MCP])).encode()
     if len(names) > 880:
         err("app-skills", f"the MCP server's skill names take {len(names)} bytes joined with ', '; "

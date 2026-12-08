@@ -145,6 +145,7 @@ CASES = [
     ("CRLF", {"app-skills/common/gamma/SKILL.md": skill("gamma").replace("\n", "\r\n")}, "CRLF"),
     ("SKILL.md without frontmatter", {"app-skills/common/gamma/SKILL.md": "# Gamma\n"}, "does not start with"),
     ("file directly in a group", {"app-skills/mcp/README.md": "x\n"}, "is a file directly in app-skills/mcp"),
+    ("file outside the groups", {"app-skills/README.md": "x\n"}, "is not in app-skills/mcp, app-skills/assistant, app-skills/common"),
     ("folder without SKILL.md", {"app-skills/assistant/empty/references/x.md": "x\n"}, "app-skills/assistant/empty: has no SKILL.md"),
     ("lowercase skill.md", {"plugins/core/skills/new/skill.md": skill("new")}, "plugins/core/skills/new: has no SKILL.md"),
     ("MCP skill names over 880 bytes", {f"app-skills/common/{'n' * 60}-{i}/SKILL.md": skill(f"{'n' * 60}-{i}") for i in range(14)},
