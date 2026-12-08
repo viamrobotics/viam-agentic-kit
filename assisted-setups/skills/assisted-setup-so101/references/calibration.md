@@ -1,6 +1,6 @@
 # SO-101 Calibration (DoCommands)
 
-Calibration runs on the **calibration sensor** (`devrel:so101:calibration`). Run each payload with `call_machine_api` (`method: "DoCommand"`, `api: "rdk:component:sensor"`) **alone**. The user Approves; you interpret the tool result — never ask them to paste DoCommand JSON into chat, and never use Quick test for this flow.
+Calibration runs on the **calibration sensor** (`devrel:so101:calibration`). Run each payload with `call_machine_api` (`method: "DoCommand"`, `api: "rdk:component:sensor"`) **alone**. It runs as soon as you call it; you interpret the tool result — never ask them to paste DoCommand JSON into chat, and never use Quick test for this flow.
 
 ```json
 {
@@ -40,7 +40,7 @@ Arm (after save), `api: "rdk:component:arm"`:
 
 ## Homing pose (this pose becomes software 0°)
 
-With torque disabled after `start`, the arm is limp — use `confirm_and_continue` so they check **Support the arm** / **Clear workspace** before Approve.
+With torque disabled after `start`, the arm is limp — use `confirm_and_continue` so they check **Support the arm** / **Clear workspace** before you send `start`.
 
 `set_homing` records **wherever the arm is now** as 0° for every joint. If the base is rotated or the wrist is folded, later go-tos will reject poses that look physically fine.
 
@@ -57,11 +57,11 @@ Require **true mid-travel** on every joint to match that pose:
 - **Wrist Roll:** neutral
 - **Gripper:** closed
 
-`confirm_and_continue` alone with those checks as separate actions (at least pan-forward, wrist-flex mid, remaining joints at center). Then Propose `set_homing`. Do not set homing until they confirm.
+`confirm_and_continue` alone with those checks as separate actions (at least pan-forward, wrist-flex mid, remaining joints at center). Then call `set_homing`. Do not set homing until they confirm.
 
 ## Range recording
 
-After `start_range_recording`, they slowly move **every** joint to its **mechanical** end stops (not a cable snag or table hit). `wrist_roll` may travel nearly a full turn; the other joints should **not**. When finished, `confirm_and_continue` alone (**Finished moving every joint through its mechanical range**), then Propose `stop_range_recording`.
+After `start_range_recording`, they slowly move **every** joint to its **mechanical** end stops (not a cable snag or table hit). `wrist_roll` may travel nearly a full turn; the other joints should **not**. When finished, `confirm_and_continue` alone (**Finished moving every joint through its mechanical range**), then call `stop_range_recording`.
 
 ### Interpreting `stop_range_recording`
 
@@ -77,7 +77,7 @@ Sanity (soft — warn and redo recording, do not save yet):
 | Typical healthy spans (pan/lift/elbow/wrist_flex/gripper) | Often ~1500–3000 ticks |
 | `wrist_roll` near 0–4095 | OK |
 
-If spans look wrong, tell them which joint looked like a wrap, `abort`/`start` again from homing if needed, and re-record. Only on a sane completed result Propose `save_calibration`.
+If spans look wrong, tell them which joint looked like a wrap, `abort`/`start` again from homing if needed, and re-record. Only on a sane completed result call `save_calibration`.
 
 **Do not:**
 - Ask them to paste the DoCommand response
@@ -91,9 +91,8 @@ If `success` is false or `state` is `error`, stay on this step and use abort/res
 Calibration `start` disables torque; `save_calibration` and `reload_calibration` do **not** re-enable it. Do **not** tell the user the arm is holding after reload, and do **not** run `set_torque` / `enable: false` or ask them to recenter before the smoke test.
 
 1. Confirm save from the tool result. Note `calibration_file`. **Now** set the **arm** `calibration_file` to that path (relative paths resolve under `$VIAM_MODULE_DATA`) — do not leave the arm without it after a successful first save. The gripper has no `calibration_file` — it uses the arm's bus and calibration.
-2. `suggest_save` if you staged arm/gripper; continue after reconfigure.
-3. **Always** `call_machine_api` arm DoCommand `{"command": "reload_calibration"}` **alone**. Saving writes the file/servos; the running arm keeps the old map until this (or a full reconfigure). Do not skip. Do not advance on a failed reload.
-4. Continue to **Step 6** in `SKILL.md`: workspace clear → `set_torque` / `enable: true` → `MoveToJointPositions`. Do **not** teach poses.
+2. **Always** `call_machine_api` arm DoCommand `{"command": "reload_calibration"}` **alone**. Saving writes the file/servos; the running arm keeps the old map until this (or a full reconfigure). Do not skip. Do not advance on a failed reload.
+3. Continue to **Step 6** in `SKILL.md`: workspace clear → `set_torque` / `enable: true` → `MoveToJointPositions`. Do **not** teach poses.
 
 If the motion test later fails with joint range errors, use troubleshooting in `SKILL.md`: disable torque, recenter at the homing pose, `GetJointPositions` (expect ~0° ±15°), then recalibrate if needed.
 

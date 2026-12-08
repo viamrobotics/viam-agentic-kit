@@ -1,6 +1,6 @@
 # SO-101 Motor Setup (DoCommands)
 
-Motor provisioning runs on the **calibration sensor** (`devrel:so101:calibration`), not the arm. Run each payload with `call_machine_api` (`method: "DoCommand"`, `api: "rdk:component:sensor"`) **alone** in that response. The user Approves; you read `current_id` / `target_id` / `found_baudrate` / `success` from the tool result — never ask them to paste the response into chat.
+Motor provisioning runs on the **calibration sensor** (`devrel:so101:calibration`), not the arm. Run each payload with `call_machine_api` (`method: "DoCommand"`, `api: "rdk:component:sensor"`) **alone** in that response. It runs as soon as you call it; you read `current_id` / `target_id` / `found_baudrate` / `success` from the tool result — never ask them to paste the response into chat.
 
 Wrap the module payload in `request.command`:
 
@@ -46,7 +46,7 @@ Interpretation:
 | `success: true` and `all_ok: true`, every `motors.*.status` is `ok` | Unique IDs 1–6 already provisioned | Tell the user; **skip** discover/assign |
 | `all_ok: false`, or any `not_found` / `not_responding` | Missing or wrong IDs | Tell which failed; run per-motor discover/assign, then verify again |
 
-Daisy-chain is confirmed in Step 3 (after discovery and saving staged components, immediately before `motor_setup_verify`) — do not re-ask power/USB or daisy-chain before `DiscoverResources`. Optional diagnostics: `motor_setup_scan_bus`, `motor_setup_reset_status`.
+Daisy-chain is confirmed in Step 3 (after discovery, once the components you added are ready, immediately before `motor_setup_verify`) — do not re-ask power/USB or daisy-chain before `DiscoverResources`. Optional diagnostics: `motor_setup_scan_bus`, `motor_setup_reset_status`.
 
 ## Order (reverse assembly — avoid ID conflicts)
 
@@ -61,7 +61,7 @@ Only when pre-check failed:
 | 5 | `shoulder_lift`| 2         | Shoulder Lift Joint    |
 | 6 | `shoulder_pan` | 1         | Shoulder Pan Joint     |
 
-Connect **only one** motor at a time during discover/assign. Disconnect all others from the daisy chain. Use `confirm_and_continue` (alone) with checkbox actions for disconnect/connect before each discover Approve — do not ask them to type that they are ready.
+Connect **only one** motor at a time during discover/assign. Disconnect all others from the daisy chain. Use `confirm_and_continue` (alone) with checkbox actions for disconnect/connect before each discover call — do not ask them to type that they are ready.
 
 ## Discover
 

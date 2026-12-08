@@ -4,7 +4,7 @@ Optional vision phase layered on top of the base pick-and-place setup: a depth c
 
 ## The detection services
 
-Add two vision services directly with `add_config_item` (`item_type: "service"`, `api: "rdk:service:vision"`), named exactly `color-detector` and `object-segmenter` — the segmenter's `detector_name` and the module code reference these names:
+Add two vision services directly with `add_machine_config_item` (`item_type: "service"`, `api: "rdk:service:vision"`), named exactly `color-detector` and `object-segmenter` — the segmenter's `detector_name` and the module code reference these names:
 
 - `color-detector` (model `rdk:builtin:color_detector`, built-in — no `module_id`) — finds a 2D blob of the target color:
 
@@ -73,4 +73,4 @@ The machine's **3D scene** shows both for a detection box:
 
 ## Triggering
 
-Propose each action with `call_machine_api` so the user Approves in chat (and pin `detected-cycle` into Quick test for convenience only — do not ask them to Execute from the tray). Order: after save/`ready`, first `{"action": "go-to-watch"}` so the camera looks at the whole workspace (after a static cycle the arm is often left at the place pose, aiming the camera at that spot only); then have the user confirm the point cloud and green detection box in the **3D Scene** (`confirm_and_continue`); then check detection with `{"action": "find-object"}` and confirm `world_position` matches the 3D scene **world** position; then `{"action": "detected-cycle"}` (pick with the same style as the static cycle, then place) or `{"action": "go-to-detected"}` (just grab it). `{"found": false}` or `{"success": false}` means no object of the target color was found — check lighting, the color/tolerance, and that the object is in the camera's view. An unrecognized action returns `{"error": "unknown command"}`.
+Send each action with `call_machine_api`, after a `confirm_and_continue` check for each one that moves the arm — every action but `find-object` (and pin `detected-cycle` into Quick test for convenience only — do not ask them to Execute from the tray). Order: once `ready`, first `{"action": "go-to-watch"}` so the camera looks at the whole workspace (after a static cycle the arm is often left at the place pose, aiming the camera at that spot only); then have the user confirm the point cloud and green detection box in the **3D Scene** (`confirm_and_continue`); then check detection with `{"action": "find-object"}` and confirm `world_position` matches the 3D scene **world** position; then `{"action": "detected-cycle"}` (pick with the same style as the static cycle, then place) or `{"action": "go-to-detected"}` (just grab it). `{"found": false}` or `{"success": false}` means no object of the target color was found — check lighting, the color/tolerance, and that the object is in the camera's view. An unrecognized action returns `{"error": "unknown command"}`.

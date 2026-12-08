@@ -28,7 +28,7 @@
   "skillReference": "assisted-setup-ufactory-pick-and-place",
   "coverImage": "https://storage.googleapis.com/ai-assistant-assets/camera-position.webp",
   "author": "Viam",
-  "version": "3.6.2",
+  "version": "3.6.3",
   "lastUpdated": "2026-09-18",
   "auto_triggers": [
     {

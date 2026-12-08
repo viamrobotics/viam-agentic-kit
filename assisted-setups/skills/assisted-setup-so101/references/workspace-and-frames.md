@@ -4,7 +4,7 @@ Run this after motor IDs are verified (Step 3) and before calibration homing (St
 
 ## Frame system
 
-Load **`configure-frame`** when patching frames. Use `read_current_config` first, then `update_config_item` with frame keys in alphabetical order (`orientation`, `parent`, `translation`).
+Load **`configure-frame`** when patching frames. Use `read_draft_config` first, then `update_machine_config_item` with frame keys in alphabetical order (`orientation`, `parent`, `translation`).
 
 | Resource | `parent` | `translation` | `orientation` |
 |----------|----------|---------------|---------------|
@@ -13,7 +13,7 @@ Load **`configure-frame`** when patching frames. Use `read_current_config` first
 
 The arm base is the world origin (+x forward, +y left, +z up; mm). The SO-101 gripper model sits at the arm TCP — no flange offset unless the user has a custom mount.
 
-Skip patching when `read_current_config` already shows these frames on the arm and gripper.
+Skip patching when `read_draft_config` already shows these frames on the arm and gripper.
 
 ## Table obstacle (default workspace plane)
 
@@ -21,7 +21,7 @@ Load **`edit-obstacle`** and follow its two-call workflow, including the viam-se
 
 Default table — **2000 × 2000 × 30 mm** (same scale as the UFactory pick-and-place fragment), arm base centered on the table, top face at world **z = 0**:
 
-**Call 1 — `add_config_item`:**
+**Call 1 — `add_machine_config_item`:**
 
 ```json
 {
@@ -43,7 +43,7 @@ Default table — **2000 × 2000 × 30 mm** (same scale as the UFactory pick-and
 }
 ```
 
-**Call 2 — `update_config_item`** (after `read_current_config` confirms `table` exists):
+**Call 2 — `update_machine_config_item`** (after `read_draft_config` confirms `table` exists):
 
 ```json
 {
@@ -59,8 +59,6 @@ Default table — **2000 × 2000 × 30 mm** (same scale as the UFactory pick-and
 ```
 
 `translation.z = -(thickness / 2)` so the box top sits at z = 0.
-
-Offer `suggest_save` after staging the table (and any frame patches). Continue after reconfigure.
 
 ## Additional obstacles
 

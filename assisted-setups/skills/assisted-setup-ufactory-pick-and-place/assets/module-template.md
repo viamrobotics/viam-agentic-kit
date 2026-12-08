@@ -4,7 +4,7 @@ The static Python inline module that runs the pick and place cycle. The agent cr
 
 ## How to create the module
 
-1. On the machine's **CONFIGURE** tab, add a new module: a **local module with an inline editor** (not one pulled from the registry), with **Python** as the language. Or the inline module is created with AI assistant with `create_inline_module` tool.
+1. On the machine's **CONFIGURE** tab, add a new module: a **local module with an inline editor** (not one pulled from the registry), with **Python** as the language. Or the inline module is created with AI assistant with `create_machine_inline_module` tool.
 2. The app opens a code editor with a generated skeleton: a generic service class with three methods (`validate_config` declares dependencies, `new` receives the resolved dependencies and builds the instance, `do_command` handles commands).
 3. Record the two values inside `ModelFamily(...)` in the generated `MODEL` line, then replace the whole skeleton with the listing below, unchanged except for substituting those two values in place of `REPLACE_WITH_GENERATED_PREFIX` and `REPLACE_WITH_GENERATED_NAME`. The generated class name is normally `MyGenericService`, matching the listing; if it differs, keep the generated name — the platform identifies the module by it. Every other character of the listing — docstring, comments, constants, method bodies — must match exactly.
 4. Before saving, compare the module code against the listing and confirm the only differences are the `ModelFamily(...)` values (and class name, if the editor generated a different one).
@@ -202,7 +202,7 @@ class MyGenericService(GenericService, EasyResource):
 
 ## Triggering the cycle
 
-Every DoCommand — including the full cycle — is proposed with `call_machine_api` so the user Approves inline in chat. Also pin the inline module's DoCommand into Quick test with `add_to_quick_test` for convenience only; do not tell the user to Execute from the tray or to report results back. Payload for a full cycle:
+Every DoCommand — including the full cycle — runs through `call_machine_api` in chat, after a `confirm_and_continue` check for each one that moves the arm. Also pin the inline module's DoCommand into Quick test with `add_to_quick_test` for convenience only; do not tell the user to Execute from the tray or to report results back. Payload for a full cycle:
 
 ```json
 { "action": "static-cycle" }
@@ -752,7 +752,7 @@ class MyGenericService(GenericService, EasyResource):
 
 ## Triggering object detection
 
-Propose every action (`go-to-watch`, `find-object`, `go-to-detected`, `detected-cycle`) with `call_machine_api` so the user Approves inline; also pin `detected-cycle` into Quick test with `add_to_quick_test` for convenience only — do not tell the user to Execute from the tray. After save, aim the camera at the workspace **before** the 3D-scene point-cloud check (the arm is often still at the place pose from the static cycle):
+Send every action (`go-to-watch`, `find-object`, `go-to-detected`, `detected-cycle`) with `call_machine_api`, after a `confirm_and_continue` check for each one that moves the arm; also pin `detected-cycle` into Quick test with `add_to_quick_test` for convenience only — do not tell the user to Execute from the tray. Once the resources are ready, aim the camera at the workspace **before** the 3D-scene point-cloud check (the arm is often still at the place pose from the static cycle):
 
 ```json
 { "action": "go-to-watch" }

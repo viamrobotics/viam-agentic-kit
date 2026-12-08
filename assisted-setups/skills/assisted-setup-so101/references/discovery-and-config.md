@@ -148,7 +148,7 @@ Do **not** add `port`, `calibration_file`, or `baudrate` to the gripper — thos
 ### How you run discovery (`call_machine_api`)
 
 1. Discovery service is in the config and **saved**, status **ready**.
-2. Propose `call_machine_api` **alone** (no other tools in that response):
+2. Call `call_machine_api` **alone** (no other tools in that response):
 
 ```json
 {
@@ -159,7 +159,7 @@ Do **not** add `port`, `calibration_file`, or `baudrate` to the gripper — thos
 }
 ```
 
-3. After the user Approves, read the returned component configs from the tool result. Stage matching arm / gripper / calibration with `add_config_item` from that JSON. Save if you staged anything. Do **not** ask for daisy-chain confirmation before this call — that comes in Step 3 before `motor_setup_verify`. Do **not** ask the user to paste Discover output, and do **not** send them to the Test panel for this step.
+3. Read the returned component configs from the tool result. Stage matching arm / gripper / calibration with `add_machine_config_item` from that JSON. Do **not** ask for daisy-chain confirmation before this call — that comes in Step 3 before `motor_setup_verify`. Do **not** ask the user to paste Discover output, and do **not** send them to the Test panel for this step.
 
 ## Manual first-time config (no discovery hits)
 
