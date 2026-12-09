@@ -23,8 +23,9 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from check import GROUPS  # the folders of app-skills/
+
 BUCKET = "ai-assistant-assets"
-APP_SKILLS = ("mcp", "assistant", "common")  # the folders of app-skills/; one the kit does not have yet is skipped
 
 
 def listing(prefix: str, delimiter: str = "") -> dict[str, str]:
@@ -98,7 +99,7 @@ def main() -> int:
         parser.error("only a merge to main publishes prod")
     if args.write is not None and not re.fullmatch(r"[0-9a-f]{40}", args.write):
         parser.error("COMMIT is not a full commit id")  # it names the copy, which readers find by it
-    src, apps = args.kit / "assisted-setups", args.kit / "app-skills"
+    src = args.kit / "assisted-setups"
     mine = {**local(src / "skills", "skills/"), **local(src / "skill-index", "skill-index/")}
     if not any(n.startswith("skill-index/") and n.lower().endswith(".json") for n in mine):  # the check refuses it too
         sys.exit(f"{src}/skill-index: has no card, so the publish would remove every setup")
@@ -108,7 +109,7 @@ def main() -> int:
     kept = "keeps the bucket's (a manual run only adds new names)"
     report = summary("Bucket root", {"adds": new, "replaces" if args.merge else kept: changed}, len(images) - len(new) - len(changed))
     plans = {}
-    groups = [apps / g for g in APP_SKILLS if (apps / g).is_dir()]
+    groups = [args.kit / g for g in GROUPS if (args.kit / g).is_dir()]  # one the kit does not have yet is skipped
     copy = {n: h for g in groups for n, h in local(g, f"{g.name}/").items()}
     for folder in args.folders:
         added, edited, removed = changes(mine, published(folder))
