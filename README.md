@@ -171,7 +171,7 @@ Verified on Linux with the files in this repository, each client with an empty c
 
 `app-skills/mcp/<skill>/` holds the skills the MCP server serves with `retrieve_skill`: `using-viam`, `set-up-obstacles`, `resource-notes` and `deploy-ml-model`.
 
-For now the server serves the copy built into the Viam app, from `skills/catalog` in the app's repository, and these skills are changed there. Once the [publish](#publishing) is switched on, it copies `app-skills/` to the bucket, but nothing reads it there yet, and this copy only mirrors the app's, byte for byte, until the server loads its skills from the bucket. To copy the app's again, from a checkout of the app in `../app`:
+For now the server serves the copy built into the Viam app, from `skills/catalog` in the app's repository, and these skills are changed there. The [publish](#publishing) copies `app-skills/` to the bucket, but nothing reads it there yet, and this copy only mirrors the app's, byte for byte, until the server loads its skills from the bucket. To copy the app's again, from a checkout of the app in `../app`:
 
 ```sh
 git -C ../app fetch origin main && git -C ../app rev-parse FETCH_HEAD:skills/catalog &&
@@ -204,7 +204,7 @@ Every run first runs the check on what it publishes, with main's rules. Publishe
 
 On a pull request, the check also shows in the run's summary what merging would change in `staging/` and `prod/`, comparing checksums with the public bucket; for the app skills it compares with the copy `current` names. `python3 tools/publish.py . --merge staging prod` prints the same on your computer, with no credential, and `python3 tools/test_publish.py` tests the publish against a made-up bucket.
 
-An admin sets the publish up once: the GitHub environment `ai-assistant-assets`, which only `main` may use, holds `GCP_SA_KEY`, a JSON key of a service account with `roles/storage.objectAdmin` on the bucket; the repository variable `FLEET_SLACK_CHANNEL_ID` names the Fleet team's Slack channel; and the organization secret `SLACK_BOT_TOKEN`, shared with this repository, is the token of a bot in that channel. Until the cutover from [viamrobotics/ai-assistant-assets](https://github.com/viamrobotics/ai-assistant-assets), which publishes meanwhile, the publish job is switched off by its `if: false`.
+An admin sets the publish up once: the GitHub environment `ai-assistant-assets`, which only `main` may use, holds `GCP_SA_KEY`, a JSON key of a service account with `roles/storage.objectAdmin` on the bucket; the repository variable `FLEET_SLACK_CHANNEL_ID` names the Fleet team's Slack channel; and the organization secret `SLACK_BOT_TOKEN`, shared with this repository, is the token of a bot in that channel.
 
 ## Checks
 
