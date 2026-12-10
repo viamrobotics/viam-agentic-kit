@@ -67,6 +67,11 @@ def nonempty(value) -> bool:
     return isinstance(value, str) and value.strip() != ""
 
 
+def not_json(constant: str):
+    """Python's json reads NaN and Infinity; the app's Go and browser readers refuse a card that holds one."""
+    raise ValueError(f"{constant} is not JSON")
+
+
 def texts(value) -> bool:
     """None, or a list of distinct strings: the app's list of setups breaks on a repeated one."""
     return value is None or (isinstance(value, list) and all(isinstance(v, str) for v in value) and len(set(value)) == len(value))
@@ -368,9 +373,10 @@ def check(kit: Path, base: str | None = None) -> list[str]:
                 URL_SAFE.fullmatch(part) and not part.startswith(".") for part in p.split("/")[2:]):
             err(p, "has a name that is not safe in a URL: use letters, digits, '.', '_', '-', '~', not starting with '.'")
     setups, ids = {folder for folder, s in skills.items() if s["home"] == "assisted-setups/skills"}, {}
+    carded = set()
     for p in index_files:
         try:
-            entry = json.loads(read(p))
+            entry = json.loads(read(p), parse_constant=not_json)
         except ValueError as e:
             err(p, f"cannot be read as JSON: {e}")
             continue
@@ -389,10 +395,14 @@ def check(kit: Path, base: str | None = None) -> list[str]:
                 err(p, f"{key} is not {kind}")
         path, reference = entry.get("path"), entry.get("skillReference")
         folder = "assisted-setups/" + posixpath.normpath("/" + path.strip()).lstrip("/") if nonempty(path) else ""
+        carded.add(folder)
         if folder and folder not in setups:
             err(p, f"path {path!r} is not a setup's folder with a SKILL.md in assisted-setups/skills")
         elif folder and nonempty(reference) and reference != folder.rsplit("/", 1)[1]:  # so no setup takes another skill's name
             err(p, f"skillReference {reference!r} is not {folder.rsplit('/', 1)[1]}, the setup at its path")
+    for folder in sorted(setups - carded):
+        err(folder, "no card in assisted-setups/skill-index points at it, so the app neither lists nor loads it: "
+                    "add or fix one, or delete the folder")
     if not index_files:  # no opt-in: while prod/ has no card, app.viam.com shows staging's setups
         err("assisted-setups/skill-index", "has no card, so a publish would remove every setup; "
                                            "keep one, or merge main into a branch from before the setups moved in")
