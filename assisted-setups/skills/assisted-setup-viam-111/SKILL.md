@@ -1,11 +1,11 @@
 ---
 name: assisted-setup-viam-111
-description: Walks a learner through an exercise of the course "Viam 111: Navigation and Docking" (the simulated office and the Tracer robot) on the machine's page. Pages 3, 5, 6, 7, 9 and 10 localize on the reference map, send the robot to named locations, shape its paths with keep-out zones and clearance, meet an obstacle that isn't on the map, dock at the coffee station and load a cup, and run the full delivery. Use when the user says "Launch skill assisted-setup-viam-111 at page N", or mentions Viam 111, the navigation or docking course, the coffee delivery robot, or course-tools. Not for Viam 110 (SLAM), other MuJoCo simulations, other courses, or real robots.
+description: 'Walks a learner through an exercise of the course "Viam 111: Navigation and Docking" (the simulated office and the Tracer robot) on the machine''s page. Pages 3, 5, 6, 7, 9 and 10 localize on the reference map, send the robot to named locations, shape its paths with keep-out zones and clearance, meet an obstacle that isn''t on the map, dock at the coffee station and load a cup, and run the full delivery. Use when the user says "Launch skill assisted-setup-viam-111 at page N", or mentions Viam 111, the navigation or docking course, the coffee delivery robot, or course-tools. Not for Viam 110 (SLAM), other MuJoCo simulations, other courses, or real robots.'
 metadata:
   author: viam-education
   version: 0.2.0
   category: course
-  tags: [course, navigation, docking, simulation, mujoco-sim, nav-stack, tracer, assisted-setup]
+  tags: "course, navigation, docking, simulation, mujoco-sim, nav-stack, tracer, assisted-setup"
 ---
 
 # Viam 111: Navigation and Docking

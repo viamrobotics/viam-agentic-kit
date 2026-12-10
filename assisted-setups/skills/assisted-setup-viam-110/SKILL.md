@@ -1,11 +1,11 @@
 ---
 name: assisted-setup-viam-110
-description: Walks a learner through an exercise of the course "Viam 110: Introduction to SLAM" (the simulated office and the Tracer robot) on the machine's page. Pages 2, 3, 5, 7, 9, 10, 12, 13 and 14 start the office, add the robot and measure its drift, read a LIDAR scan, map part of the office, judge the map, localize, recover a lost robot, and send it to a point. Use when the user says "Launch skill assisted-setup-viam-110 at page N", or mentions Viam 110, the SLAM course, the simulated office, or course-tools. Not for Viam 111 (navigation and docking), other MuJoCo simulations, other courses, or real robots.
+description: 'Walks a learner through an exercise of the course "Viam 110: Introduction to SLAM" (the simulated office and the Tracer robot) on the machine''s page. Pages 2, 3, 5, 7, 9, 10, 12, 13 and 14 start the office, add the robot and measure its drift, read a LIDAR scan, map part of the office, judge the map, localize, recover a lost robot, and send it to a point. Use when the user says "Launch skill assisted-setup-viam-110 at page N", or mentions Viam 110, the SLAM course, the simulated office, or course-tools. Not for Viam 111 (navigation and docking), other MuJoCo simulations, other courses, or real robots.'
 metadata:
   author: viam-education
   version: 0.2.0
   category: course
-  tags: [course, slam, simulation, mujoco-sim, nav-stack, tracer, assisted-setup]
+  tags: "course, slam, simulation, mujoco-sim, nav-stack, tracer, assisted-setup"
 ---
 
 # Viam 110: Introduction to SLAM
