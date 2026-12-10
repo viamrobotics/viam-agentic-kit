@@ -69,7 +69,7 @@ codex plugin add mujoco-sim@viam                               # for MuJoCo simu
 codex mcp login viam
 ```
 
-`codex mcp list` then lists `viam` once. Codex prefixes a plugin's skills with the plugin name, so in a session `/skills` lists `viam-agentic-kit:viam-skills` and `isaac-sim:workcell-design`, and `/mcp` lists `viam`. Codex ignores the core plugin's `dependencies` entry and the subagents. Invoke a skill by mentioning it:
+`codex mcp list` then lists `viam` once. Codex prefixes a plugin's skills with the plugin name, so in a session `/skills` lists `viam-agentic-kit:viam-skills` and `isaac-sim:workcell-design`, and `/mcp` lists `viam`. Codex ignores the subagents. Invoke a skill by mentioning it:
 
 ```sh
 codex '$isaac-sim:workcell-design Help me design a simulated workcell for picking a block with one arm.'
@@ -111,7 +111,7 @@ claude mcp login plugin:viam-agentic-kit:viam                  # or /mcp inside 
 
 Inside a session the skills are `/viam-agentic-kit:viam-skills` and `/isaac-sim:workcell-design`, and the subagents are `@agent-viam-agentic-kit:obstacle-planner` and `@agent-isaac-sim:visual-spatial`. `/mcp` lists the server once, named after the plugin installed first: `plugin:viam-agentic-kit:viam` after the commands above, or `plugin:mujoco-sim:viam` when you install only `mujoco-sim`; sign in with that name. The browser sign-in was not run here. If your claude.ai account already has the Viam connector from the Claude section and you are signed in to Claude Code with that account rather than an API key, the connector is available in Claude Code as well, under its claude.ai name.
 
-`viam-agentic-kit` 0.2.0 lists `isaac-sim` under `dependencies`, so installing or updating it also installs `isaac-sim`. While that entry exists, Claude Code refuses to disable `isaac-sim`, and uninstalling it stops the core plugin from loading. The entry only carries existing users through the split and goes away in the next core release. Running `claude plugin install isaac-sim@viam` yourself marks it as installed on purpose, so it stays when the entry goes.
+`viam-agentic-kit` 0.2.0 also installed `isaac-sim`; from 0.3.0 it installs only itself. An `isaac-sim` that came with 0.2.0 stays installed after `claude plugin update viam-agentic-kit@viam`, but `claude plugin prune` removes it unless you run `claude plugin install isaac-sim@viam`.
 
 ### Cursor
 
@@ -130,8 +130,8 @@ Then restart Cursor or run **Developer: Reload Window**. Cursor follows a link o
 
 Up to 0.1.4, `viam-agentic-kit` was one plugin at the repository root with the skills `obstacle-setup`, `workcell-design`, `episode-capture` and `isaac-sim-module`. From 0.2.0, the Isaac Sim skills and the `visual-spatial` subagent are in `isaac-sim`, and `obstacle-setup` is replaced by the server's own `set-up-obstacles` skill. Existing installs update this way:
 
-- Claude Code: `claude plugin update viam-agentic-kit@viam`, then restart Claude Code. The update installs `isaac-sim` as well.
-- Codex: `codex plugin marketplace upgrade viam`, then `codex plugin add isaac-sim@viam`. Codex does not add `isaac-sim` on its own. It may already have upgraded the marketplace by itself at startup, which moves the core to 0.2.0 and leaves the Isaac Sim skills out until you add `isaac-sim`.
+- Claude Code: `claude plugin update viam-agentic-kit@viam`, then `claude plugin install isaac-sim@viam`, then restart Claude Code. The update does not add `isaac-sim` on its own.
+- Codex: `codex plugin marketplace upgrade viam`, then `codex plugin add isaac-sim@viam`. Codex does not add `isaac-sim` on its own. It may already have upgraded the marketplace by itself at startup, which updates the core and leaves the Isaac Sim skills out until you add `isaac-sim`.
 - Cursor: after a `git pull`, the old clone in `~/.cursor/plugins/local/viam-agentic-kit` loads as an empty plugin. Rename it to the dot name from the Cursor section and link the plugin folders, then reload; Cursor may ask you to sign in to Viam again:
 
   ```sh
@@ -155,11 +155,11 @@ That is a single call to `list_organizations`.
 
 ## Compatibility
 
-Verified on Linux with the files in this repository, each client with an empty configuration directory, against a git remote whose default branch moved from the 0.1.4 commit to this layout. No client signed in to Viam.
+Verified on Linux with the files in this repository, each client with an empty configuration directory, against a git remote whose default branch moved from an earlier release's commit to this layout. No client signed in to Viam.
 
 | Client | Verified |
 | --- | --- |
-| Claude Code 2.1.322 | install of both plugins, of `viam-agentic-kit` alone (which brings `isaac-sim`), and of `isaac-sim` alone; update of a 0.1.4 install with `claude plugin update viam-agentic-kit@viam`; skills and subagents listed by `claude plugin details`; install of `mujoco-sim` from its repository's default branch, alone and with both kit plugins; with local repositories, `claude plugin update` delivered a `mujoco-sim` change only once its `version` was raised; one Viam server in `claude mcp list` every time |
+| Claude Code 2.1.322 | install of both plugins, of `viam-agentic-kit` alone, and of `isaac-sim` alone; update of a 0.1.4 install with `claude plugin update viam-agentic-kit@viam` and `claude plugin install isaac-sim@viam`; update of a 0.2.0 install, after which `isaac-sim` could be disabled and uninstalled with the core still loading, and an `isaac-sim` that came with 0.2.0 stayed until `claude plugin prune`; skills and subagents listed by `claude plugin details`; install of `mujoco-sim` from its repository's default branch, alone and with both kit plugins; with local repositories, `claude plugin update` delivered a `mujoco-sim` change only once its `version` was raised; one Viam server in `claude mcp list` every time |
 | Codex CLI 0.169.0 | install of both plugins and of the core alone; update of a 0.1.4 install with `codex plugin marketplace upgrade viam` and `codex plugin add isaac-sim@viam`, which ends in the same state as a fresh install; skills listed as `<plugin>:<skill>` in the rendered session prompt; install of `mujoco-sim` alone and with both kit plugins; with local repositories, a `mujoco-sim` change arrived with `codex plugin add`, or with `codex plugin marketplace upgrade` after a new commit in the catalog's repository; one `viam` server in `codex mcp list` every time |
 | Cursor 3.32.23 | not run; the steps above follow its plugin loader's code |
 | ChatGPT | not run; follows OpenAI's plugin management and custom MCP server documentation |
