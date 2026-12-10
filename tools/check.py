@@ -19,8 +19,7 @@ import sys
 import unicodedata
 from pathlib import Path
 
-# The app's own skills, until they move into the kit: APP-18838 empties the first list, APP-18844 the second.
-APP_MCP_SKILLS = {"using-viam", "set-up-obstacles", "resource-notes", "deploy-ml-model"}
+# The config assistant's own skills, until APP-18844 moves them into the kit (the MCP server's are in app-skills/mcp).
 APP_ASSISTANT_SKILLS = {"configure-frame", "edit-obstacle", "machine-shell-diagnostics", "resource-notes", "run-assisted-setup"}
 SHARED_REFERENCES = "../shared-references/"  # files every config assistant skill can load by path
 VIAM_MCP = {"viam": {"type": "http", "url": "https://app.viam.com/mcp"}}  # every plugin's .mcp.json declares it
@@ -273,10 +272,10 @@ def check(kit: Path, base: str | None = None) -> list[str]:
 
     # Who gets which skill: no consumer gets one name twice.
     plugins = plugin_folders(published)
-    homes = {MCP: (("app-skills/mcp", "app-skills/common"), APP_MCP_SKILLS),
+    homes = {MCP: (("app-skills/mcp", "app-skills/common"), ()),
              ASSISTANT: (("app-skills/assistant", "app-skills/common", "assisted-setups/skills"), APP_ASSISTANT_SKILLS)}
     for plugin in plugins:
-        homes[f"{plugin} plugin users"] = ((f"plugins/{plugin}/skills", "app-skills/mcp", "app-skills/common"), APP_MCP_SKILLS)
+        homes[f"{plugin} plugin users"] = ((f"plugins/{plugin}/skills", "app-skills/mcp", "app-skills/common"), ())
     where = lambda s: s["folder"] if s else "the app's own skills"  # noqa: E731
     gets = {}
     for consumer, (folders, app_skills) in homes.items():
@@ -312,7 +311,7 @@ def check(kit: Path, base: str | None = None) -> list[str]:
     index_files = [p for p in published if p.startswith("assisted-setups/skill-index/") and p.lower().endswith(".json")]
     readers += [(p, read(p), []) for p in index_files]  # a setup's card and the description the assistant reads
     images = {p[len("assisted-setups/images/"):] for p in published if p.startswith("assisted-setups/images/")}
-    known = {s["name"] for s in skills.values()} | APP_MCP_SKILLS | APP_ASSISTANT_SKILLS | set(RETIRED_SKILLS)
+    known = {s["name"] for s in skills.values()} | APP_ASSISTANT_SKILLS | set(RETIRED_SKILLS)
     for p, text, consumers in readers:
         for pattern, why in RETIRED_PATTERNS.items():
             found = re.search(pattern, text.replace("\\_", "_"))
