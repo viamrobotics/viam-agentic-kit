@@ -6,10 +6,9 @@ Five steps. Values are in `config.md`. You add SLAM and set up each run: the res
 
 ## Step 1: Add SLAM in mapping mode, loop closure off
 
-- **Do:** add `slam` in mapping mode, map `section-off`, `builtin_loop_closure` `false`, with the `viam-labs:nav-stack` module pinned to 1.5.2, not latest (`config.md`, "SLAM"). Call `read_current_config_errors_and_warnings`.
+- **Do:** add `slam` in mapping mode, map `section-off`, `builtin_loop_closure` `false`, with the `viam-labs:nav-stack` module pinned to 1.5.2, not latest (`config.md`, "SLAM"). Call `read_draft_config_errors_and_warnings`.
 - **Teach:** `slam` connects by name to the three things it needs: the base it follows, the LIDAR it scans with, and the odometry it takes its first guess from. With loop closure off, SLAM matches each scan only to the map just behind it, so its error builds up. On, it also matches against places it mapped a few metres back.
-- **Do:** name what is staged, then `suggest_save`, alone in its response.
-- **Check:** `read_machine_status` for `slam` is `ready`. nav-stack's first install can take several minutes: wait as in page 2's step 3.
+- **Check:** `read_machine_status` for `slam` is `ready`. nav-stack's first install can take several minutes: wait as in page 2's step 2.
 
 ## Step 2: Reset and start the first map
 
@@ -36,7 +35,7 @@ course-tools check-exercise map-loop --off <metres>
 
 ## Step 4: Loop closure on, and the second run
 
-- **Do:** on `slam`, remove `builtin_loop_closure` (loop closure is then on, its default) and set `active_map` to `section-on`, with `update_config_item`. Name the change, then `suggest_save`, alone in its response. Wait until `slam` is `ready`.
+- **Do:** on `slam`, remove `builtin_loop_closure` (loop closure is then on, its default) and set `active_map` to `section-on`, with `update_machine_config_item`. Name the change. Wait until `read_machine_status` shows `slam` is `ready`.
 - **Do:** then, as in step 2, send `sim-world` `{"command": "reset"}`, and when it answers, `slam` `{"command": "start_mapping", "map": "section-on"}`, each alone in its response.
 - **User:** in the course's terminal:
 

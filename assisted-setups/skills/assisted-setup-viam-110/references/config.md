@@ -13,13 +13,13 @@ The course's page on learn.viam.com isn't published yet. Until a link is here, l
 | `slam-nav-office` | `c1a57a2e-a7fc-4c42-8103-71b1b853f81a` | `sim-world` (with the cup), the `office` scene and its package `slam-nav-office-files` (with the reference map), `overview-cam`, `top-cam`, `world-state` |
 | `slam-nav-station` | `d433a9d9-b9de-411c-a260-3061799fd19c` | `station-cabinet`, `station-arm`, `station-gripper`, `station-cam`, `tray-tag-tracker`, `slots-detector`, and the `coffee-station` service |
 
-Add each with `add_config_item`, `item_type: "fragment"`, and only `fragment_id`. No prefix: a prefix renames every resource.
+Add each with `add_machine_config_item`, `item_type: "fragment"`, and only `fragment_id`. No prefix: a prefix renames every resource.
 
-For "every resource is ready", use the components and services listed in `read_current_config`'s `resolvedFragments` for these two ids. If that list differs from the table, the list is right.
+For "every resource is ready", use the components and services listed in `read_draft_config`'s `resolvedFragments` for these two ids. If that list differs from the table, the list is right.
 
 ## Package (page 3)
 
-You can't add a package; `add_config_item` has no package type. The learner adds it in JSON mode. Give them this block with the organization id filled in:
+The learner adds the package in JSON mode. Give them this block with the organization id filled in:
 
 ```json
 "packages": [
@@ -34,11 +34,11 @@ You can't add a package; `add_config_item` has no package type. The learner adds
 
 - `<ORG_ID>`: `organization.id` from `read_machine_metadata`. Fill it in; don't make the learner look it up.
 - It goes at the top level of the JSON, beside `components`. If the JSON already has a `packages` list, only the object goes in, at the end of that list. If it already has an `agilex-tracer` entry, change nothing.
-- Once it is there, you can correct a field with `update_config_item` (`type: "package"`).
+- Once it is saved, you can correct a field with `update_machine_config_item` (`item_type: "package"`), but not `package` or `type`.
 
 ## Base `tracer` (page 3)
 
-`add_config_item`: `item_type: "component"`, `name: "tracer"`, `api: "rdk:component:base"`, `model: "viam-labs:mujoco-sim:base"`, `module_id: "viam-labs:mujoco-sim"`. Don't pass `version`; the office fragment already imports the module. Attributes, all numbers as JSON numbers:
+`add_machine_config_item`: `item_type: "component"`, `name: "tracer"`, `api: "rdk:component:base"`, `model: "viam-labs:mujoco-sim:base"`, `module_id: "viam-labs:mujoco-sim"`. Don't pass `version`; the office fragment already imports the module. Attributes, all numbers as JSON numbers:
 
 ```json
 {
@@ -49,7 +49,7 @@ You can't add a package; `add_config_item` has no package type. The learner adds
 }
 ```
 
-Then call `read_current_config`, and set the frame with `update_config_item` (`name: "tracer"`, `type: "component"`). `add_config_item` can't set a frame:
+Then call `read_machine_config`, and set the frame with `update_machine_config_item` (`name: "tracer"`, `item_type: "component"`). `add_machine_config_item` can't set a frame:
 
 ```json
 {
@@ -67,7 +67,7 @@ Don't add a frame `geometry`. Page 12 adds a `translation` to this frame; the le
 
 ## Odometry `odometry` (page 3)
 
-`add_config_item`: `item_type: "component"`, `name: "odometry"`, `api: "rdk:component:movement_sensor"`, `model: "viam-labs:mujoco-sim:movement_sensor"`, `module_id: "viam-labs:mujoco-sim"`, no `version`. Attributes:
+`add_machine_config_item`: `item_type: "component"`, `name: "odometry"`, `api: "rdk:component:movement_sensor"`, `model: "viam-labs:mujoco-sim:movement_sensor"`, `module_id: "viam-labs:mujoco-sim"`, no `version`. Attributes:
 
 ```json
 {
@@ -83,13 +83,13 @@ No frame, and no `heading_drift_dps`. The three error settings need mujoco-sim 0
 
 ## LIDAR `lidar` (page 7)
 
-`add_config_item`: `item_type: "component"`, `name: "lidar"`, `api: "rdk:component:camera"`, `model: "viam-labs:mujoco-sim:lidar"`, `module_id: "viam-labs:mujoco-sim"`, no `version`. Attributes:
+`add_machine_config_item`: `item_type: "component"`, `name: "lidar"`, `api: "rdk:component:camera"`, `model: "viam-labs:mujoco-sim:lidar"`, `module_id: "viam-labs:mujoco-sim"`, no `version`. Attributes:
 
 ```json
 { "world": "sim-world", "range_noise_m": 0.01 }
 ```
 
-Then the frame, with `update_config_item`: 300 mm up on the robot.
+Then the frame, with `update_machine_config_item`: 300 mm up on the robot.
 
 ```json
 { "frame": { "parent": "tracer", "translation": { "x": 0, "y": 0, "z": 300 } } }
@@ -97,7 +97,7 @@ Then the frame, with `update_config_item`: 300 mm up on the robot.
 
 ## SLAM `slam` (pages 9 and 12)
 
-`add_config_item`: `item_type: "service"`, `name: "slam"`, `api: "rdk:service:slam"`, `model: "viam-labs:nav-stack:slam"`, `module_id: "viam-labs:nav-stack"`, `version: "1.5.2"`. The course pins 1.5.2; if the module is already in the config at another version, say so and leave it. Its first install can take several minutes.
+`add_machine_config_item`: `item_type: "service"`, `name: "slam"`, `api: "rdk:service:slam"`, `model: "viam-labs:nav-stack:slam"`, `module_id: "viam-labs:nav-stack"`, `version: "1.5.2"`. The course pins 1.5.2; if the module is already in the config at another version, say so and leave it. Its first install can take several minutes.
 
 **Mapping, page 9,** first run (map `section-off`):
 
@@ -128,7 +128,7 @@ For the second run, remove `builtin_loop_closure` (loop closure is on by default
 
 ## Navigation `nav` (page 14)
 
-`add_config_item`: `item_type: "service"`, `name: "nav"`, `api: "rdk:service:navigation"`, `model: "viam-labs:nav-stack:navigation"`, `module_id: "viam-labs:nav-stack"`, no `version` (`slam` already imports the module). Attributes:
+`add_machine_config_item`: `item_type: "service"`, `name: "nav"`, `api: "rdk:service:navigation"`, `model: "viam-labs:nav-stack:navigation"`, `module_id: "viam-labs:nav-stack"`, no `version` (`slam` already imports the module). Attributes:
 
 ```json
 {

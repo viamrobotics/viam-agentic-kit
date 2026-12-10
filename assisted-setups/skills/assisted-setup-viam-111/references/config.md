@@ -67,7 +67,7 @@ Location and zone changes are written into the map's folder, which comes from a 
 
 ## Camera `nav-view` (page 5)
 
-`add_config_item`: `item_type: "component"`, `name: "nav-view"`, `api: "rdk:component:camera"`, `model: "viam-labs:nav-stack:nav-camera"`, `module_id: "viam-labs:nav-stack"`, no `version`. Attributes:
+`add_machine_config_item`: `item_type: "component"`, `name: "nav-view"`, `api: "rdk:component:camera"`, `model: "viam-labs:nav-stack:nav-camera"`, `module_id: "viam-labs:nav-stack"`, no `version`. Attributes:
 
 ```json
 { "navigation": "nav" }
@@ -77,7 +77,7 @@ It draws the costmap, the path and the goal once a goal has been sent. It doesn'
 
 ## Cameras and tag tracker (page 9)
 
-All with `add_config_item`, `item_type: "component"`, no `version`; then each frame with `update_config_item`.
+All with `add_machine_config_item`, `item_type: "component"`, no `version`; then each frame with `update_machine_config_item`.
 
 **`tray-cam`:** `api: "rdk:component:camera"`, `model: "viam-labs:mujoco-sim:camera"`, `module_id: "viam-labs:mujoco-sim"`.
 

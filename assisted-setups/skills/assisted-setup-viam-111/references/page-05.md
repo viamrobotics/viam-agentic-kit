@@ -7,7 +7,7 @@ Five steps. Values are in `config.md`. The learner's own `go_to` drives the robo
 ## Step 1: nav's values, and the costmap camera
 
 - **Do:** read `nav`'s attributes from the config, and say what they mean in two sentences: the footprint is the Tracer's, 0.702 by 0.61 m, with 0.2 m of clearance; a goal counts as reached within 0.1 m and 0.17 rad. If any differs from `config.md`, say which; don't change it unless the learner agrees.
-- **Do:** add `nav-view` (`config.md`). Name it, then `suggest_save`, alone in its response.
+- **Do:** add `nav-view` (`config.md`). Name it.
 - **Check:** `read_machine_status` for `nav-view` is `ready`.
 - **Teach:** `nav-view` draws `nav`'s costmap, its path and its goal, once a goal has been sent. Keep nav-stack-ui closed while the robot drives.
 

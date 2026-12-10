@@ -29,7 +29,7 @@ Config, fragments and packages survive a stop; desk-4 and anything else added to
 
 **See:** after `tracer`'s frame changed (page 3, coming from Viam 110), check 4 fails with the position right and the heading about 90° off. `read_machine_logs` with filter `mount` may show "framesystem mount resolve failed; using config mounts".
 **Cause:** `slam` read the LIDAR's mount while `tracer` was rebuilding, and fell back to 0°.
-**Fix:** rebuild `slam` alone: a saved change to its own attributes does it. The course's walk set `map_when_still` to `false` with `update_config_item`. Name the change, `suggest_save`, wait until `slam` is ready, then have the learner send their estimate again and spin 10° and back.
+**Fix:** rebuild `slam` alone: a saved change to its own attributes does it. The course's walk set `map_when_still` to `false` with `update_machine_config_item`. Name the change, wait until `slam` is ready, then have the learner send their estimate again and spin 10° and back.
 
 ## Localizing
 

@@ -6,9 +6,9 @@ Five steps. Values are in `config.md`. The learner's own `dock()` turns the tag'
 
 ## Step 1: Add the cameras and the tag tracker
 
-- **Do:** add `tray-cam`, `front-cam` and `station-tag`, then set the two cameras' frames (`config.md`, "Cameras and tag tracker"). Call `read_current_config_errors_and_warnings`.
+- **Do:** add `tray-cam`, `front-cam` and `station-tag`, then set the two cameras' frames (`config.md`, "Cameras and tag tracker"). Call `read_draft_config_errors_and_warnings`.
 - **Teach:** the Tracer has no camera that looks forward. `front-cam` sits 340 mm ahead of the base's centre, looking forward; `station-tag` finds the station's tag in its image and gives its pose. `tray-cam` looks down at the tray.
-- **Do:** name what is staged, then `suggest_save`, alone in its response.
+- **Do:** name what you saved.
 - **Check:** `read_machine_status`: all three `ready`. Ask the learner to open `front-cam` on the **CONTROL** tab: it should look level, forward along the robot. Ask with `confirm_and_continue`, message: "On this machine's CONTROL tab, open the front-cam card. It should look level and forward." Action: "front-cam looks forward".
 
 ## Step 2: Place an order, and drive to the station

@@ -38,10 +38,10 @@ Four steps. Values are in `config.md`. The learner predicts how keep-out zones a
 
 - **Teach:** clearance is the margin nav keeps round the robot. More of it closes narrow gaps and can lengthen a path.
 - **Ask** with `ask_user_question`: "With clearance 0.6 m instead of 0.2 m, what will the same preview's length be?" One field: "Your prediction, in metres".
-- **Do:** set `nav`'s `clearance_m` to 0.6 with `update_config_item`. Name the change, `suggest_save`, alone in its response, and wait until `nav` is `ready`: a goal sent while it restarts is dropped.
+- **Do:** set `nav`'s `clearance_m` to 0.6 with `update_machine_config_item`. Name the change and wait until `nav` is `ready`: a goal sent while it restarts is dropped.
 - **User:** the preview from step 1 again. Ask with `ask_user_question`, question: "On the nav card, send the same plan_to_point preview again." One field: "Paste length_m from the answer".
 - **Check:** a little longer, farther from the desks (the course's run: 15.275 m). Their prediction and the length side by side, in one sentence.
-- **Do:** set `clearance_m` back to 0.2, name it, `suggest_save`, alone in its response, and wait until `nav` is `ready`.
+- **Do:** set `clearance_m` back to 0.2, name it, and wait until `nav` is `ready`.
 
 ## Step 4: Drive it
 

@@ -6,9 +6,8 @@ Three steps. Values are in `config.md`. You add the LIDAR and move the robot to 
 
 ## Step 1: Add the LIDAR
 
-- **Do:** add `lidar`, then set its frame (`config.md`, "LIDAR"). Call `read_current_config_errors_and_warnings`.
+- **Do:** add `lidar`, then set its frame (`config.md`, "LIDAR"). Call `read_draft_config_errors_and_warnings`.
 - **Teach:** a 2D LIDAR measures distances all round, in one flat plane. Here the plane is 300 mm up, so a desk shows as four legs; the desktop is above it. `range_noise_m` adds about a centimetre of random error to each distance, as a real LIDAR has. A LIDAR in Viam is a camera that answers with a point cloud.
-- **Do:** name what is staged (the LIDAR and its frame), then `suggest_save`, alone in its response.
 - **Check:** `read_machine_status` for `lidar` is `ready`.
 
 ## Step 2: Move the robot beside the desks

@@ -6,9 +6,8 @@ Three steps. Values are in `config.md`. You add navigation. The learner sends th
 
 ## Step 1: Add navigation
 
-- **Do:** add `nav` (`config.md`, "Navigation"). Call `read_current_config_errors_and_warnings`.
+- **Do:** add `nav` (`config.md`, "Navigation"). Call `read_draft_config_errors_and_warnings`.
 - **Teach:** `nav` plans a path round what's on the map. Its footprint is the Tracer's, 0.702 by 0.61 m, with 0.2 m of clearance. It stops within 0.1 m of a goal.
-- **Do:** name what is staged, then `suggest_save`, alone in its response.
 - **Check:** `read_machine_status` for `nav` is `ready`.
 
 ## Step 2: Send the robot to a point

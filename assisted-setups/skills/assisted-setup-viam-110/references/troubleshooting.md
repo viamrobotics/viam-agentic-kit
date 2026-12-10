@@ -10,7 +10,7 @@ Match what the learner sees or what `read_machine_logs` says. If nothing matches
 
 ## The simulation doesn't start
 
-- **The learner denied it, or replied in chat:** don't propose it again unless they ask.
+- **The learner chose Not now:** don't propose it again unless they ask.
 - **Simulations aren't enabled for this organization:** tell the learner; don't retry.
 - **It is still starting after a few minutes:** it can take up to an hour when many start at once, and Viam emails the person who started it once it is up. Offer to check again when they come back.
 - **It ended:** it stops after about an hour idle, and has stopped after about two hours in use. Don't promise the learner that it stops by itself. Config, fragments and packages survive. Files in `/tmp` on the simulated machine don't. Ask before starting it again: it's billed.
@@ -24,11 +24,11 @@ Match what the learner sees or what `read_machine_logs` says. If nothing matches
 
 | It prints | Meaning | Fix |
 | --- | --- | --- |
-| `set SLAM_NAV_ADDRESS, ...` | The connection details aren't saved | Page 2, step 5 |
+| `set SLAM_NAV_ADDRESS, ...` | The connection details aren't saved | Page 2, step 4 |
 | `can't reach the machine` | The simulation isn't running, or the address or key is wrong | `read_part_status`; start the simulation (ask first), then check the address and key against the CONNECT tab |
 | `the machine has no 'tracer' yet` (or another name) | Right on page 2. Later, that resource isn't configured or ready | `read_machine_status` for it |
 | `the robot is still moving` | A check read a moving robot | Wait until the move ends, and run it again |
-| `NotImplementedError` | The mujoco-sim module is older than 0.22.1 | `get_fragment_contents` for the office fragment, and report the module's version. Don't override it |
+| `NotImplementedError` | The mujoco-sim module is older than 0.22.1 | `read_fragment_config` for the office fragment, and report the module's version. Don't override it |
 | `command not found` | The course's terminal isn't set up | Tell the learner to report it to the course team. On page 3, offer `get_true_pose` (`config.md`) |
 
 ## get_tracer.sh
@@ -59,7 +59,7 @@ Keyboard driving doesn't stop at a set distance. Use **MoveStraight**.
 
 ## Odometry
 
-- **`odometry` isn't ready, or reports an unknown attribute:** the mujoco-sim module is older than 0.25.0, which the three error settings need. `get_fragment_contents` for the office fragment, and report the module's version. Don't change it; tell the learner to report it to the course team.
+- **`odometry` isn't ready, or reports an unknown attribute:** the mujoco-sim module is older than 0.25.0, which the three error settings need. `read_fragment_config` for the office fragment, and report the module's version. Don't change it; tell the learner to report it to the course team.
 - **`drift.py` shows odometry and the truth exactly equal:** the same cause: the settings had no effect.
 - **The gap is far bigger than 1 cm after 1 m:** the robot wasn't reset, or `heading_drift_dps` was added. Compare `odometry`'s attributes with `config.md`.
 
@@ -84,7 +84,7 @@ Keyboard driving doesn't stop at a set distance. Use **MoveStraight**.
 
 **See:** after `tracer`'s frame changed (page 12), check 4 fails with the position right and the heading about 90° off. `read_machine_logs` with filter `mount` may show "framesystem mount resolve failed; using config mounts".
 **Cause:** `slam` read the LIDAR's mount while `tracer` was rebuilding, and fell back to 0°.
-**Fix:** rebuild `slam` alone: a saved change to its own attributes does it. The course's walk set `map_when_still` to `false` with `update_config_item`. Name the change, `suggest_save`, wait until `slam` is ready, then have the learner send their estimate again and spin 10° and back.
+**Fix:** rebuild `slam` alone: a saved change to its own attributes does it. The course's walk set `map_when_still` to `false` with `update_machine_config_item`. Name the change, wait until `read_machine_status` shows `slam` is ready, then have the learner send their estimate again and spin 10° and back.
 
 ## Localizing
 

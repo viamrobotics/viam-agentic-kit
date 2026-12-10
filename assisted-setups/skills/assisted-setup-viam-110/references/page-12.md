@@ -6,14 +6,14 @@ Five steps. Values are in `config.md`. From here on the course runs on its refer
 
 ## Step 1: Point SLAM at the reference map
 
-- **Do:** on `slam`, set `mode`, `maps_dir` and `active_map` for localizing (`config.md`, "SLAM"), with `update_config_item`. Keep its other attributes. Name the change, then `suggest_save`, alone in its response.
+- **Do:** on `slam`, set `mode`, `maps_dir` and `active_map` for localizing (`config.md`, "SLAM"), with `update_machine_config_item`. Keep its other attributes. Name the change.
 - **Teach:** the reference map ships with the office. In localizing mode SLAM doesn't change the map; it finds the robot on it.
 - **Check:** `read_machine_status` for `slam` is `ready` again. A command sent while it reconfigures fails with "global_localize requires SLAM mode localizing": wait.
 
 ## Step 2: Start the robot away from the dock
 
-- **Do:** on `tracer`, set the frame's translation to `{"x": 5000, "y": 0, "z": 0}`, keeping its orientation (`config.md`, "Base"), with `update_config_item`. Name the change (5 m east, down the south aisle), then `suggest_save`, alone in its response. When `tracer` and `slam` are `ready`, say that you're resetting the world, then send `sim-world` `{"command": "reset"}`, alone in its response: changing the frame alone doesn't move the robot.
-- **Check:** `read_current_config` shows `tracer`'s frame with translation (5000, 0, 0) and its orientation unchanged. Then `read_machine_logs` for `slam` over the last minute: if one says `framesystem mount resolve failed`, save `slam`'s configuration again unchanged (`suggest_save`) so it rebuilds alone, and wait until it's `ready` (`troubleshooting.md`, "SLAM's heading is 90° off").
+- **Do:** on `tracer`, set the frame's translation to `{"x": 5000, "y": 0, "z": 0}`, keeping its orientation (`config.md`, "Base"), with `update_machine_config_item`. Name the change (5 m east, down the south aisle). When `read_machine_status` shows `tracer` and `slam` are `ready`, say that you're resetting the world, then send `sim-world` `{"command": "reset"}`, alone in its response: changing the frame alone doesn't move the robot.
+- **Check:** `read_draft_config` shows `tracer`'s frame with translation (5000, 0, 0) and its orientation unchanged. Then `read_machine_logs` for `slam` over the last minute: if one says `framesystem mount resolve failed`, rebuild `slam` alone, and wait until it's `ready` (`troubleshooting.md`, "SLAM's heading is 90° off").
 - **Teach:** the world's reset puts the robot where its frame says it starts. From now on every reset returns the robot here, not to the dock.
 
 ## Step 3: Send your estimate
