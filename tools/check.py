@@ -67,6 +67,11 @@ def nonempty(value) -> bool:
     return isinstance(value, str) and value.strip() != ""
 
 
+def not_json(constant: str):
+    """Python's json reads NaN and Infinity; the app's Go and browser readers refuse a card that holds one."""
+    raise ValueError(f"{constant} is not JSON")
+
+
 def texts(value) -> bool:
     """None, or a list of distinct strings: the app's list of setups breaks on a repeated one."""
     return value is None or (isinstance(value, list) and all(isinstance(v, str) for v in value) and len(set(value)) == len(value))
@@ -371,7 +376,7 @@ def check(kit: Path, base: str | None = None) -> list[str]:
     carded = set()
     for p in index_files:
         try:
-            entry = json.loads(read(p))
+            entry = json.loads(read(p), parse_constant=not_json)
         except ValueError as e:
             err(p, f"cannot be read as JSON: {e}")
             continue

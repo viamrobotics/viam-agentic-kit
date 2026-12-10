@@ -165,6 +165,7 @@ CASES = [
     ("descriptions over 4,000", {f"plugins/sim/skills/s{i}/SKILL.md": skill(f"s{i}", description="x" * 1000) for i in range(5)},
      "characters, over 4,000"),
     ("index file not JSON", {CARD: "{"}, "delta.json: cannot be read as JSON"),
+    ("index file with NaN", {CARD: card(unknownField=float("nan"))}, "delta.json: cannot be read as JSON: NaN is not JSON"),
     ("index file not an object", {CARD: "[]"}, "delta.json: is not a JSON object"),
     ("index without an id", {CARD: card(id=None)}, "id is not a non-empty string, so the app drops this setup"),
     ("index with a blank name", {CARD: card(name=" ")}, "name is not a non-empty string"),
