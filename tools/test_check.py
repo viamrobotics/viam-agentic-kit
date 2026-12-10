@@ -202,6 +202,7 @@ CASES = [
     ("hidden image", {"assisted-setups/images/.delta.webp": b"RIFF"}, ".delta.webp: has a name that is not safe in a URL"),
     ("card name unsafe in a URL", {"assisted-setups/skill-index/delta[1].json": card(id="delta-3")}, "delta[1].json: has a name that is not safe in a URL"),
     ("no card", {CARD: None, "assisted-setups/skill-index/delta-page-2.json": None}, "assisted-setups/skill-index: has no card"),
+    ("no app skill", {p: None for p in GOOD if p.startswith("app-skills/")}, "app-skills: has no skill"),
     ("change without a version raise", {HELPER: skill("helper", "Changed.")}, "raise its version above 1.0.0", "main"),
     ("new file without a version raise", {"plugins/core/skills/helper/references/new.md": "x\n"}, "raise its version above 1.0.0", "main"),
     ("plugin folder not in the catalog", {".claude-plugin/marketplace.json": catalog(("core", "./plugins/core"))},

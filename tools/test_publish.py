@@ -164,6 +164,13 @@ class Publish(unittest.TestCase):
                 self.publish("staging", "--write", A, bucket=bucket)
         self.assertEqual(bucket, {"staging/skills/a/SKILL.md": "a", "staging/skill-index/a.json": "{}"})
 
+    def test_no_app_skill(self):  # a branch from before app-skills/ moved into the kit
+        bucket = {"staging/app-skills/current": B + "\n", f"staging/app-skills/{B}/mcp/b/SKILL.md": "b"}
+        with mock.patch.dict(KIT, {n: t for n, t in KIT.items() if not n.startswith("app-skills/")}, clear=True), \
+                self.assertRaisesRegex(SystemExit, "has no skill"):
+            self.publish("staging", "--write", A, bucket=bucket)
+        self.assertEqual(bucket, {"staging/app-skills/current": B + "\n", f"staging/app-skills/{B}/mcp/b/SKILL.md": "b"})
+
     def test_refuses(self):
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
             self.publish("prod", bucket={})  # a manual run never writes prod

@@ -336,6 +336,9 @@ def check(kit: Path, base: str | None = None) -> list[str]:
                 err(p, f"is a file directly in {p.rsplit('/', 1)[0]}: each skill is a folder")
             elif not p.startswith(tuple(f"{g}/" for g in GROUPS)):
                 err(p, f"is not in {', '.join(GROUPS)}, the folders the publish copies")
+    if not any(s["home"] in GROUPS for s in skills.values()):
+        err("app-skills", "has no skill, so a publish would point app-skills/current at an empty copy; "
+                          "merge main into a branch from before the app skills moved in")
     names = ", ".join(sorted(gets[MCP])).encode()
     if len(names) > 880:
         err("app-skills", f"the MCP server's skill names take {len(names)} bytes joined with ', '; "

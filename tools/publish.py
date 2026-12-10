@@ -111,6 +111,8 @@ def main() -> int:
     plans = {}
     groups = [args.kit / g for g in GROUPS if (args.kit / g).is_dir()]  # one the kit does not have yet is skipped
     copy = {n: h for g in groups for n, h in local(g, f"{g.name}/").items()}
+    if not copy:  # the check refuses it too
+        sys.exit(f"{args.kit / 'app-skills'}: has no skill, so app-skills/current would name an empty copy")
     for folder in args.folders:
         added, edited, removed = changes(mine, published(folder))
         report += summary(f"{folder}/", {"adds": added, "changes": edited, "removes": removed}, len(mine) - len(added) - len(edited))
@@ -146,8 +148,7 @@ def main() -> int:
 
         # A copy's files never change, so they keep the bucket's caching. Every file is written again even when the copy
         # is there, since a failed run may have left it half-written, and current names it only once it is whole.
-        if groups:
-            gcloud("cp", "--recursive", *map(str, groups), f"gs://{BUCKET}/{folder}/app-skills/{args.write}/")
+        gcloud("cp", "--recursive", *map(str, groups), f"gs://{BUCKET}/{folder}/app-skills/{args.write}/")
         written = under(f"{folder}/app-skills/{args.write}/")
         if written != copy:  # a file app-skills/ does not have stays, since the publish deletes nothing in a copy it writes
             extra = sorted(written.keys() - copy.keys())
