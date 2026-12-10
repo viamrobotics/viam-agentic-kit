@@ -1,11 +1,11 @@
 name: Publish
 
-# Publishes assisted-setups/ to gs://ai-assistant-assets, which the Viam app reads, in its folders:
+# Publishes assisted-setups/ and app-skills/ to gs://ai-assistant-assets, which the Viam app reads, in its folders:
 #   prod/     app.viam.com
 #   staging/  app.viam.dev, and a preview whose own folder is not published
 #   pr-N/     the preview of app pull request N
 # A merge to main publishes main to staging/, then prod/. A manual run, started on main, publishes a branch to staging/
-# or pr-N/. See the README's Publishing section.
+# or pr-N/; to staging/ only a branch that holds main's newest commit. See the README's Publishing section.
 
 on:
   push:
@@ -61,6 +61,8 @@ jobs:
       ref: ${{ github.event_name == 'push' && github.sha || inputs.branch }}
       # A merge compares with main before the push, which lands a merged stack at once.
       base: ${{ github.event_name == 'push' && github.event.before || 'origin/main' }}
+      # An older branch would roll back what app.viam.dev and most previews read.
+      holds-main: ${{ needs.target.outputs.folders == 'staging' }}
 
   publish:
     needs: [target, check]
@@ -75,17 +77,21 @@ jobs:
           path: content
           fetch-depth: 0 # for main
       # A late or re-run merge never publishes over a newer main: a merge that changes what a publish reads (the push
-      # trigger's paths) runs its own publish.
+      # trigger's paths) runs its own publish. Nor does a manual run to staging/ that main has passed since its check,
+      # as a re-run of its failed jobs would be, since the re-run reuses the check's result.
       - id: newest
         run: |
           newer=$(git -C content diff --name-only HEAD origin/main -- assisted-setups app-skills tools/publish.py .github/workflows/publish.yml)
           if [ "$EVENT" = push ] && [ -n "$newer" ]; then
             echo "::notice::main has since changed what a publish reads, and its own run publishes that"
+          elif [ "$FOLDERS" = staging ] && ! git -C content merge-base --is-ancestor refs/remotes/origin/main HEAD; then
+            echo "::warning::Nothing published: main has moved on since the check. Merge main into the branch, then start a new run"
           else
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
         env:
           EVENT: ${{ github.event_name }}
+          FOLDERS: ${{ needs.target.outputs.folders }}
       - if: steps.newest.outputs.publish
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
@@ -94,7 +100,7 @@ jobs:
         uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
       - if: steps.newest.outputs.publish
         timeout-minutes: 10 # fails the job, which tells the Fleet team
-        run: python3 tools/publish.py content/assisted-setups $FOLDERS $MERGE --write "$COMMIT"
+        run: python3 tools/publish.py content $FOLDERS $MERGE --write "$COMMIT"
         env:
           FOLDERS: ${{ needs.target.outputs.folders }}
           MERGE: ${{ github.event_name == 'push' && '--merge' || '' }}
@@ -113,4 +119,4 @@ jobs:
           token: ${{ secrets.SLACK_BOT_TOKEN }}
           payload: |
             channel: ${{ vars.FLEET_SLACK_CHANNEL_ID }}
-            text: "Publishing assisted setups to ${{ needs.target.outputs.folders }} failed. Running the failed jobs again repairs it: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            text: "Publishing assisted setups and app skills to ${{ needs.target.outputs.folders }} failed. Running the failed jobs again repairs it: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

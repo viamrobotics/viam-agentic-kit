@@ -12,6 +12,10 @@ on:
         description: The ref to compare it with
         type: string
         required: true
+      holds-main:
+        description: Refuse a commit that does not hold main's newest commit
+        type: boolean
+        default: false
     outputs:
       commit:
         description: The commit checked, which the publish then publishes
@@ -37,7 +41,14 @@ jobs:
           path: content
           fetch-depth: 0 # versions and published skill names are compared with the base branch
       - id: content
-        run: echo "commit=$(git -C content rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        run: |
+          if [ "$HOLDS_MAIN" = true ] && ! git -C content merge-base --is-ancestor refs/remotes/origin/main HEAD; then
+            echo "::error::The branch does not hold main's newest commit: merge main into it, then run again"
+            exit 1
+          fi
+          echo "commit=$(git -C content rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        env:
+          HOLDS_MAIN: ${{ inputs.holds-main }}
       - run: npm install --global "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
       - run: python3 tools/test_check.py
       - run: python3 tools/test_check_install.py
@@ -47,10 +58,10 @@ jobs:
         env:
           BASE: ${{ inputs.base }}
           BASE_REF: ${{ github.base_ref }}
-      # What merging would change in prod/, compared with the public bucket; the run's summary shows it.
+      # What merging would change in staging/ and prod/, compared with the public bucket; the run's summary shows it.
       - if: github.event_name == 'pull_request'
         continue-on-error: true # a bucket outage leaves out the summary, not the check
-        run: python3 tools/publish.py content/assisted-setups --merge prod
+        run: python3 tools/publish.py content --merge staging prod
 
   install:
     if: github.event_name == 'pull_request'
