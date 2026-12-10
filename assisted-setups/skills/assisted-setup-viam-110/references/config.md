@@ -10,8 +10,8 @@ The course's page on learn.viam.com isn't published yet. Until a link is here, l
 
 | Fragment | `fragment_id` | Brings |
 | --- | --- | --- |
-| `slam-nav-office` | `c1a57a2e-a7fc-4c42-8103-71b1b853f81a` | `sim-world` (with the cup), the `office` scene and its package `slam-nav-office-files` (with the reference map), `overview-cam`, `top-cam`, `world-state` |
-| `slam-nav-station` | `d433a9d9-b9de-411c-a260-3061799fd19c` | `station-cabinet`, `station-arm`, `station-gripper`, `station-cam`, `tray-tag-tracker`, `slots-detector`, and the `coffee-station` service |
+| `slam-nav-office` | `ebc4f50a-2e64-42e9-a1bb-f40bff3ad6b5` | `sim-world` (with the cup), the `office` scene and its package `slam-nav-office` (with the reference map), `overview-cam`, `top-cam`, `world-state` |
+| `slam-nav-station` | `3102fcda-334c-48e2-9773-93b1766fbc16` | `station-cabinet`, `station-arm`, `station-gripper`, `station-cam`, `tray-tag-tracker`, `slots-detector`, and the `coffee-station` service |
 
 Add each with `add_machine_config_item`, `item_type: "fragment"`, and only `fragment_id`. No prefix: a prefix renames every resource.
 
@@ -38,7 +38,7 @@ The learner adds the package in JSON mode. Give them this block with the organiz
 
 ## Base `tracer` (page 3)
 
-`add_machine_config_item`: `item_type: "component"`, `name: "tracer"`, `api: "rdk:component:base"`, `model: "viam-labs:mujoco-sim:base"`, `module_id: "viam-labs:mujoco-sim"`. Don't pass `version`; the office fragment already imports the module. Attributes, all numbers as JSON numbers:
+`add_machine_config_item`: `item_type: "component"`, `name: "tracer"`, `api: "rdk:component:base"`, `model: "viam-labs:mujoco-sim:base"`, `module_id: "a6914576-632a-4e8f-92f0-79dca687ae43:mujoco-sim"`. Don't pass `version`; the office fragment already imports the module. Attributes, all numbers as JSON numbers:
 
 ```json
 {
@@ -67,7 +67,7 @@ Don't add a frame `geometry`. Page 12 adds a `translation` to this frame; the le
 
 ## Odometry `odometry` (page 3)
 
-`add_machine_config_item`: `item_type: "component"`, `name: "odometry"`, `api: "rdk:component:movement_sensor"`, `model: "viam-labs:mujoco-sim:movement_sensor"`, `module_id: "viam-labs:mujoco-sim"`, no `version`. Attributes:
+`add_machine_config_item`: `item_type: "component"`, `name: "odometry"`, `api: "rdk:component:movement_sensor"`, `model: "viam-labs:mujoco-sim:movement_sensor"`, `module_id: "a6914576-632a-4e8f-92f0-79dca687ae43:mujoco-sim"`, no `version`. Attributes:
 
 ```json
 {
@@ -83,7 +83,7 @@ No frame, and no `heading_drift_dps`. The three error settings need mujoco-sim 0
 
 ## LIDAR `lidar` (page 7)
 
-`add_machine_config_item`: `item_type: "component"`, `name: "lidar"`, `api: "rdk:component:camera"`, `model: "viam-labs:mujoco-sim:lidar"`, `module_id: "viam-labs:mujoco-sim"`, no `version`. Attributes:
+`add_machine_config_item`: `item_type: "component"`, `name: "lidar"`, `api: "rdk:component:camera"`, `model: "viam-labs:mujoco-sim:lidar"`, `module_id: "a6914576-632a-4e8f-92f0-79dca687ae43:mujoco-sim"`, no `version`. Attributes:
 
 ```json
 { "world": "sim-world", "range_noise_m": 0.01 }
@@ -97,7 +97,7 @@ Then the frame, with `update_machine_config_item`: 300 mm up on the robot.
 
 ## SLAM `slam` (pages 9 and 12)
 
-`add_machine_config_item`: `item_type: "service"`, `name: "slam"`, `api: "rdk:service:slam"`, `model: "viam-labs:nav-stack:slam"`, `module_id: "viam-labs:nav-stack"`, `version: "1.5.2"`. The course pins 1.5.2; if the module is already in the config, add `slam` without `version`, and if it's at another version, say so and leave it. Its first install can take several minutes.
+`add_machine_config_item`: `item_type: "service"`, `name: "slam"`, `api: "rdk:service:slam"`, `model: "viam-labs:nav-stack:slam"`, `module_id: "a6914576-632a-4e8f-92f0-79dca687ae43:nav-stack"`, `version: "1.5.2"`. The course pins 1.5.2; if the module is already in the config, add `slam` without `version`, and if it's at another version, say so and leave it. Its first install can take several minutes.
 
 **Mapping, page 9,** first run (map `section-off`):
 
@@ -121,14 +121,14 @@ For the second run, remove `builtin_loop_closure` (loop closure is on by default
 ```json
 {
   "mode": "localizing",
-  "maps_dir": "${packages.archive.slam-nav-office-files}/maps",
+  "maps_dir": "${packages.archive.slam-nav-office}/maps",
   "active_map": "tracer-office"
 }
 ```
 
 ## Navigation `nav` (page 14)
 
-`add_machine_config_item`: `item_type: "service"`, `name: "nav"`, `api: "rdk:service:navigation"`, `model: "viam-labs:nav-stack:navigation"`, `module_id: "viam-labs:nav-stack"`, no `version` (`slam` already imports the module). Attributes:
+`add_machine_config_item`: `item_type: "service"`, `name: "nav"`, `api: "rdk:service:navigation"`, `model: "viam-labs:nav-stack:navigation"`, `module_id: "a6914576-632a-4e8f-92f0-79dca687ae43:nav-stack"`, no `version` (`slam` already imports the module). Attributes:
 
 ```json
 {

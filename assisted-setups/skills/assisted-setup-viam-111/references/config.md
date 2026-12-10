@@ -8,7 +8,7 @@ The course's page on learn.viam.com isn't published yet. Until a link is here, l
 
 ## What the machine already has
 
-From Viam 110, or from page 2's fragments: the office and the coffee station (`slam-nav-office`, `c1a57a2e-a7fc-4c42-8103-71b1b853f81a`; `slam-nav-station`, `d433a9d9-b9de-411c-a260-3061799fd19c`), the `agilex-tracer` package, `tracer`, `odometry`, `lidar`, `slam` localizing on `tracer-office`, and `nav`. Don't add or change these, except as a page says.
+From Viam 110, or from page 2's fragments: the office and the coffee station (`slam-nav-office`, `ebc4f50a-2e64-42e9-a1bb-f40bff3ad6b5`; `slam-nav-station`, `3102fcda-334c-48e2-9773-93b1766fbc16`), the `agilex-tracer` package, `tracer`, `odometry`, `lidar`, `slam` localizing on `tracer-office`, and `nav`. Don't add or change these, except as a page says.
 
 `tracer`'s frame, as the course sets it (a Viam 110 machine may also have a `translation` from its page 12, which page 3 removes):
 
@@ -24,7 +24,7 @@ From Viam 110, or from page 2's fragments: the office and the coffee station (`s
 }
 ```
 
-`slam` localizes with `"mode": "localizing"`, `"maps_dir": "${packages.archive.slam-nav-office-files}/maps"`, `"active_map": "tracer-office"`. `nav`'s attributes:
+`slam` localizes with `"mode": "localizing"`, `"maps_dir": "${packages.archive.slam-nav-office}/maps"`, `"active_map": "tracer-office"`. `nav`'s attributes:
 
 ```json
 {
@@ -67,7 +67,7 @@ Location and zone changes are written into the map's folder, which comes from a 
 
 ## Camera `nav-view` (page 5)
 
-`add_machine_config_item`: `item_type: "component"`, `name: "nav-view"`, `api: "rdk:component:camera"`, `model: "viam-labs:nav-stack:nav-camera"`, `module_id: "viam-labs:nav-stack"`, no `version`. Attributes:
+`add_machine_config_item`: `item_type: "component"`, `name: "nav-view"`, `api: "rdk:component:camera"`, `model: "viam-labs:nav-stack:nav-camera"`, `module_id: "a6914576-632a-4e8f-92f0-79dca687ae43:nav-stack"`, no `version`. Attributes:
 
 ```json
 { "navigation": "nav" }
@@ -79,7 +79,7 @@ It draws the costmap, the path and the goal once a goal has been sent. It doesn'
 
 All with `add_machine_config_item`, `item_type: "component"`, no `version`; then each frame with `update_machine_config_item`.
 
-**`tray-cam`:** `api: "rdk:component:camera"`, `model: "viam-labs:mujoco-sim:camera"`, `module_id: "viam-labs:mujoco-sim"`.
+**`tray-cam`:** `api: "rdk:component:camera"`, `model: "viam-labs:mujoco-sim:camera"`, `module_id: "a6914576-632a-4e8f-92f0-79dca687ae43:mujoco-sim"`.
 
 ```json
 { "world": "sim-world", "width": 640, "height": 480 }
@@ -95,7 +95,7 @@ All with `add_machine_config_item`, `item_type: "component"`, no `version`; then
 }
 ```
 
-**`front-cam`:** `api: "rdk:component:camera"`, `model: "viam-labs:mujoco-sim:camera"`, `module_id: "viam-labs:mujoco-sim"`.
+**`front-cam`:** `api: "rdk:component:camera"`, `model: "viam-labs:mujoco-sim:camera"`, `module_id: "a6914576-632a-4e8f-92f0-79dca687ae43:mujoco-sim"`.
 
 ```json
 { "world": "sim-world", "width": 1280, "height": 720, "fov_deg": 90, "near_m": 0.02 }
@@ -111,7 +111,7 @@ All with `add_machine_config_item`, `item_type: "component"`, no `version`; then
 }
 ```
 
-**`station-tag`:** `api: "rdk:component:pose_tracker"`, `model: "viam:apriltag:pose_tracker"`, `module_id: "viam:apriltag"` (the station fragment already imports it). No frame.
+**`station-tag`:** `api: "rdk:component:pose_tracker"`, `model: "viam:apriltag:pose_tracker"`, `module_id: "a6914576-632a-4e8f-92f0-79dca687ae43:apriltag"` (the station fragment already imports it). No frame.
 
 ```json
 { "camera_name": "front-cam", "tag_family": "tag36h11", "tag_width_mm": 160 }
