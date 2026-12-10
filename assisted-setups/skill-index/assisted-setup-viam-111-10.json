@@ -1,0 +1,28 @@
+{
+  "id": "viam-111-10",
+  "name": "Viam 111, Page 10: Deliver the Coffee",
+  "description": "Guide for Viam 111: Navigation and Docking. Run the full mission: order, dock, load, deliver, return, and stop when a stage fails. The simulation is billed while it runs.",
+  "skillDescription": "Guided exercises for the Viam course \"Viam 111: Navigation and Docking\" (the simulated office and the Tracer robot, on Viam's hosted simulation): page 3 localizes on the reference map, page 5 sends the robot to named locations, page 6 shapes its paths with keep-out zones and clearance, page 7 meets an obstacle that isn't on the map, page 9 docks at the coffee station and loads a cup, page 10 runs the full delivery. The launch message names the page, as in \"at page 5\"; the guide also checks the machine. Use for messages that launch it or mention Viam 111, the navigation or docking course, the coffee delivery robot, or course-tools. Not for Viam 110, other MuJoCo or Isaac Sim simulations, other courses, or real robots. Run it through run-assisted-setup.",
+  "shortDescription": "Course exercise: deliver the coffee",
+  "path": "skills/assisted-setup-viam-111",
+  "difficulty": "beginner",
+  "estimatedTime": "11 minutes",
+  "requirements": {
+    "hardware": [
+      "None. The simulation runs in Viam cloud and is billed while it runs",
+      "The machine from page 9",
+      "The course open at learn.viam.com, for its terminal"
+    ],
+    "optional": []
+  },
+  "features": [
+    "mission()",
+    "course-tools order and handoff",
+    "check-exercise 7"
+  ],
+  "assistedSetupMessage": "Launch skill assisted-setup-viam-111 at page 10",
+  "skillReference": "assisted-setup-viam-111",
+  "author": "Viam",
+  "version": "0.2.0",
+  "lastUpdated": "2026-12-09"
+}

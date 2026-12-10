@@ -1,0 +1,28 @@
+{
+  "id": "viam-110",
+  "name": "Viam 110, Page 2: Start the Simulated Office",
+  "description": "Guide for Viam 110: Introduction to SLAM. Add the simulated office and coffee station to your machine, start the simulation, and check it from the course's terminal. The simulation is billed while it runs.",
+  "skillDescription": "Guided exercises for the Viam course \"Viam 110: Introduction to SLAM\" (a simulated office and the Tracer robot, on Viam's hosted simulation): page 2 starts the office from two fragments, page 3 adds the Tracer and odometry and measures its drift, page 5 predicts the drift, page 7 reads a LIDAR scan, pages 9 and 10 map part of the office and judge the map, pages 12 and 13 localize on the reference map and recover a lost robot, page 14 sends the robot to a point. The launch message names the page, as in \"at page 3\"; the guide also checks the machine. Use for messages that launch it or mention Viam 110, the SLAM course, the simulated office, or course-tools. Not for Viam 111, other MuJoCo or Isaac Sim simulations, other courses, or real robots. Run it through run-assisted-setup.",
+  "shortDescription": "Course exercise: start the simulated office",
+  "path": "skills/assisted-setup-viam-110",
+  "difficulty": "beginner",
+  "estimatedTime": "5 minutes, plus 2 to 10 for the simulation to be ready",
+  "requirements": {
+    "hardware": [
+      "None. The simulation runs in Viam cloud and is billed while it runs",
+      "The course open at learn.viam.com, for its terminal"
+    ],
+    "optional": []
+  },
+  "features": [
+    "Office and coffee station fragments",
+    "Simulation start, with your approval",
+    "A guess about odometry",
+    "course-tools check"
+  ],
+  "assistedSetupMessage": "Launch skill assisted-setup-viam-110 at page 2",
+  "skillReference": "assisted-setup-viam-110",
+  "author": "Viam",
+  "version": "0.2.0",
+  "lastUpdated": "2026-12-09"
+}
