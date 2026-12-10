@@ -42,6 +42,7 @@ Two windows are in play: this machine page, and the course (its pages, its termi
 11. **Short messages.** Plain words, and the learner's own resource names. Explain a concept in two sentences at most; the course page holds the rest.
 12. **Write every instruction before you wait.** For each **User** step, your message's text says what to do: where to click, what to enter, and any command or block in a code block. Then call the `confirm_and_continue` or `ask_user_question` that waits for it. The card shows only its heading and checkboxes or fields, so anything not in your text never reaches the learner. The card must also stand alone, because your text can be missed: its heading (`question` for `ask_user_question`, `message` for `confirm_and_continue`) says where to go and what to do, in the words the references give. Use those headings exactly; don't write your own, such as "First reading". Card text isn't formatted, so no backticks or bold in it.
 13. **Read only a stopped robot.** Every check and `course-tools status` reads the robot once it has stopped. If a move is still running, wait.
+14. **Ready means rebuilt.** Every config change saves at once, but the machine applies it only when it next fetches its config. After you update a resource or set its frame, it is `ready` only when `read_machine_status` shows it `ready` with a last update after your change.
 
 ## Instructions
 

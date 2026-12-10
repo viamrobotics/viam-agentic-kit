@@ -6,7 +6,7 @@ Three steps. Values are in `config.md`. The robot is found on the reference map 
 
 ## Step 1: The robot at the charging dock
 
-- **Do:** `read_draft_config`. Check `slam`'s `mode`, `maps_dir` and `active_map` against `config.md`. If they differ, say so, set them with `update_machine_config_item`, name the change, and confirm with `read_machine_status` that `slam` is `ready`.
+- **Do:** `read_machine_config`. Check `slam`'s `mode`, `maps_dir` and `active_map` against `config.md`. If they differ, say so, set them with `update_machine_config_item`, name the change, and confirm with `read_machine_status` that `slam` is `ready`.
 - **Do:** if `tracer`'s frame has a `translation` (Viam 110's page 12 left one), say so: this course starts at the dock. Set the frame back to `config.md`'s, without the translation, with `update_machine_config_item`. Name the change. Wait until `tracer` and `slam` are `ready`.
 - **User:** on this machine's **CONTROL** tab, reset the world from the `sim-world` card, `{"command": "reset"}`, so the robot is at the dock. Then `course-tools status` in the course's terminal.
 - **Ask** with `ask_user_question`, question: "On this machine's CONTROL tab, reset the world from the sim-world card. Then switch to the course page, run course-tools status in its terminal, and come back here." One field: "Paste the line that starts with robot:".

@@ -10,7 +10,7 @@ Match what the learner sees or what `read_machine_logs` says. If nothing matches
 
 ## The simulation doesn't start
 
-- **The learner chose Not now:** don't propose it again unless they ask.
+- **The learner chose Not now, or said no in the chat:** don't propose it again unless they ask.
 - **Simulations aren't enabled for this organization:** tell the learner; don't retry.
 - **It is still starting after a few minutes:** it can take up to an hour when many start at once, and Viam emails the person who started it once it is up. Offer to check again when they come back.
 - **It ended:** it stops after about an hour idle, and has stopped after about two hours in use. Don't promise the learner that it stops by itself. Config, fragments and packages survive. Files in `/tmp` on the simulated machine don't. Ask before starting it again: it's billed.

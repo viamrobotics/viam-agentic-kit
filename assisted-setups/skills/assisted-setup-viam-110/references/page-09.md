@@ -8,6 +8,7 @@ Five steps. Values are in `config.md`. You add SLAM and set up each run: the res
 
 - **Do:** add `slam` in mapping mode, map `section-off`, `builtin_loop_closure` `false`, with the `viam-labs:nav-stack` module pinned to 1.5.2, not latest (`config.md`, "SLAM"). Call `read_draft_config_errors_and_warnings`.
 - **Teach:** `slam` connects by name to the three things it needs: the base it follows, the LIDAR it scans with, and the odometry it takes its first guess from. With loop closure off, SLAM matches each scan only to the map just behind it, so its error builds up. On, it also matches against places it mapped a few metres back.
+- **Do:** name what you saved.
 - **Check:** `read_machine_status` for `slam` is `ready`. nav-stack's first install can take several minutes: wait as in page 2's step 2.
 
 ## Step 2: Reset and start the first map

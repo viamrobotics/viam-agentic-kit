@@ -8,6 +8,7 @@ Three steps. Values are in `config.md`. You add navigation. The learner sends th
 
 - **Do:** add `nav` (`config.md`, "Navigation"). Call `read_draft_config_errors_and_warnings`.
 - **Teach:** `nav` plans a path round what's on the map. Its footprint is the Tracer's, 0.702 by 0.61 m, with 0.2 m of clearance. It stops within 0.1 m of a goal.
+- **Do:** name what you saved.
 - **Check:** `read_machine_status` for `nav` is `ready`.
 
 ## Step 2: Send the robot to a point
@@ -23,7 +24,7 @@ python go_to_point.py 3.0 3.2
   The point is in metres on the map. Watch it in the `overview-cam` card. They can pick another point from the floor plan, but not one close to a wall: `nav` keeps trying and never fails.
 - **Ask** with `ask_user_question`, question: "Switch to the course page and run python go_to_point.py 3.0 3.2 in its terminal, or a point of your own. Then come back here." One field: "Paste the last lines it printed".
 - **Check:** `goal: GOAL_STATE_SUCCEEDED`, and where nav thinks it is.
-- **Fix:** `ResourceNotFoundError` for `nav` right after the save: it isn't up yet; run it again in a few seconds. A goal that never ends: Ctrl+C, cancel the goal on `nav`'s card on the CONTROL tab, and pick another point. The robot stops far from the point: SLAM was lost; `pose_log.py`'s match score shows it; recover as on page 13, then send the point again.
+- **Fix:** `ResourceNotFoundError` for `nav` right after it was added: it isn't up yet; run it again in a few seconds. A goal that never ends: Ctrl+C, cancel the goal on `nav`'s card on the CONTROL tab, and pick another point. The robot stops far from the point: SLAM was lost; `pose_log.py`'s match score shows it; recover as on page 13, then send the point again.
 
 ## Step 3: Where did it really stop?
 

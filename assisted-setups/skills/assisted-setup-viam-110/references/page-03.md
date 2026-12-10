@@ -36,9 +36,10 @@ viam packages upload --path "<TRACER_DIR>/agilex-tracer.tar.gz" \
 ## Step 3: Add the package, the base and odometry
 
 - **User:** write the package block from `config.md`, with the organization id filled in, in your message's text (rule 12). They choose **JSON** on the CONFIGURE tab and paste it at the top level. Then they save. Ask with `confirm_and_continue`, message: "On this machine's CONFIGURE tab, switch to JSON and paste the package block above at the top level. Then save." Actions: "I pasted the package block in JSON mode", "I saved it". This stays on the machine page, so the chat stays open.
-- **Check:** `read_machine_config` shows `agilex-tracer` in `packages`, with the right organization id, `type` `archive`, and the uploaded version. If a field is wrong, fix it yourself with `update_machine_config_item`.
+- **Check:** `read_machine_config` shows `agilex-tracer` in `packages`, with the right organization id, `type` `archive`, and the uploaded version. If the version is wrong, fix it yourself with `update_machine_config_item`. If the organization id or `type` is wrong, the learner corrects the block in JSON mode and saves again.
 - **Do:** add the base `tracer`, then set its frame, then add `odometry` (`config.md`). Call `read_draft_config_errors_and_warnings`.
 - **Teach:** the base's +Y is its forward. The frame turns it -90° about z, so it starts at the charging dock facing east. `odometry` counts wheel turns, with three small errors a rover like the Tracer has: each wheel reads 1% long, the right wheel 0.1% more than the left, and the distance between the wheels is 1% off.
+- **Do:** name what you saved (the base and its frame, odometry).
 - **Check:** `read_machine_status` for `tracer` and `odometry` is `ready`. If the simulation isn't running, do page 2's step 2 first.
 - **Fix:** `troubleshooting.md`, "`tracer` isn't ready".
 
