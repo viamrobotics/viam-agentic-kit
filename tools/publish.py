@@ -77,12 +77,15 @@ def main() -> int:
     if "prod" in args.folders and not args.merge:
         parser.error("only a merge to main publishes prod")
     src = args.source
+    mine = {**local(src / "skills", "skills/"), **local(src / "skill-index", "skill-index/")}
+    if not any(n.startswith("skill-index/") and n.lower().endswith(".json") for n in mine):  # the check refuses it too
+        sys.exit(f"{src}/skill-index: has no card, so the publish would remove every setup")
 
     images = local(src / "images", "", "*")
     new, changed, _ = changes(images, listing("", "/"))  # the root's own files; nothing there is deleted
     kept = "keeps the bucket's (a manual run only adds new names)"
     report = summary("Bucket root", {"adds": new, "replaces" if args.merge else kept: changed}, len(images) - len(new) - len(changed))
-    mine, removals = {**local(src / "skills", "skills/"), **local(src / "skill-index", "skill-index/")}, {}
+    removals = {}
     for folder in args.folders:
         added, edited, removals[folder] = changes(mine, published(folder))
         report += summary(f"{folder}/", {"adds": added, "changes": edited, "removes": removals[folder]}, len(mine) - len(added) - len(edited))
@@ -99,10 +102,8 @@ def main() -> int:
     upload = new + changed if args.merge else new
     if upload:  # before the skills that link them
         gcloud("cp", *([] if args.merge else ["--no-clobber"]), *(str(src / "images" / n) for n in upload), f"gs://{BUCKET}/")
-    sources = [str(src / d) for d in ("skills", "skill-index") if (src / d).is_dir()]  # git keeps no empty folder
     for folder, removed in removals.items():
-        if sources:
-            gcloud("cp", "--recursive", "--cache-control=no-store", *sources, f"gs://{BUCKET}/{folder}/")
+        gcloud("cp", "--recursive", "--cache-control=no-store", str(src / "skills"), str(src / "skill-index"), f"gs://{BUCKET}/{folder}/")
         if removed:
             gcloud("rm", *(f"gs://{BUCKET}/{folder}/{n}" for n in removed))
         if published(folder) != mine:  # how gcloud names a copy is easy to get wrong; .synced then stays as it was

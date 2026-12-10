@@ -389,6 +389,9 @@ def check(kit: Path, base: str | None = None) -> list[str]:
             err(p, f"path {path!r} is not a setup's folder with a SKILL.md in assisted-setups/skills")
         elif folder and nonempty(reference) and reference != folder.rsplit("/", 1)[1]:  # so no setup takes another skill's name
             err(p, f"skillReference {reference!r} is not {folder.rsplit('/', 1)[1]}, the setup at its path")
+    if not index_files:  # no opt-in: while prod/ has no card, app.viam.com shows staging's setups
+        err("assisted-setups/skill-index", "has no card, so a publish would remove every setup; "
+                                           "keep one, or merge main into a branch from before the setups moved in")
 
     # Plugins
     catalog, cataloged = ".claude-plugin/marketplace.json", set()
