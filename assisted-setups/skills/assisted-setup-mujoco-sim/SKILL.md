@@ -34,7 +34,7 @@ Pin a `track_progress` checklist with Steps 1–6. Offer Step 7 only after Step 
 
 - **Teach**, in two sentences: what the cell is, and that MuJoCo runs on this machine's own CPU, so it costs nothing and needs no GPU.
 - **Check** the platform: call `read_machine_metadata` and read `user_supplied_info` (os and platform). The module runs only on **macOS on Apple Silicon (darwin/arm64)** and **Linux on x86_64 (linux/amd64)**. If it's anything else, stop and say why. If the platform is missing, say you couldn't confirm it and continue.
-- Call `read_draft_config` and note any `viam-labs:mujoco-sim` components already present. Skip the steps they already cover, and say which.
+- Call `read_draft_config` and note any `viam-labs:mujoco-sim` components already present. If `read_machine_config` doesn't have one of them, the user added it in the builder without saving it, and only the saved config runs: ask them with `confirm_and_continue` to save their changes in the builder, then read again. Skip the steps they already cover, and say which.
 
 ### Step 2: Add the world
 
