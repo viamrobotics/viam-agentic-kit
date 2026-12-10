@@ -5,7 +5,7 @@ metadata:
   author: viam
   version: 1.9.0
   category: robotics
-  tags: [palletizing, pick-and-place, viam, motion-planning, ufactory, xarm, universal-robots, so101, assisted-setup]
+  tags: "palletizing, pick-and-place, viam, motion-planning, ufactory, xarm, universal-robots, so101, assisted-setup"
 ---
 
 # Palletizing Assisted Setup
