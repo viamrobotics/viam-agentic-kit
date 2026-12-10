@@ -51,7 +51,7 @@ Always `read_draft_config` first. **Still ask vacuum vs finger in Step 2** even 
 | Universal Robots | Match the gripper the user named in Step 2. Finger: `search_configuration_blocks` for `robotiq`, add a 2F-85 or 2F-140 from the search (`item_type: "component"`, `api: "rdk:component:gripper"`, **model and `module_id` from the search** — do not invent a `viam:robotiq:…` triplet). Vacuum: search `epick` / `vacuum` / `robotiq` and add that cup — do not prefer a 2F over a vacuum they named. If the model requires a serial port or host, ask with a fill-in — never invent device paths. Frame: parent = arm, translation `(0, 0, 120)` for a 2F (flange to TCP; docs default for a ~120 mm 2F body); use the vacuum module's documented frame when they chose a cup. | `../shared-references/frame-config.md`; docs gripper frame example |
 | SO-101 | Canonical name `so101-gripper`, model `devrel:so101:gripper`, attributes `{"arm": "so101-arm"}` only — no `port` on the gripper. Frame: parent = `so101-arm`, translation `(0, 0, 0)`. | Same values are in `../shared-references/frame-config.md` (SO-101 skill: `assisted-setup-so101`) |
 
-After `create_machine_inline_module`, patch `attributes.gripper` to that **real** gripper's name (`gripper-1`, `so101-gripper`, or whatever `read_draft_config` shows). Never an obstacle name.
+After `create_machine_inline_module`, patch `attributes.gripper` to that **real** gripper's name (`gripper-1`, `so101-gripper`, or whatever `read_machine_config` shows). Never an obstacle name.
 
 ## Gripper kind and pack gap
 
