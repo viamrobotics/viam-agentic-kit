@@ -185,6 +185,8 @@ CASES = [
      "id 'delta' is also the id of assisted-setups/skill-index/delta-page-2.json"),
     ("index path without a SKILL.md", {CARD: card(path="skills/gone")}, "path 'skills/gone' is not a setup's folder"),
     ("index path inside a setup", {CARD: card(path="skills/delta/scripts")}, "path 'skills/delta/scripts' is not a setup's folder"),
+    ("setup without a card", {CARD: None, "assisted-setups/skill-index/delta-page-2.json": None},
+     "assisted-setups/skills/delta: no card in assisted-setups/skill-index points at it"),
     ("skillReference of a built-in skill", {CARD: card(skillReference="run-assisted-setup")},
      "skillReference 'run-assisted-setup' is not delta, the setup at its path"),
     ("skillReference of another setup", {CARD: card(skillReference="assisted-setup-x")}, "skillReference 'assisted-setup-x' is not delta"),
