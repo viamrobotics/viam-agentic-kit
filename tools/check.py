@@ -360,6 +360,9 @@ def check(kit: Path, base: str | None = None) -> list[str]:
                        "put images in assisted-setups/images and link them")
         elif p.startswith("assisted-setups/images/") and p.count("/") > 2:
             err(p, "is in a folder in assisted-setups/images: the publish copies only the files directly in it")
+        elif p.startswith(("assisted-setups/images/", "assisted-setups/skill-index/")) and not all(  # gcloud reads [ ] * ? as wildcards
+                URL_SAFE.fullmatch(part) and not part.startswith(".") for part in p.split("/")[2:]):
+            err(p, "has a name that is not safe in a URL: use letters, digits, '.', '_', '-', '~', not starting with '.'")
     setups, ids = {folder for folder, s in skills.items() if s["home"] == "assisted-setups/skills"}, {}
     for p in index_files:
         try:
@@ -386,6 +389,9 @@ def check(kit: Path, base: str | None = None) -> list[str]:
             err(p, f"path {path!r} is not a setup's folder with a SKILL.md in assisted-setups/skills")
         elif folder and nonempty(reference) and reference != folder.rsplit("/", 1)[1]:  # so no setup takes another skill's name
             err(p, f"skillReference {reference!r} is not {folder.rsplit('/', 1)[1]}, the setup at its path")
+    if not index_files:  # no opt-in: while prod/ has no card, app.viam.com shows staging's setups
+        err("assisted-setups/skill-index", "has no card, so a publish would remove every setup; "
+                                           "keep one, or merge main into a branch from before the setups moved in")
 
     # Plugins
     catalog, cataloged = ".claude-plugin/marketplace.json", set()
@@ -474,8 +480,10 @@ def claude_validate(kit: Path) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--base", help="the ref to compare versions and skill names with (default: origin/main, else main)")
+    parser.add_argument("--kit", type=Path, default=Path(__file__).resolve().parent.parent,
+                        help="the kit's work tree to check (default: the one holding this script)")
     args = parser.parse_args()
-    kit = Path(__file__).resolve().parent.parent
+    kit = args.kit.resolve()
     base = args.base or ("origin/main" if subprocess.run(["git", "-C", str(kit), "rev-parse", "--verify", "--quiet", "origin/main"],
                                                          capture_output=True).returncode == 0 else "main")
     errors = check(kit, base) + claude_validate(kit)
