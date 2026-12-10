@@ -5,7 +5,7 @@ metadata:
   author: viam-docs
   version: 0.1.0
   category: simulation
-  tags: [simulation, mujoco, mujoco-sim, arm, gripper, camera, assisted-setup]
+  tags: "simulation, mujoco, mujoco-sim, arm, gripper, camera, assisted-setup"
 ---
 
 # MuJoCo Simulation Assisted Setup
