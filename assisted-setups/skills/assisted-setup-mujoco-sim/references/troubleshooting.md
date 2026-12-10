@@ -18,19 +18,19 @@ Checked against `viam-labs:mujoco-sim` 0.22.0 and https://docs.viam.com/simulate
 sudo apt-get install -y libegl1
 ```
 
-If the machine has a shell service, you can propose this with `run_shell_command` instead; the user Approves it.
+If the machine has a shell service, you can offer to run this with `run_shell_command` instead; it runs as soon as you call it, so ask first with `ask_user_question`.
 
 ## The camera returns an error saying it is not in the scene
 
 **Cause:** a camera mounted on an arm (a wrist camera) waits for the arm. Until the arm is configured, the camera's methods fail.
 
-**Fix:** check the arm for errors with `read_current_config_errors_and_warnings` and `read_machine_logs` (filter on the arm's name). Fix the arm; the camera follows.
+**Fix:** check the arm for errors with `read_draft_config_errors_and_warnings` and `read_machine_logs` (filter on the arm's name). Fix the arm; the camera follows.
 
 ## A move fails with `arm '<name>' was closed (removed or reconfigured)`
 
 **Cause:** a config edit rebuilt the arm mid-move. Any edit to an arm attribute sends the arm home; any edit to the world rebuilds every component that names it.
 
-**Fix:** let the reconfigure finish, then propose the move again. Don't stage config edits while the user is running moves.
+**Fix:** let the reconfigure finish (`read_machine_status` shows the arm ready with a last update after the change), then check with `confirm_and_continue` and send the move again. Don't make config edits while the user is running moves.
 
 ## A move fails with `did not converge on final waypoint`, or the arm stops short of a goal
 

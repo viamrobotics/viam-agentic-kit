@@ -2,7 +2,7 @@
 
 Checked against `viam-labs:mujoco-sim` 0.22.0: its README and `examples/lite6-pick.json` / `examples/ur5e-pick.json`. Every model's full attribute list is in the module README: https://github.com/viam-labs/viam-mujoco-sim#models
 
-Each block below is the component as it appears in the saved config. Add it with `add_config_item` (name, `api`, `model`, `module_id: "viam-labs:mujoco-sim"`, `attributes`), then set `frame` with `update_config_item`. Replace `sim-world`, `pick-arm`, and `pick-gripper` with the user's names when theirs differ.
+Each block below is the component as it appears in the saved config. Add it with `add_machine_config_item` (name, `api`, `model`, `module_id: "viam-labs:mujoco-sim"`, `attributes`), then set `frame` with `update_machine_config_item`. Replace `sim-world`, `pick-arm`, and `pick-gripper` with the user's names when theirs differ.
 
 Units: frame `translation` and `geometry` are **millimeters**. Prop `position` and `size`, and camera `target`, are **meters**.
 
@@ -154,7 +154,7 @@ The table's top is at z = 5 mm (center at -5, 20 mm thick).
 
 ### The block (a prop)
 
-Props go in the world's `props` attribute: patch the world with `update_config_item`. `props` is an array, so a patch replaces it whole: include any props already there.
+Props go in the world's `props` attribute: patch the world with `update_machine_config_item`. `props` is an array, so a patch replaces it whole: include any props already there.
 
 ```json
 "props": [

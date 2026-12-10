@@ -2,7 +2,7 @@
   "id": "mujoco-sim-setup",
   "name": "MuJoCo Simulation Setup",
   "description": "Build a simulated robot cell in MuJoCo on your own computer: a world, an arm and gripper, and a camera you control from the Viam app as you would real hardware, at no cost. Optionally add a table, bin, and block to pick.",
-  "skillDescription": "Guided assisted setup for a local MuJoCo simulation with the viam-labs:mujoco-sim module: platform check, world, a bundled arm and gripper (Lite6, or UR5e with a Robotiq 2F-85 or ePick) with frames, an overview camera, save, then camera, 3D scene, and one approved MoveToJointPositions as checks. Optional pick workspace: mujoco-sim obstacles (never rdk:builtin:obstacle), a block prop, and the world state service. Not for Isaac Sim or cloud simulations. Run it through run-assisted-setup.",
+  "skillDescription": "Guided assisted setup for a local MuJoCo simulation with the viam-labs:mujoco-sim module: platform check, world, a bundled arm and gripper (Lite6, or UR5e with a Robotiq 2F-85 or ePick) with frames, an overview camera, then camera, 3D scene, and one approved MoveToJointPositions as checks. Optional pick workspace: mujoco-sim obstacles (never rdk:builtin:obstacle), a block prop, and the world state service. Not for Isaac Sim or cloud simulations. Run it through run-assisted-setup.",
   "shortDescription": "Local MuJoCo world, arm, gripper, and camera, verified from the app",
   "path": "skills/assisted-setup-mujoco-sim",
   "difficulty": "beginner",
