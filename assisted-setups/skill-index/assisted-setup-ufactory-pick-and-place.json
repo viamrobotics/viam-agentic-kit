@@ -1,0 +1,58 @@
+{
+  "id": "ufactory-pick-and-place",
+  "name": "UFactory Pick and Place",
+  "description": "Build a pick and place application with a UFactory xArm and gripper. Configure motion planning, set up workspace poses, and run a complete pick-and-place cycle.",
+  "skillDescription": "Guided assisted setup for building a pick-and-place application with a UFactory xArm (xArm6, xArm7, or xArm850) and UFactory gripper: configure the hardware, lay out the workspace, and write an inline motion-planning module, then optionally add color-based 3D object detection with a depth camera (Intel RealSense or Orbbec).",
+  "shortDescription": "Robotic arm pick and place with UFactory xArm",
+  "path": "skills/assisted-setup-ufactory-pick-and-place",
+  "difficulty": "intermediate",
+  "estimatedTime": "30-45 minutes",
+  "requirements": {
+    "hardware": [
+      "UFactory xArm (xArm6, xArm7, or xArm850)",
+      "UFactory gripper"
+    ],
+    "optional": [
+      "Intel RealSense depth camera",
+      "Orbbec Astra2 depth camera"
+    ]
+  },
+  "features": [
+    "Arm and gripper configuration",
+    "Motion planning setup",
+    "Workspace pose definition",
+    "Pick and place cycle execution",
+    "Optional: Color-based object detection"
+  ],
+  "assistedSetupMessage": "Launch skill assisted-setup-ufactory-pick-and-place",
+  "skillReference": "assisted-setup-ufactory-pick-and-place",
+  "coverImage": "https://storage.googleapis.com/ai-assistant-assets/camera-position.webp",
+  "author": "Viam",
+  "version": "3.6.3",
+  "lastUpdated": "2026-09-18",
+  "auto_triggers": [
+    {
+      "question": "I see you added a UFactory arm. Would you like help setting it up for pick and place?",
+      "models": [
+        { "api": "rdk:component:arm", "model": "viam:ufactory:xArm6" },
+        { "api": "rdk:component:arm", "model": "viam:ufactory:xArm7" },
+        { "api": "rdk:component:arm", "model": "viam:ufactory:xArm850" }
+      ],
+      "fragment_ids": []
+    },
+    {
+      "question": "I see you added a RealSense camera. Would you like help setting it up for pick and place with a UFactory arm?",
+      "models": [
+        { "api": "rdk:component:camera", "model": "viam:camera:realsense" }
+      ],
+      "fragment_ids": []
+    },
+    {
+      "question": "I see you added a Orbbec camera. Would you like help setting it up for pick and place with a UFactory arm?",
+      "models": [
+        { "api": "rdk:component:camera", "model": "viam:orbbec:astra2" }
+      ],
+      "fragment_ids": []
+    }
+  ]
+}
