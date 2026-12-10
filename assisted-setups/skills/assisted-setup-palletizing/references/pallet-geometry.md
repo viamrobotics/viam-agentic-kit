@@ -145,7 +145,7 @@ Collaborative arms often cannot cover a full industrial pallet in front of the b
 
 ## Pallet obstacle
 
-The pallet is a standalone `viam:obstacle-pack:obstacle` box so it appears in the 3D scene and the planner will not drive through it. Load **`edit-obstacle`** for the two-call create (geometries, then `frame`).
+The pallet is a standalone `rdk:builtin:obstacle` box so it appears in the 3D scene and the planner will not drive through it. Load **`edit-obstacle`** for the two-call create (geometries, then `frame`).
 
 Example for a 400 × 300 × 144 mm pallet centered at (300, 150):
 
@@ -175,7 +175,7 @@ Each successful `place` publishes a cuboid labeled `placed-N` on that store (`Do
 
 That is what turns a repeat into an occupied slot into a **motion-planning error** instead of ramming the stack. The held (carried) box is **not** in the store — it is added only on **carry** moves (`hold-pick` lift, `pick` lift, `place` carry), in the gripper frame entirely **distal** to the fingertip plane: center at `(0, 0, fingertip_offset_mm + box_h/2)` so the cuboid does not overlap `case-gripper`. Omit the held box on the final descent (`release-pick` and `place`) — at the grasp pose it occupies the gripper body and the destination. Do **not** omit the placed-box WorldState on that descent. Do **not** raise `fingertip_offset_mm` / `min_tcp_z_mm` to dodge `case-gripper` vs `held`.
 
-Do **not** add `viam:workcell-components:pallet` or `pick-station` for this skill. Those are visualization generics whose frame origin is a bounding-box centroid. Pallet collision stays the `viam:obstacle-pack:obstacle` named `pallet`. If a `workcell-scene` already exists with `component_names` listing a workcell pallet, reuse that service and leave `component_names` alone — extra pallet slats in the store are skipped when building WorldState (`placed-*` only).
+Do **not** add `viam:workcell-components:pallet` or `pick-station` for this skill. Those are visualization generics whose frame origin is a bounding-box centroid. Pallet collision stays the `rdk:builtin:obstacle` named `pallet`. If a `workcell-scene` already exists with `component_names` listing a workcell pallet, reuse that service and leave `component_names` alone — extra pallet slats in the store are skipped when building WorldState (`placed-*` only).
 
 Slot progress is also written to `$VIAM_MODULE_DATA/palletizing-placed.json` so a save/restart can rebuild the store. `pack` fills **remaining** slots; it does not clear that list.
 

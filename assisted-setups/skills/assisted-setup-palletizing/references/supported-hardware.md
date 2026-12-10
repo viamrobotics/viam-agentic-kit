@@ -6,7 +6,7 @@ Load this file whenever you need models, attributes, or frames. Shared pick-and-
 
 ## Qualifying arm models
 
-Detect with `read_current_config` before asking which arm the user has.
+Detect with `read_draft_config` before asking which arm the user has.
 
 | Family | Arm models | Typical gripper model | Module id (search, do not guess) |
 | --- | --- | --- | --- |
@@ -14,7 +14,7 @@ Detect with `read_current_config` before asking which arm the user has.
 | Universal Robots | `viam:universal-robots:ur3e`, `viam:universal-robots:ur5e`, `viam:universal-robots:ur7e`, `viam:universal-robots:ur20` | Robotiq 2F (`viam:robotiq:…` — search `robotiq`) | `viam:universal-robots` for the arm; `viam:robotiq` for the gripper |
 | SO-101 | `devrel:so101:arm`, `devrel:so101:simulated` | `devrel:so101:gripper` | `devrel:so101-arm` |
 
-A **real gripper** is any gripper whose model is **not** `erh:vmodutils:obstacle`. That leftover gripper-API container is not a gripper; `Open`/`Grab` fail with `obstacle can't open`. New obstacles are `viam:obstacle-pack:obstacle` (generic API) and will not appear in the gripper list.
+A **real gripper** is any gripper whose model is **not** `erh:vmodutils:obstacle`. That leftover gripper-API container is not a gripper; `Open`/`Grab` fail with `obstacle can't open`. New obstacles are `rdk:builtin:obstacle` (generic API, no module, built into viam-server 1.12.0 or later — on an older or unknown RDK, do not add one; tell the user to upgrade) and will not appear in the gripper list.
 
 If the config already has one qualifying arm, use it — do not add another, and do not ask which family. If it has qualifying arms from **more than one** family, ask which arm to palletize with (choice of the names already in config).
 
@@ -43,7 +43,7 @@ Pin every family's arm frame to the world origin (arm base = world): `parent: "w
 
 ## Gripper: add or reuse
 
-Always `read_current_config` first. **Still ask vacuum vs finger in Step 2** even if a real gripper is already parented to the chosen arm. Reuse that gripper; only add one when missing.
+Always `read_draft_config` first. **Still ask vacuum vs finger in Step 2** even if a real gripper is already parented to the chosen arm. Reuse that gripper; only add one when missing.
 
 | Family | How to add | Frame |
 | --- | --- | --- |
@@ -51,7 +51,7 @@ Always `read_current_config` first. **Still ask vacuum vs finger in Step 2** eve
 | Universal Robots | Match the gripper the user named in Step 2. Finger: `search_configuration_blocks` for `robotiq`, add a 2F-85 or 2F-140 from the search (`item_type: "component"`, `api: "rdk:component:gripper"`, **model and `module_id` from the search** — do not invent a `viam:robotiq:…` triplet). Vacuum: search `epick` / `vacuum` / `robotiq` and add that cup — do not prefer a 2F over a vacuum they named. If the model requires a serial port or host, ask with a fill-in — never invent device paths. Frame: parent = arm, translation `(0, 0, 120)` for a 2F (flange to TCP; docs default for a ~120 mm 2F body); use the vacuum module's documented frame when they chose a cup. | `../shared-references/frame-config.md`; docs gripper frame example |
 | SO-101 | Canonical name `so101-gripper`, model `devrel:so101:gripper`, attributes `{"arm": "so101-arm"}` only — no `port` on the gripper. Frame: parent = `so101-arm`, translation `(0, 0, 0)`. | Same values are in `../shared-references/frame-config.md` (SO-101 skill: `assisted-setup-so101`) |
 
-After `create_inline_module`, patch `attributes.gripper` to that **real** gripper's name (`gripper-1`, `so101-gripper`, or whatever `read_current_config` shows). Never an obstacle name.
+After `create_machine_inline_module`, patch `attributes.gripper` to that **real** gripper's name (`gripper-1`, `so101-gripper`, or whatever `read_draft_config` shows). Never an obstacle name.
 
 ## Gripper kind and pack gap
 
@@ -93,7 +93,7 @@ The listing drives the **gripper frame origin**. `fingertip_offset_mm` is how fa
 | Universal Robots (Robotiq 2F, frame at TCP) | `40` | `50` | Jaws hang below a body-centered TCP; raise if grasps sit high, lower if they crash the box |
 | SO-101 | `30` | `40` | Gripper frame is at the arm TCP; shorter fingers, smaller reach |
 
-If the user later says grasps are consistently high or low **relative to the box**, patch these two attributes and save — do not rewrite the module listing. Do **not** raise them to dodge `case-gripper` vs `held` on `release-pick` (that is held-cuboid overlap in the listing, not a too-low TCP).
+If the user later says grasps are consistently high or low **relative to the box**, patch these two attributes — do not rewrite the module listing. Do **not** raise them to dodge `case-gripper` vs `held` on `release-pick` (that is held-cuboid overlap in the listing, not a too-low TCP).
 
 ## Workspace geometry (all families)
 
