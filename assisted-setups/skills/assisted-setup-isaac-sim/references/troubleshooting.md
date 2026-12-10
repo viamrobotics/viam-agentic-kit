@@ -64,7 +64,7 @@ sudo apt-get install -y nvidia-driver-580 && sudo reboot
 
 **Cause:** props spawn only when the world starts, and `pick_block` spawns parked 2.5 m away.
 
-**Fix:** make sure the user restarted the module after saving the props, then place the block with `set_prop_pose` (see `docommands.md`).
+**Fix:** make sure the user restarted the module after `read_machine_status` showed the world ready with a last update after the props change, then place the block with `set_prop_pose` (see `docommands.md`).
 
 ## The block doesn't show in the 3D SCENE tab
 
