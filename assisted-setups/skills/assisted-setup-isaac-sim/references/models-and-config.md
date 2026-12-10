@@ -2,7 +2,7 @@
 
 Checked against `viam-labs:isaac-sim` v0.0.5: its README, `fragments/pick-and-place.json`, and https://docs.viam.com/simulate/isaac-sim/. Every model's full attribute list is in the module README: https://github.com/viam-modules/viam-isaac-sim#readme
 
-Each block below is the component as it appears in the saved config. Add it with `add_config_item` (name, `api`, `model`, `module_id: "viam-labs:isaac-sim"`, `attributes`), then set `frame` with `update_config_item`. Replace `sim-world`, `my-arm`, and `pick-gripper` with the user's names when theirs differ.
+Each block below is the component as it appears in the saved config. Add it with `add_machine_config_item` (name, `api`, `model`, `module_id: "viam-labs:isaac-sim"`, `attributes`), then set `frame` with `update_machine_config_item`. Replace `sim-world`, `my-arm`, and `pick-gripper` with the user's names when theirs differ.
 
 Units: frame `translation` is **millimeters**. Prop `position` and `size`, and camera `target`, are **meters**.
 
@@ -130,7 +130,7 @@ Optional (Step 7), Lite6 only. The layout is the module's own `isaac-sim-pick-an
 
 ### Props
 
-Props go in the world's `props` attribute: patch the world with `update_config_item`. `props` is an array, so a patch replaces it whole: include any props already there. Props spawn when the world starts, so the user restarts the module after saving.
+Props go in the world's `props` attribute: patch the world with `update_machine_config_item`. `props` is an array, so a patch replaces it whole: include any props already there. Props spawn when the world starts, so the user restarts the module once `read_machine_status` shows the world ready with a last update after the change.
 
 ```json
 "props": [

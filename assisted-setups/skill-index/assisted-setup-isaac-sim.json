@@ -2,7 +2,7 @@
   "id": "isaac-sim-setup",
   "name": "Isaac Sim Simulation Setup",
   "description": "Build a simulated robot cell in NVIDIA Isaac Sim, on a Viam cloud GPU or your own RTX computer: a world, an arm, and a camera you control from the Viam app as you would real hardware. Optionally add a block to pick. Cloud simulations are billed per minute while they run.",
-  "skillDescription": "Guided assisted setup for an Isaac Sim simulation with the viam-labs:isaac-sim module: choose the cloud (billed, started with start_simulation only after the user agrees) or the user's own RTX GPU (module first run with a longer timeout), then a world, a UR20 or a Lite6 with its gripper, an overview camera, save, wait for Isaac Sim to boot, then camera and one approved MoveToJointPositions as checks. Optional Lite6 pick workspace: props on the world, the world state store, a module restart, and set_prop_pose. Not for free local MuJoCo simulations. Run it through run-assisted-setup.",
+  "skillDescription": "Guided assisted setup for an Isaac Sim simulation with the viam-labs:isaac-sim module: choose the cloud (billed, started with start_simulation only after the user agrees) or the user's own RTX GPU (module first run with a longer timeout), then a world, a UR20 or a Lite6 with its gripper, an overview camera, wait for Isaac Sim to boot, then camera and one approved MoveToJointPositions as checks. Optional Lite6 pick workspace: props on the world, the world state store, a module restart, and set_prop_pose. Not for free local MuJoCo simulations. Run it through run-assisted-setup.",
   "shortDescription": "Isaac Sim world, arm, and camera on a cloud or local GPU",
   "path": "skills/assisted-setup-isaac-sim",
   "difficulty": "intermediate",

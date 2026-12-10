@@ -30,13 +30,13 @@ Checked against `viam-labs:isaac-sim` v0.0.5 and https://docs.viam.com/simulate/
 
 **Cause:** Isaac Sim installed but took longer to boot than the world allows (`boot_timeout_sec`, default 300 seconds).
 
-**Fix:** raise `boot_timeout_sec` on the world, for example to 600, save, and have the user restart the module.
+**Fix:** raise `boot_timeout_sec` on the world, for example to 600, and once `read_machine_status` shows the world with a last update after the change, have the user restart the module.
 
 ## On the user's own GPU, the module times out on its first run
 
 **Cause:** the Isaac Sim download is over 10 GB and took longer than the first-run timeout.
 
-**Fix:** set `"first_run_timeout": "2h0m0s"` on the module entry with `update_config_item`, and save.
+**Fix:** set `"first_run_timeout": "2h0m0s"` on the module entry with `update_machine_config_item`.
 
 ## On the user's own GPU, Isaac Sim crashes on startup with a `librtx` error
 
