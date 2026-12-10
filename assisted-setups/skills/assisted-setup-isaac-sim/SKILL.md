@@ -5,7 +5,7 @@ metadata:
   author: viam-docs
   version: 0.1.0
   category: simulation
-  tags: [simulation, isaac-sim, isaac, arm, camera, cloud, gpu, assisted-setup]
+  tags: "simulation, isaac-sim, isaac, arm, camera, cloud, gpu, assisted-setup"
 ---
 
 # Isaac Sim Assisted Setup
