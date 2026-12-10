@@ -1,0 +1,39 @@
+{
+  "id": "isaac-sim-setup",
+  "name": "Isaac Sim Simulation Setup",
+  "description": "Build a simulated robot cell in NVIDIA Isaac Sim, on a Viam cloud GPU or your own RTX computer: a world, an arm, and a camera you control from the Viam app as you would real hardware. Optionally add a block to pick. Cloud simulations are billed per minute while they run.",
+  "skillDescription": "Guided assisted setup for an Isaac Sim simulation with the viam-labs:isaac-sim module: choose the cloud (billed, started with start_simulation only after the user agrees) or the user's own RTX GPU (module first run with a longer timeout), then a world, a UR20 or a Lite6 with its gripper, an overview camera, save, wait for Isaac Sim to boot, then camera and one approved MoveToJointPositions as checks. Optional Lite6 pick workspace: props on the world, the world state store, a module restart, and set_prop_pose. Not for free local MuJoCo simulations. Run it through run-assisted-setup.",
+  "shortDescription": "Isaac Sim world, arm, and camera on a cloud or local GPU",
+  "path": "skills/assisted-setup-isaac-sim",
+  "difficulty": "intermediate",
+  "estimatedTime": "20-40 minutes, plus GPU wait or first install",
+  "requirements": {
+    "hardware": [
+      "None for the cloud (billed per minute), or an Ubuntu x86_64 computer with an NVIDIA RTX GPU running viam-server"
+    ],
+    "optional": []
+  },
+  "features": [
+    "Cloud or own-GPU path",
+    "Isaac Sim world",
+    "Simulated UR20, or Lite6 with its gripper",
+    "Overview camera",
+    "Camera and joint-move checks",
+    "Optional pick block and pad with the world state store"
+  ],
+  "assistedSetupMessage": "Launch skill assisted-setup-isaac-sim",
+  "skillReference": "assisted-setup-isaac-sim",
+  "author": "Viam",
+  "version": "0.1.0",
+  "lastUpdated": "2026-11-30",
+  "auto_triggers": [
+    {
+      "question": "I see you added an Isaac Sim simulation. Would you like help setting up a simulated arm cell?",
+      "models": [
+        { "api": "rdk:component:generic", "model": "viam-labs:isaac-sim:world" },
+        { "api": "rdk:component:arm", "model": "viam-labs:isaac-sim:arm" }
+      ],
+      "fragment_ids": []
+    }
+  ]
+}
