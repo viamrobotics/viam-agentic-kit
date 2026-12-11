@@ -308,8 +308,9 @@ def check(kit: Path, base: str | None = None) -> list[str]:
             retired = f" (retired: {RETIRED_SKILLS[name]})" if name in RETIRED_SKILLS else ""
             return f"cites skill {name}, which is not available to {consumer}{retired}"
         target = gets[consumer][name]
-        if path is None or target is None or (consumer == ASSISTANT and path.startswith(SHARED_REFERENCES)):
-            return None  # ponytail: files of skills only in the app are unknown; shared-reference paths pass until APP-18846
+        if path is None or target is None or (consumer == ASSISTANT and path.startswith(SHARED_REFERENCES)
+                                              and f"{SHARED}/{path[len(SHARED_REFERENCES):]}" in published):
+            return None  # ponytail: the files of skills only in the app are unknown
         return None if path in target["files"] else f"cites {name}/{path}, which does not exist"
 
     # Citations and retired text, in skill files (scripts aside) and plugin agents

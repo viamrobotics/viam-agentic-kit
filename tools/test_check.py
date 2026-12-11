@@ -138,6 +138,9 @@ CASES = [
     ("shared references outside the assistant", {ALPHA: skill("alpha", "Call `retrieve_skill` with `name` `alpha` and "
                                                                        "`path` `../shared-references/frame-config.md`.")},
      "cites alpha/../shared-references/frame-config.md, which does not exist"),
+    ("shared reference missing", {"app-skills/assistant/notes/SKILL.md": skill("notes", "Call `retrieve_skill` with name `delta` "
+                                                                                       "and path `../shared-references/gone.md`.")},
+     "cites delta/../shared-references/gone.md, which does not exist"),
     ("agent cites another plugin's skill", {"plugins/core/agents/planner.md": agent("Use `sim-tips`.")},
      "cites skill sim-tips, which is not available to core plugin users"),
     ("retired skill cited", {HELPER: skill("helper", "Use `obstacle-setup`.")}, "(retired: "),
