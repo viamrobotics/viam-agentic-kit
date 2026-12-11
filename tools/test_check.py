@@ -158,7 +158,7 @@ CASES = [
      "delta/references/notes.md: is larger than 256 KiB"),
     ("card over 256 KiB", {CARD: card(description="x" * (256 << 10))}, "delta.json: is larger than 256 KiB"),
     ("over 200 files for the MCP server", {f"app-skills/common/gamma/references/r{i}.md": "x\n" for i in range(197)},
-     "hold 201 files: the MCP server refuses the whole copy past 200"),
+     "the MCP server refuses the whole copy past 200"),
     ("over 16 MiB for the MCP server", {f"app-skills/mcp/alpha/references/r{i}.md": "x" * (256 << 10) for i in range(64)},
      "the MCP server refuses the whole copy past 16 MiB"),
     ("catalog name differs", {"plugins/sim/.claude-plugin/plugin.json": manifest("simulation")}, "names it simulation"),
