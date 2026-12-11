@@ -28,7 +28,8 @@ Use what you have, in this order:
 | Write, build, upload or reload a module | CLI. MCP has no equivalent. |
 | Copy files to a machine, open a shell, tunnel a port | CLI |
 | Bulk data export, datasets, data pipelines, training scripts | CLI |
-| List or delete API keys | MCP |
+| Delete an API key by its ID | MCP |
+| List API keys | The Viam app. MCP can't list them. |
 | Create API keys, OAuth apps, billing | CLI |
 | Read or edit machine and fragment config | MCP when connected; CLI otherwise |
 | Read logs, part status, fleet lists | Either |
