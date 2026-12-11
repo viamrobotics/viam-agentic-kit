@@ -91,6 +91,9 @@ CASES = [
     ("numeric metadata key", {HELPER: skill("helper", extra="metadata:\n  1.0: x\n")}, "cannot read frontmatter line '1.0: x'"),
     ("required tools not separated by spaces", {ALPHA: skill("alpha", extra='metadata:\n  requires-tools: "retrieve_skill,read_machine_config"\n')},
      "metadata.requires-tools 'retrieve_skill,read_machine_config' is not tool names of lowercase letters, digits and underscores, separated by single spaces"),
+    ("required tools separated by commas", {ALPHA: skill("alpha", extra='metadata:\n  requires-tools: "read_machine_config, delete_api_key"\n')},
+     "metadata.requires-tools 'read_machine_config, delete_api_key' is not tool names of lowercase letters, digits and underscores, "
+     "separated by single spaces; write 'read_machine_config delete_api_key'"),
     ("field without a value", {HELPER: skill("helper", extra="license:\n")}, "license is not a string"),
     ("no frontmatter", {HELPER: "# Helper\n"}, "does not start with a --- frontmatter line"),
     ("frontmatter not closed", {HELPER: "---\nname: helper\ndescription: x\n---"}, "is not closed"),

@@ -279,7 +279,9 @@ def check(kit: Path, base: str | None = None) -> list[str]:
                 err(p, "description is empty or longer than 1,024 characters")
             requires = fields["metadata"].get("requires-tools") if isinstance(fields.get("metadata"), dict) else None
             if requires is not None and not re.fullmatch(TOOL_NAMES, requires):
-                err(p, f"metadata.requires-tools {requires!r} is not tool names of lowercase letters, digits and underscores, separated by single spaces")
+                spaced = " ".join(re.split(r"[\s,]+", requires.strip(" ,")))
+                hint = f"; write {spaced!r}" if re.fullmatch(TOOL_NAMES, spaced) else ""
+                err(p, f"metadata.requires-tools {requires!r} is not tool names of lowercase letters, digits and underscores, separated by single spaces{hint}")
         skill["description"] = description if isinstance(description, str) else ""
     for folder in sorted({"/".join(p.split("/")[:i]) for p in published for i in range(3, p.count("/") + 1)}):
         if HOME.fullmatch(folder + "/SKILL.md") and folder not in skills:
