@@ -66,7 +66,8 @@ GOOD = {
     "plugins/sim/.mcp.json": MCP,
     "plugins/sim/skills/sim-tips/SKILL.md": skill("sim-tips", "Leftover `viam:obstacle-pack:obstacle`; "
                                                   'new: {"model": "viam:obstacle-pack:obstacle-from-mesh"}.'),
-    ALPHA: skill("alpha", "Read `gamma`.", 'license: Apache-2.0\nmetadata:\n  version: "1.0"\n  author: viam\n'),
+    ALPHA: skill("alpha", "Read `gamma`.", 'license: Apache-2.0\nmetadata:\n  version: "1.0"\n  author: viam\n'
+                                           '  requires-tools: retrieve_skill read_machine_config\n'),
     "app-skills/mcp/alpha/references/notes.md": "Notes.\n",
     "app-skills/mcp/notes/SKILL.md": skill("notes"),
     "app-skills/assistant/notes/SKILL.md": skill("notes", "Use `edit-obstacle`, or call `retrieve_skill` with name `delta` "
@@ -88,6 +89,8 @@ CASES = [
     ("metadata over 64 keys", {HELPER: skill("helper", extra="metadata:\n" + "".join(f"  k{i}: v\n" for i in range(65)))},
      "frontmatter metadata has more than 64 keys"),
     ("numeric metadata key", {HELPER: skill("helper", extra="metadata:\n  1.0: x\n")}, "cannot read frontmatter line '1.0: x'"),
+    ("required tools not separated by spaces", {ALPHA: skill("alpha", extra='metadata:\n  requires-tools: "retrieve_skill,read_machine_config"\n')},
+     "metadata.requires-tools 'retrieve_skill,read_machine_config' is not tool names separated by single spaces"),
     ("field without a value", {HELPER: skill("helper", extra="license:\n")}, "license is not a string"),
     ("no frontmatter", {HELPER: "# Helper\n"}, "does not start with a --- frontmatter line"),
     ("frontmatter not closed", {HELPER: "---\nname: helper\ndescription: x\n---"}, "is not closed"),
