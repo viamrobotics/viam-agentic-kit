@@ -1,0 +1,60 @@
+{
+  "id": "palletizing",
+  "name": "Palletizing",
+  "description": "Pick boxes or other square/rectangular objects and stack them onto a user-defined pallet location. Configure workcell obstacles, box size, and the stacking pattern, then run pick, place, and pack from a palletizer module.",
+  "skillDescription": "Guided assisted setup for palletizing with a UFactory xArm, Universal Robots arm, or SO-101: detect the arm already in config (or add the chosen family); always ask vacuum vs finger gripper and space the pack with a one-jaw gap; collect workcell obstacles, the item's size as it sits at the pick mark (away from the base-plate cable exit is +x, the arm's left is +y, not datasheet width/depth), pallet location, and aligned vs rotate layers; mark the exact pick spot from a held box; write an inline palletizer that uses Viam's workcell-scene world state store for placed boxes (status/clear/hold-pick/place/pack). Run it through run-assisted-setup.",
+  "shortDescription": "Stack boxes onto a user-defined pallet with a UFactory, Universal Robots, or SO-101 arm",
+  "path": "skills/assisted-setup-palletizing",
+  "difficulty": "intermediate",
+  "estimatedTime": "30-45 minutes",
+  "requirements": {
+    "hardware": [
+      "UFactory xArm, Universal Robots, or SO-101 arm",
+      "Matching gripper (vacuum or finger: UFactory, Robotiq, or SO-101)"
+    ],
+    "optional": []
+  },
+  "features": [
+    "Workcell obstacle setup",
+    "Box size as seated on the pick mark (away from the cable is +x, arm's left is +y) and pack pattern (vacuum: no gap; finger: one-jaw gap; optional 90° rotate that stays inside the layer below)",
+    "User-defined pallet location",
+    "Exact pick mark from a held box",
+    "workcell-scene world state store of placed boxes",
+    "Pick, place, and pack DoCommands"
+  ],
+  "assistedSetupMessage": "Launch skill assisted-setup-palletizing",
+  "skillReference": "assisted-setup-palletizing",
+  "coverImage": "https://storage.googleapis.com/ai-assistant-assets/palletizing-cover.png",
+  "author": "Viam",
+  "version": "1.9.0",
+  "lastUpdated": "2026-09-22",
+  "auto_triggers": [
+    {
+      "question": "I see you added a UFactory arm. Would you like help setting it up for palletizing?",
+      "models": [
+        { "api": "rdk:component:arm", "model": "viam:ufactory:xArm6" },
+        { "api": "rdk:component:arm", "model": "viam:ufactory:xArm7" },
+        { "api": "rdk:component:arm", "model": "viam:ufactory:xArm850" }
+      ],
+      "fragment_ids": []
+    },
+    {
+      "question": "I see you added a Universal Robots arm. Would you like help setting it up for palletizing?",
+      "models": [
+        { "api": "rdk:component:arm", "model": "viam:universal-robots:ur3e" },
+        { "api": "rdk:component:arm", "model": "viam:universal-robots:ur5e" },
+        { "api": "rdk:component:arm", "model": "viam:universal-robots:ur7e" },
+        { "api": "rdk:component:arm", "model": "viam:universal-robots:ur20" }
+      ],
+      "fragment_ids": []
+    },
+    {
+      "question": "I see you added an SO-101 arm. Would you like help setting it up for palletizing?",
+      "models": [
+        { "api": "rdk:component:arm", "model": "devrel:so101:arm" },
+        { "api": "rdk:component:arm", "model": "devrel:so101:simulated" }
+      ],
+      "fragment_ids": []
+    }
+  ]
+}
