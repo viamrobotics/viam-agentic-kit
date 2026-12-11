@@ -85,6 +85,8 @@ CASES = [
     ("signed hex value", {HELPER: skill("helper", extra="license: +0x1F\n")}, "license: '+0x1F' is not text that YAML reads"),
     ("metadata not a map", {HELPER: skill("helper", extra="metadata: viam\n")}, "metadata is not a map of strings"),
     ("metadata value not a string", {HELPER: skill("helper", extra="metadata:\n  tags: [a, b]\n")}, "metadata.tags: '[a, b]'"),
+    ("metadata over 64 keys", {HELPER: skill("helper", extra="metadata:\n" + "".join(f"  k{i}: v\n" for i in range(65)))},
+     "frontmatter metadata has more than 64 keys"),
     ("numeric metadata key", {HELPER: skill("helper", extra="metadata:\n  1.0: x\n")}, "cannot read frontmatter line '1.0: x'"),
     ("field without a value", {HELPER: skill("helper", extra="license:\n")}, "license is not a string"),
     ("no frontmatter", {HELPER: "# Helper\n"}, "does not start with a --- frontmatter line"),
@@ -150,6 +152,15 @@ CASES = [
     ("lowercase skill.md", {"plugins/core/skills/new/skill.md": skill("new")}, "plugins/core/skills/new: has no SKILL.md"),
     ("MCP skill names over 880 bytes", {f"app-skills/common/{'n' * 60}-{i}/SKILL.md": skill(f"{'n' * 60}-{i}") for i in range(14)},
      "retrieve_skill's description has room for 880"),
+    ("app skill file over 256 KiB", {"app-skills/mcp/alpha/references/notes.md": "x" * ((256 << 10) + 1)},
+     "alpha/references/notes.md: is larger than 256 KiB"),
+    ("setup file over 256 KiB", {"assisted-setups/skills/delta/references/notes.md": "x" * ((256 << 10) + 1)},
+     "delta/references/notes.md: is larger than 256 KiB"),
+    ("card over 256 KiB", {CARD: card(description="x" * (256 << 10))}, "delta.json: is larger than 256 KiB"),
+    ("over 200 files for the MCP server", {f"app-skills/common/gamma/references/r{i}.md": "x\n" for i in range(197)},
+     "hold 201 files: the MCP server refuses the whole copy past 200"),
+    ("over 16 MiB for the MCP server", {f"app-skills/mcp/alpha/references/r{i}.md": "x" * (256 << 10) for i in range(64)},
+     "the MCP server refuses the whole copy past 16 MiB"),
     ("catalog name differs", {"plugins/sim/.claude-plugin/plugin.json": manifest("simulation")}, "names it simulation"),
     ("catalog source without ./", {".claude-plugin/marketplace.json": catalog(("core", "plugins/core"))}, "is not ./plugins/<folder>"),
     ("catalog source outside plugins/", {".claude-plugin/marketplace.json": catalog(("core", "./core"))}, "is not ./plugins/<folder>"),
@@ -250,6 +261,15 @@ class CheckTest(unittest.TestCase):
             with self.subTest(rule):
                 errors = check.check(self.kit(changes), *base)
                 self.assertTrue(any(expected in e for e in errors), f"{expected!r} not in {errors}")
+
+    def test_content_at_the_app_limits_passes(self):
+        """64 keys in a map, 256 KiB files, and for the MCP server 200 files of 16 MiB in all."""
+        kit = self.kit({HELPER: skill("helper", extra="metadata:\n" + "".join(f"  k{i}: v\n" for i in range(64)))})
+        served = [p for g in ("mcp", "common") for p in (kit / "app-skills" / g).rglob("*") if p.is_file()]
+        full, rest = divmod((16 << 20) - sum(p.stat().st_size for p in served), 256 << 10)
+        sizes = [256 << 10] * full + [rest] + [0] * (199 - full - len(served))
+        write(kit, {f"app-skills/common/gamma/references/r{i}.md": "x" * n for i, n in enumerate(sizes)})
+        self.assertEqual(check.check(kit), [])
 
     def test_version_raise_and_recorded_retirement_pass(self):
         rename = {"plugins/sim/skills/sim-tips/SKILL.md": None, "plugins/sim/skills/tips/SKILL.md": skill("tips"),
