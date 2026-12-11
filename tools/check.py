@@ -48,6 +48,7 @@ RETIRED_PATTERNS = {
 
 FIELDS = ("name", "description", "license", "compatibility", "metadata", "allowed-tools")
 SKILL_NAME = r"[a-z0-9]+(?:-[a-z0-9]+)*"
+TOOL_NAMES = r"[a-z][a-z0-9_]*(?: [a-z][a-z0-9_]*)*"  # metadata.requires-tools: the tools a skill needs, for the app to check
 HOME = re.compile(r"(app-skills/(?:mcp|assistant|common)|assisted-setups/skills|plugins/([^/]+)/skills)/([^/]+)/SKILL\.md")
 GROUPS = ("app-skills/mcp", "app-skills/assistant", "app-skills/common")
 URL_SAFE = re.compile(r"[A-Za-z0-9._~-]+")
@@ -276,6 +277,11 @@ def check(kit: Path, base: str | None = None) -> list[str]:
                 err(p, f"name {name!r} is not lowercase letters, digits and single hyphens, at most 64 characters")
             if not (isinstance(description, str) and 0 < len(description) <= 1024):
                 err(p, "description is empty or longer than 1,024 characters")
+            requires = fields["metadata"].get("requires-tools") if isinstance(fields.get("metadata"), dict) else None
+            if requires is not None and not re.fullmatch(TOOL_NAMES, requires):
+                spaced = " ".join(re.split(r"[\s,]+", requires.strip(" ,")))
+                hint = f"; write {spaced!r}" if re.fullmatch(TOOL_NAMES, spaced) else ""
+                err(p, f"metadata.requires-tools {requires!r} is not tool names of lowercase letters, digits and underscores, separated by single spaces{hint}")
         skill["description"] = description if isinstance(description, str) else ""
     for folder in sorted({"/".join(p.split("/")[:i]) for p in published for i in range(3, p.count("/") + 1)}):
         if HOME.fullmatch(folder + "/SKILL.md") and folder not in skills:
