@@ -19,6 +19,7 @@ HELPER = "plugins/core/skills/helper/SKILL.md"
 ALPHA = "app-skills/mcp/alpha/SKILL.md"
 DELTA = "assisted-setups/skills/delta/SKILL.md"
 CARD = "assisted-setups/skill-index/delta.json"
+SHARED = "app-skills/assistant/shared-references/frame-config.md"
 PICTURE = "https://storage.googleapis.com/ai-assistant-assets/delta.webp"
 
 
@@ -72,6 +73,7 @@ GOOD = {
     "app-skills/mcp/notes/SKILL.md": skill("notes"),
     "app-skills/assistant/notes/SKILL.md": skill("notes", "Use `edit-obstacle`, or call `retrieve_skill` with name `delta` "
                                                  "and path `../shared-references/frame-config.md`."),
+    SHARED: "Frames. For obstacles, load `edit-obstacle`.\n",
     "app-skills/common/gamma/SKILL.md": skill("gamma", description="'Facts: both products'"),
     DELTA: skill("delta", f"Load `run-assisted-setup`, then `notes`. ![The cell]({PICTURE})"),
     CARD: card(),
@@ -155,6 +157,11 @@ CASES = [
     ("file directly in a group", {"app-skills/mcp/README.md": "x\n"}, "is a file directly in app-skills/mcp"),
     ("file outside the groups", {"app-skills/README.md": "x\n"}, "is not in app-skills/mcp, app-skills/assistant, app-skills/common"),
     ("folder without SKILL.md", {"app-skills/assistant/empty/references/x.md": "x\n"}, "app-skills/assistant/empty: has no SKILL.md"),
+    ("shared-references folder outside the assistant", {"app-skills/common/shared-references/frame-config.md": "x\n"},
+     "app-skills/common/shared-references: has no SKILL.md"),
+    ("retired text in a shared reference", {SHARED: "Call use_skill first.\n"}, "frame-config.md: 'use_skill' is retired"),
+    ("shared reference cites what the assistant can't follow", {SHARED: "Then load `alpha`.\n"},
+     "frame-config.md: cites skill alpha, which is not available to the config assistant"),
     ("lowercase skill.md", {"plugins/core/skills/new/skill.md": skill("new")}, "plugins/core/skills/new: has no SKILL.md"),
     ("MCP skill names over 880 bytes", {f"app-skills/common/{'n' * 60}-{i}/SKILL.md": skill(f"{'n' * 60}-{i}") for i in range(14)},
      "retrieve_skill's description has room for 880"),

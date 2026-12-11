@@ -19,9 +19,10 @@ import sys
 import unicodedata
 from pathlib import Path
 
-# The config assistant's own skills, until APP-18844 moves them into the kit (the MCP server's are in app-skills/mcp).
-APP_ASSISTANT_SKILLS = {"configure-frame", "edit-obstacle", "machine-shell-diagnostics", "resource-notes", "run-assisted-setup"}
-SHARED_REFERENCES = "../shared-references/"  # files every config assistant skill can load by path
+# Config assistant skills that are only in the app, until they move into app-skills/assistant: Try Viam's (viamrobotics/app#14660).
+APP_ASSISTANT_SKILLS = {"try-module-edits", "try-task-palletize", "try-task-pick-and-place", "try-task-sort-by-colour", "try-task-stack-blocks"}
+# Not a skill: files every config assistant skill can load by path, as ../shared-references/<file>, until APP-18846.
+SHARED, SHARED_REFERENCES = "app-skills/assistant/shared-references", "../shared-references/"
 VIAM_MCP = {"viam": {"type": "http", "url": "https://app.viam.com/mcp"}}  # every plugin's .mcp.json declares it
 
 # Published skill names that are gone on purpose, with why. A retired name is not used again.
@@ -284,7 +285,7 @@ def check(kit: Path, base: str | None = None) -> list[str]:
                 err(p, f"metadata.requires-tools {requires!r} is not tool names of lowercase letters, digits and underscores, separated by single spaces{hint}")
         skill["description"] = description if isinstance(description, str) else ""
     for folder in sorted({"/".join(p.split("/")[:i]) for p in published for i in range(3, p.count("/") + 1)}):
-        if HOME.fullmatch(folder + "/SKILL.md") and folder not in skills:
+        if HOME.fullmatch(folder + "/SKILL.md") and folder not in skills and folder != SHARED:
             err(folder, "has no SKILL.md")  # clients skip such a folder without a word
 
     # Who gets which skill: no consumer gets one name twice.
@@ -308,7 +309,7 @@ def check(kit: Path, base: str | None = None) -> list[str]:
             return f"cites skill {name}, which is not available to {consumer}{retired}"
         target = gets[consumer][name]
         if path is None or target is None or (consumer == ASSISTANT and path.startswith(SHARED_REFERENCES)):
-            return None  # ponytail: the app's own skills' files are unknown until they move into the kit
+            return None  # ponytail: files of skills only in the app are unknown; shared-reference paths pass until APP-18846
         return None if path in target["files"] else f"cites {name}/{path}, which does not exist"
 
     # Citations and retired text, in skill files (scripts aside) and plugin agents
@@ -325,6 +326,7 @@ def check(kit: Path, base: str | None = None) -> list[str]:
                     err(f"{s['folder']}/{f}", "is not UTF-8")
     readers += [(p, read(p), [f"{p.split('/')[1]} plugin users"]) for p in published
                 if re.fullmatch(r"plugins/[^/]+/agents/[^/]+\.md", p)]
+    readers += [(p, read(p), [ASSISTANT]) for p in published if p.startswith(SHARED + "/")]  # served like a skill's files
     index_files = [p for p in published if p.startswith("assisted-setups/skill-index/") and p.lower().endswith(".json")]
     readers += [(p, read(p), []) for p in index_files]  # a setup's card and the description the assistant reads
     images = {p[len("assisted-setups/images/"):] for p in published if p.startswith("assisted-setups/images/")}

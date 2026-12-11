@@ -2,7 +2,7 @@
 
 Plugins that help an existing AI assistant use the [Viam MCP server](https://docs.viam.com/reference/mcp/) well.
 
-The MCP server is part of the Viam app and is served at `https://app.viam.com/mcp`. It exposes the Viam fleet API as MCP tools, and every tool runs with the signed-in user's own Viam permissions. Its `retrieve_skill` tool serves Viam's own skills, such as `using-viam` and `set-up-obstacles`. This repository contains no server code and no credentials. It packages the connection settings, skills and subagents as two installable plugins, and its one marketplace catalog lists them with a third, `mujoco-sim`, which stays in its module's repository. It also holds the [assisted setups](#assisted-setups) that the Viam app's config assistant runs, and a copy of the [skills the MCP server serves](#mcp-server-skills).
+The MCP server is part of the Viam app and is served at `https://app.viam.com/mcp`. It exposes the Viam fleet API as MCP tools, and every tool runs with the signed-in user's own Viam permissions. Its `retrieve_skill` tool serves Viam's own skills, such as `using-viam` and `set-up-obstacles`. This repository contains no server code and no credentials. It packages the connection settings, skills and subagents as two installable plugins, and its one marketplace catalog lists them with a third, `mujoco-sim`, which stays in its module's repository. It also holds the [assisted setups](#assisted-setups) that the Viam app's config assistant runs, and copies of the [skills the MCP server serves](#mcp-server-skills) and of the [config assistant's own skills](#config-assistant-skills).
 
 ## Plugins
 
@@ -24,6 +24,8 @@ All three plugins declare the server under the same key and URL, and a client wi
 | `plugins/<plugin>/skills/<skill>/SKILL.md` | [Agent Skills](https://agentskills.io/specification) |
 | `plugins/<plugin>/agents/<agent>.md` | [Claude Code subagents](https://code.claude.com/docs/en/sub-agents) |
 | `app-skills/mcp/<skill>/` | A skill the MCP server serves with `retrieve_skill`, copied from the Viam app |
+| `app-skills/assistant/<skill>/` | One of the config assistant's own skills, copied from the Viam app |
+| `app-skills/assistant/shared-references/` | Files the config assistant's skills read as `../shared-references/<file>`; not a skill |
 | `assisted-setups/skills/<setup>/` | An assisted setup's skill, which the config assistant serves |
 | `assisted-setups/skill-index/<setup>.json` | The setup's card in the app |
 | `assisted-setups/images/` | Images that setups and cards link |
@@ -180,11 +182,21 @@ rm -r app-skills/mcp && mkdir app-skills/mcp && git -C ../app archive FETCH_HEAD
 
 Once that is committed, `git rev-parse HEAD:app-skills/mcp` prints the id the first line printed when every name, path and byte matches.
 
+## Config assistant skills
+
+`app-skills/assistant/<skill>/` holds the config assistant's own skills: `configure-frame`, `edit-obstacle`, `machine-shell-diagnostics`, `resource-notes` and `run-assisted-setup`. `app-skills/assistant/shared-references/` holds the files that these skills and the assisted setups read as `../shared-references/<file>`. It is the only folder there without a `SKILL.md`, and the check reads its files as it reads a skill's.
+
+For now the assistant serves the copy built into the Viam app, from `inference/templates/assistant/skills` in the app's repository, and these skills are changed there. The [publish](#publishing) copies them to the bucket, but nothing reads them there yet. Until the assistant loads its skills from the bucket, this copy only mirrors the app's:
+
+- Each `SKILL.md`'s frontmatter holds what the skill list in the app's `inference/assistant_skills.go` holds for that skill: its name, its description, `MachineOnly` as `metadata.machine-only: "true"`, and `RequiresTools` as `metadata.requires-tools`. Other fields of the app file's own frontmatter, which the app ignores, stay as they are.
+- The text after the frontmatter is the app file's text after its own frontmatter, byte for byte. `configure-frame.md` has none, so the whole file follows the kit's frontmatter.
+- Every other file is the app's, byte for byte.
+
 ## Assisted setups
 
 The Viam app's config assistant runs the guided setups in `assisted-setups/`, each from a card in the app. The app reads them at runtime from the public `ai-assistant-assets` bucket, where this repository [publishes](#publishing) them. A setup has three parts:
 
-- `assisted-setups/skills/<setup>/`: the `SKILL.md` the assistant loads after `run-assisted-setup`, and the files it reads by path, such as `references/`. Name the folder `assisted-setup-<what it sets up>`. The app strips the frontmatter and reads every file in the folder as text, so the folder holds no images. Files under `../shared-references/` still ship with the app.
+- `assisted-setups/skills/<setup>/`: the `SKILL.md` the assistant loads after `run-assisted-setup`, and the files it reads by path, such as `references/`. Name the folder `assisted-setup-<what it sets up>`. The app strips the frontmatter and reads every file in the folder as text, so the folder holds no images. Files under `../shared-references/` are the config assistant's [shared references](#config-assistant-skills), which still ship with the app.
 - `assisted-setups/skill-index/<setup>.json`: the card. `id`, `name`, `skillReference` (the setup's folder name, by which the assistant loads it), `assistedSetupMessage`, `path` (`skills/<setup>`) and a `description` or `skillDescription` are required. Every other field the app reads, such as `auto_triggers`, must have the type it expects, and other fields are allowed. Each card has its own `id`, and two cards may point at one skill.
 - Images in `assisted-setups/images/`, which the publish copies to the bucket root. Link each as `https://storage.googleapis.com/ai-assistant-assets/<file>`.
 
@@ -212,7 +224,7 @@ Run `python3 tools/check.py` before opening a pull request; CI runs the same che
 
 A pull request that changes `plugins/`, the catalog, the install check or a pinned client version also installs every plugin in the catalog on Claude Code and on Codex, each from an empty configuration directory, and fails when a plugin does not install, when a client does not list a skill that the plugin's folder holds, or when the `viam` server is not registered exactly once with every plugin installed. `claude plugin details` lists every skill folder whether or not the skill loads, so on Claude Code the check proves the install and the folders, not that each skill loads; Codex lists only the skills it loads. A plugin that lives in another repo, such as `mujoco-sim`, only warns. Nothing signs in to Viam and no model is called. CI pins both clients' versions at the top of `.github/workflows/check.yml`; raising one is an ordinary pull request. `python3 tools/check_install.py` runs the same check with the `claude` and `codex` on your PATH and leaves your own configuration alone; `python3 tools/test_check_install.py` tests it with recorded client output.
 
-A published skill name is never reused. To retire or rename a skill, add its old name to `RETIRED_SKILLS` in `tools/check.py`, which also lists retired text and, until they move into the kit, the config assistant's own skills.
+A published skill name is never reused. To retire or rename a skill, add its old name to `RETIRED_SKILLS` in `tools/check.py`, which also lists retired text and, until they move into the kit, the config assistant's skills that are only in the app.
 
 ## Keeping the kit in step with the server
 
