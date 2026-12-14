@@ -11,7 +11,7 @@ Load **`frame-system`** first: call `retrieve_skill` with `name` `frame-system`.
 A component's frame is its `frame` field. There is no dedicated frame tool: edit the field with `update_machine_config_item` on a machine or `update_fragment_config_item` on a fragment, passing a `frame` object in the patch. The chat's machine or fragment is filled in. First call `read_machine_config` (`read_fragment_config` on a fragment) to find the component's name and its current `frame` (at `components[i].frame`), so you can mirror the existing shape and change only what the user asked for.
 
 - Use one of the four orientation types the builder accepts: `ov_degrees`, `ov_radians`, `euler_angles` or `quaternion`. The `axis_angles` type mentioned in Viam docs turns off the builder for the whole machine.
-- To add a frame to a component that has none, pass the full `frame` (at minimum `parent`), writing its keys in the alphabetical order saved configs serialize in: `geometry`, `orientation`, `parent`, `translation`.
+- To add a frame to a component that has none, pass the full `frame`, writing its keys in the alphabetical order saved configs serialize in: `geometry`, `orientation`, `parent`, `translation`.
 
 Example — place `camera` 100 mm above the world origin, axes aligned with world:
 `{ "name": "camera", "patch": { "frame": { "orientation": { "type": "ov_degrees", "value": { "x": 0, "y": 0, "z": 1, "th": 0 } }, "parent": "world", "translation": { "x": 0, "y": 0, "z": 100 } } } }`
