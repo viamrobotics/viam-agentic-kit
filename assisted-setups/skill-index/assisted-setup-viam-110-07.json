@@ -5,6 +5,7 @@
   "skillDescription": "Guided exercises for the Viam course \"Viam 110: Introduction to SLAM\" (a simulated office and the Tracer robot, on Viam's hosted simulation): page 2 starts the office from two fragments, page 3 adds the Tracer and odometry and measures its drift, page 5 predicts the drift, page 7 reads a LIDAR scan, pages 9 and 10 map part of the office and judge the map, pages 12 and 13 localize on the reference map and recover a lost robot, page 14 sends the robot to a point. The launch message names the page, as in \"at page 3\"; the guide also checks the machine. Use for messages that launch it or mention Viam 110, the SLAM course, the simulated office, or course-tools. Not for Viam 111, other MuJoCo or Isaac Sim simulations, other courses, or real robots. Run it through run-assisted-setup.",
   "shortDescription": "Course exercise: read a LIDAR scan",
   "path": "skills/assisted-setup-viam-110",
+  "folder_path": "Courses/Viam 110: Introduction to SLAM",
   "difficulty": "beginner",
   "estimatedTime": "7 minutes",
   "requirements": {

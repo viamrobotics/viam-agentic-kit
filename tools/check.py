@@ -93,7 +93,8 @@ def trigger(value) -> bool:
 # (ui/src/lib/api/assisted-setup.ts) drops what it can't read without a word. Other fields are free.
 INDEX_FIELDS = {
     **{key: ("a string", lambda v: isinstance(v, str)) for key in ("description", "skillDescription", "shortDescription",
-                                                                   "estimatedTime", "coverImage", "author", "version", "lastUpdated")},
+                                                                   "estimatedTime", "coverImage", "author", "version", "lastUpdated",
+                                                                   "folder_path")},
     "difficulty": ("beginner, intermediate or advanced", lambda v: v in ("beginner", "intermediate", "advanced")),
     "features": ("a list of distinct strings", texts),
     "requiresTools": ("a list of strings", lambda v: isinstance(v, list) and all(isinstance(t, str) for t in v)),
