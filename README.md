@@ -25,7 +25,8 @@ All three plugins declare the server under the same key and URL, and a client wi
 | `plugins/<plugin>/agents/<agent>.md` | [Claude Code subagents](https://code.claude.com/docs/en/sub-agents) |
 | `app-skills/mcp/<skill>/` | A skill the MCP server serves with `retrieve_skill`, copied from the Viam app |
 | `app-skills/assistant/<skill>/` | One of the config assistant's own skills, copied from the Viam app |
-| `app-skills/assistant/shared-references/` | Files the config assistant's skills read as `../shared-references/<file>`; not a skill |
+| `app-skills/common/<skill>/` | A skill both the MCP server and the config assistant serve |
+| `app-skills/assistant/shared-references/` | Old files that no skill reads, kept for chats that loaded them until a later merge deletes them; not a skill |
 | `assisted-setups/skills/<setup>/` | An assisted setup's skill, which the config assistant serves |
 | `assisted-setups/skill-index/<setup>.json` | The setup's card in the app |
 | `assisted-setups/images/` | Images that setups and cards link |
@@ -147,7 +148,7 @@ Ask something the server's `set-up-obstacles` skill covers, on a machine with an
 
 > Add a table obstacle to my machine "rover": the table is 1000 by 700 by 25 mm and the arm base is centered on it.
 
-The assistant should load `set-up-obstacles` with `retrieve_skill`, or in Claude Code hand the job to `obstacle-planner`. It then calls `list_machines` with the name, `read_machine_metadata` to check that the part runs viam-server 1.12.0 or later, and `read_machine_config` to check for an existing table, then `add_machine_config_item` to create the `table` component as an `rdk:builtin:obstacle` and `update_machine_config_item` to give it a frame, and finally `read_machine_config` again to confirm the frame. Both write calls change the machine's saved configuration at once; the client asks you to approve each one.
+The assistant should load `set-up-obstacles` with `retrieve_skill`, and the `obstacle-model` skill it points to, or in Claude Code hand the job to `obstacle-planner`. It then calls `list_machines` with the name, `read_machine_metadata` to check that the part runs viam-server 1.12.0 or later, and `read_machine_config` to check for an existing table, then `add_machine_config_item` to create the `table` component as an `rdk:builtin:obstacle` and `update_machine_config_item` to give it a frame, and finally `read_machine_config` again to confirm the frame. Both write calls change the machine's saved configuration at once; the client asks you to approve each one.
 
 A connectivity check that changes nothing and needs no skill:
 
@@ -184,7 +185,7 @@ Once that is committed, `git rev-parse HEAD:app-skills/mcp` prints the id the fi
 
 ## Config assistant skills
 
-`app-skills/assistant/<skill>/` holds the config assistant's own skills: `configure-frame`, `edit-obstacle`, `machine-shell-diagnostics`, `resource-notes` and `run-assisted-setup`. `app-skills/assistant/shared-references/` holds the files that these skills and the assisted setups read as `../shared-references/<file>`. It is the only folder there without a `SKILL.md`, and the check reads its files as it reads a skill's.
+`app-skills/assistant/<skill>/` holds the config assistant's own skills: `configure-frame`, `edit-obstacle`, `machine-shell-diagnostics`, `resource-notes` and `run-assisted-setup`. `app-skills/assistant/shared-references/` is the only folder there without a `SKILL.md`. It holds what these skills and the assisted setups read before their shared text moved to [common skills](#common-skills). No skill reads it now; it stays so that chats that loaded the old text keep working, until a later merge deletes it, and the check does not read it.
 
 For now the assistant serves the copy built into the Viam app, from `inference/templates/assistant/skills` in the app's repository, and these skills are changed there. The [publish](#publishing) copies them to the bucket, but nothing reads them there yet. Until the assistant loads its skills from the bucket, this copy only mirrors the app's:
 
@@ -192,11 +193,15 @@ For now the assistant serves the copy built into the Viam app, from `inference/t
 - The text after the frontmatter is the app file's text after its own frontmatter, byte for byte. `configure-frame.md` has none, so the whole file follows the kit's frontmatter.
 - Every other file is the app's, byte for byte.
 
+## Common skills
+
+`app-skills/common/<skill>/` holds the skills that both the MCP server and the config assistant serve: `frame-system` and `obstacle-model`. They hold facts that do not depend on a product's tools, and steps that use only tools both products offer. A product's own skill, such as `edit-obstacle` for the config assistant or `set-up-obstacles` for the MCP server, keeps only what differs in that product and cites the common skill by name, or one of its files by name and path: `retrieve_skill` with `name` `obstacle-model` and `path` `references/placement-math.md`. A common skill cites no product's own skill, since the other product does not have it, and `using-viam` lists every common skill under "Other Viam skills", as it lists the MCP server's.
+
 ## Assisted setups
 
 The Viam app's config assistant runs the guided setups in `assisted-setups/`, each from a card in the app. The app reads them at runtime from the public `ai-assistant-assets` bucket, where this repository [publishes](#publishing) them. A setup has three parts:
 
-- `assisted-setups/skills/<setup>/`: the `SKILL.md` the assistant loads after `run-assisted-setup`, and the files it reads by path, such as `references/`. Name the folder `assisted-setup-<what it sets up>`. The app strips the frontmatter and reads every file in the folder as text, so the folder holds no images. Files under `../shared-references/` are the config assistant's [shared references](#config-assistant-skills), which still ship with the app.
+- `assisted-setups/skills/<setup>/`: the `SKILL.md` the assistant loads after `run-assisted-setup`, and the files it reads by path, such as `references/`. Name the folder `assisted-setup-<what it sets up>`. The app strips the frontmatter and reads every file in the folder as text, so the folder holds no images. A setup cites facts it shares with other skills from a [common skill](#common-skills), by the skill's name and the file's path.
 - `assisted-setups/skill-index/<setup>.json`: the card. `id`, `name`, `skillReference` (the setup's folder name, by which the assistant loads it), `assistedSetupMessage`, `path` (`skills/<setup>`) and a `description` or `skillDescription` are required. Every other field the app reads, such as `auto_triggers`, must have the type it expects, and other fields are allowed. Each card has its own `id`, and two cards may point at one skill.
 - Images in `assisted-setups/images/`, which the publish copies to the bucket root. Link each as `https://storage.googleapis.com/ai-assistant-assets/<file>`.
 

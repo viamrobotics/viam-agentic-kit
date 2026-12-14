@@ -34,7 +34,7 @@ Ask the user what color to detect and what to call the object; default `detect_c
 
 ## The depth camera
 
-Hardware models and attributes live in `../shared-references/pick-and-place-setup.md` (RealSense and Orbbec sections); the frame in `../shared-references/frame-config.md`. In short:
+Hardware models and attributes live in `references/pick-and-place-setup.md` (RealSense and Orbbec sections); the frame in "Depth camera on the arm" of `retrieve_skill` with `name` `frame-system` and `path` `references/arm-frames.md`. In short:
 
 - **RealSense**: `viam:camera:realsense`, attributes `{"sensors": ["color", "depth"]}`.
 - **Orbbec**: `viam:orbbec:astra2`, attributes `{"serial_number": "<from the device>"}` — the serial is required and printed on the camera, so ask the user for it (a fact only they have, like the arm IP).
@@ -43,7 +43,7 @@ Both must expose color **and** depth so the segmenter can build point clouds. If
 
 ![Standard UFactory camera mount — flange plate with the camera housing attached](https://storage.googleapis.com/ai-assistant-assets/ufactory-standard-mount.webp)
 
-On a standard mount the translation and `th` are known (RealSense `-80, 35, 35` / `th -90`; Orbbec `-75, 10, 35` / `th -90`, see `../shared-references/frame-config.md`); only a non-standard mount needs the user's own flange-to-camera measurements and rotation, which on a bracket is almost always 0, ±90, or 180. Skip that whole mount questionnaire (and do not show this image) when the camera already has a frame. If detections map to the wrong place, the camera frame is what to adjust: a quarter-turn or mirrored miss means the wrong `th` sign, a constant offset means the translation. On an arm-farm camera, do not "fix" it by applying the tutorial standard-mount offsets.
+On a standard mount the translation and `th` are known ("Standard mounts" in that frame reference); only a non-standard mount needs the user's own flange-to-camera measurements and rotation, which on a bracket is almost always 0, ±90, or 180. Skip that whole mount questionnaire (and do not show this image) when the camera already has a frame. If detections map to the wrong place, the camera frame is what to adjust: a quarter-turn or mirrored miss means the wrong `th` sign, a constant offset means the translation. On an arm-farm camera, do not "fix" it by applying the tutorial standard-mount offsets.
 
 ## Vision do-commands (control code)
 

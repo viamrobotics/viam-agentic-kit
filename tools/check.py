@@ -21,7 +21,8 @@ from pathlib import Path
 
 # Config assistant skills that are only in the app, until they move into app-skills/assistant: Try Viam's (viamrobotics/app#14660).
 APP_ASSISTANT_SKILLS = {"try-module-edits", "try-task-palletize", "try-task-pick-and-place", "try-task-sort-by-colour", "try-task-stack-blocks"}
-# Not a skill: files every config assistant skill can load by path, as ../shared-references/<file>, until APP-18846.
+# Not a skill: files the config assistant's skills read as ../shared-references/<file> until APP-18846. No skill reads them
+# now; the folder stays for chats that loaded the old text until a later merge deletes it.
 SHARED, SHARED_REFERENCES = "app-skills/assistant/shared-references", "../shared-references/"
 VIAM_MCP = {"viam": {"type": "http", "url": "https://app.viam.com/mcp"}}  # every plugin's .mcp.json declares it
 
@@ -328,7 +329,6 @@ def check(kit: Path, base: str | None = None) -> list[str]:
                     err(f"{s['folder']}/{f}", "is not UTF-8")
     readers += [(p, read(p), [f"{p.split('/')[1]} plugin users"]) for p in published
                 if re.fullmatch(r"plugins/[^/]+/agents/[^/]+\.md", p)]
-    readers += [(p, read(p), [ASSISTANT]) for p in published if p.startswith(SHARED + "/")]  # served like a skill's files
     index_files = [p for p in published if p.startswith("assisted-setups/skill-index/") and p.lower().endswith(".json")]
     readers += [(p, read(p), []) for p in index_files]  # a setup's card and the description the assistant reads
     images = {p[len("assisted-setups/images/"):] for p in published if p.startswith("assisted-setups/images/")}
@@ -346,11 +346,8 @@ def check(kit: Path, base: str | None = None) -> list[str]:
             if problem:
                 err(p, problem)
         for ref in SHARED_PATH.findall(text):
-            other = next((c for c in consumers if c != ASSISTANT), None)
-            if other:
-                err(p, f"cites {SHARED_REFERENCES}{ref}, which is not available to {other}")
-            elif f"{SHARED}/{ref}" not in published:
-                err(p, f"cites {SHARED_REFERENCES}{ref}, which is not in {SHARED}")
+            err(p, f"cites {SHARED_REFERENCES}{ref}: skills no longer read that folder; "
+                   "cite the skill that holds the text by its name and path")
 
     # Under app-skills/
     for p in published:

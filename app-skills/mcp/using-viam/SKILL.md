@@ -116,9 +116,11 @@ For filters, tags, deletes, datasets, sequences, data pipelines and training, re
 
 ## Other Viam skills
 
-These need the Viam MCP server: they are served only over MCP, through `retrieve_skill`, and their steps use MCP tools. When a task matches one and the server is connected, open that skill:
+These need the Viam MCP server, which serves them through `retrieve_skill`. When a task matches one and the server is connected, open that skill:
 
 - `deploy-ml-model`: deploy, update or remove an ML model on a machine.
 - `set-up-obstacles`: add or change collision obstacles for motion planning.
+- `obstacle-model`: how collision obstacles work, with placement math and troubleshooting; `set-up-obstacles` loads it.
+- `frame-system`: a component's frame (parent, translation, orientation, collision geometry), and the frames of common arms, grippers and cameras.
 - `resource-notes`: a resource's notes field (the builder Scratchpad).
 
