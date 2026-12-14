@@ -23,7 +23,7 @@ KIT = {"assisted-setups/skills/a/SKILL.md": "a", "assisted-setups/skills/a/notes
        "app-skills/mcp/b/SKILL.md": "b", "app-skills/mcp/b/references/x.md": "x", "app-skills/common/c/SKILL.md": "c"}
 GS = "gs://ai-assistant-assets/"
 A, B, C = "a" * 40, "b" * 40, "c" * 40  # commits
-COPY = ["cp", "--recursive", "KIT/app-skills/mcp", "KIT/app-skills/common"]  # no app-skills/assistant yet
+COPY = ["cp", "--recursive", "KIT/app-skills/mcp", "KIT/app-skills/common"]  # KIT has no app-skills/assistant, which the publish skips
 
 
 def md5(text):

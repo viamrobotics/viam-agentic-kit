@@ -19,9 +19,10 @@ import sys
 import unicodedata
 from pathlib import Path
 
-# The config assistant's own skills, until APP-18844 moves them into the kit (the MCP server's are in app-skills/mcp).
-APP_ASSISTANT_SKILLS = {"configure-frame", "edit-obstacle", "machine-shell-diagnostics", "resource-notes", "run-assisted-setup"}
-SHARED_REFERENCES = "../shared-references/"  # files every config assistant skill can load by path
+# Config assistant skills that are only in the app, until they move into app-skills/assistant: Try Viam's (viamrobotics/app#14660).
+APP_ASSISTANT_SKILLS = {"try-module-edits", "try-task-palletize", "try-task-pick-and-place", "try-task-sort-by-colour", "try-task-stack-blocks"}
+# Not a skill: files every config assistant skill can load by path, as ../shared-references/<file>, until APP-18846.
+SHARED, SHARED_REFERENCES = "app-skills/assistant/shared-references", "../shared-references/"
 VIAM_MCP = {"viam": {"type": "http", "url": "https://app.viam.com/mcp"}}  # every plugin's .mcp.json declares it
 
 # Published skill names that are gone on purpose, with why. A retired name is not used again.
@@ -48,6 +49,7 @@ RETIRED_PATTERNS = {
 
 FIELDS = ("name", "description", "license", "compatibility", "metadata", "allowed-tools")
 SKILL_NAME = r"[a-z0-9]+(?:-[a-z0-9]+)*"
+TOOL_NAMES = r"[a-z][a-z0-9_]*(?: [a-z][a-z0-9_]*)*"  # metadata.requires-tools: the tools a skill needs, for the app to check
 HOME = re.compile(r"(app-skills/(?:mcp|assistant|common)|assisted-setups/skills|plugins/([^/]+)/skills)/([^/]+)/SKILL\.md")
 GROUPS = ("app-skills/mcp", "app-skills/assistant", "app-skills/common")
 URL_SAFE = re.compile(r"[A-Za-z0-9._~-]+")
@@ -58,6 +60,8 @@ BACKTICKED = re.compile(rf"`({SKILL_NAME})`")
 NAME_ARG = re.compile(r"""\bname["'`]?\s*[:=]?\s*["'`]([\w-]+)["'`]""")
 PATH_ARG = re.compile(r"""\bpath["'`]?\s*[:=]?\s*["'`]([^"'`\s]+)["'`]""")
 ADDRESS = re.compile(r"skill://viam/([\w-]+)(?:/([\w./-]*\w))?")
+# A shared reference's path, checked wherever the text has it: a skill can cite one in any wording.
+SHARED_PATH = re.compile(rf"{re.escape(SHARED_REFERENCES)}([\w./-]*\w)")
 
 # A link to a file at the root of the bucket the app reads, where the publish copies assisted-setups/images.
 IMAGE = re.compile(r"""https?://storage\.googleapis\.com/ai-assistant-assets/([^\s"'()<>`]+)""")
@@ -160,6 +164,8 @@ def frontmatter(text: str) -> tuple[dict, str | None]:
             target, label, parent, indent = fields, key, None, None
         if key in target:
             return {}, f"frontmatter has {label} twice"
+        if len(target) == 64:
+            return {}, f"frontmatter{f' {parent}' if pad else ''} has more than 64 keys: the app refuses a bigger map"
         if not value and not pad:
             fields[key], parent = {}, key  # a map follows; with nothing under it, the field has no value
             continue
@@ -233,6 +239,10 @@ def check(kit: Path, base: str | None = None) -> list[str]:
         if (kit / p).is_symlink():
             err(p, "is a symlink: Codex drops symlinks, so every file is a real file")
     published = [p for p in published if not (kit / p).is_symlink()]
+    for p in published:
+        if (p.startswith(("app-skills/", "assisted-setups/skills/", "assisted-setups/skill-index/"))
+                and (kit / p).stat().st_size > 256 << 10):
+            err(p, "is larger than 256 KiB: the app refuses a bigger file")
 
     # Skills, anywhere in the kit
     skills = {}
@@ -271,9 +281,14 @@ def check(kit: Path, base: str | None = None) -> list[str]:
                 err(p, f"name {name!r} is not lowercase letters, digits and single hyphens, at most 64 characters")
             if not (isinstance(description, str) and 0 < len(description) <= 1024):
                 err(p, "description is empty or longer than 1,024 characters")
+            requires = fields["metadata"].get("requires-tools") if isinstance(fields.get("metadata"), dict) else None
+            if requires is not None and not re.fullmatch(TOOL_NAMES, requires):
+                spaced = " ".join(re.split(r"[\s,]+", requires.strip(" ,")))
+                hint = f"; write {spaced!r}" if re.fullmatch(TOOL_NAMES, spaced) else ""
+                err(p, f"metadata.requires-tools {requires!r} is not tool names of lowercase letters, digits and underscores, separated by single spaces{hint}")
         skill["description"] = description if isinstance(description, str) else ""
     for folder in sorted({"/".join(p.split("/")[:i]) for p in published for i in range(3, p.count("/") + 1)}):
-        if HOME.fullmatch(folder + "/SKILL.md") and folder not in skills:
+        if HOME.fullmatch(folder + "/SKILL.md") and folder not in skills and folder != SHARED:
             err(folder, "has no SKILL.md")  # clients skip such a folder without a word
 
     # Who gets which skill: no consumer gets one name twice.
@@ -296,8 +311,8 @@ def check(kit: Path, base: str | None = None) -> list[str]:
             retired = f" (retired: {RETIRED_SKILLS[name]})" if name in RETIRED_SKILLS else ""
             return f"cites skill {name}, which is not available to {consumer}{retired}"
         target = gets[consumer][name]
-        if path is None or target is None or (consumer == ASSISTANT and path.startswith(SHARED_REFERENCES)):
-            return None  # ponytail: the app's own skills' files are unknown until they move into the kit
+        if path is None or target is None or SHARED_PATH.fullmatch(path):
+            return None  # ponytail: the files of skills only in the app are unknown
         return None if path in target["files"] else f"cites {name}/{path}, which does not exist"
 
     # Citations and retired text, in skill files (scripts aside) and plugin agents
@@ -314,6 +329,7 @@ def check(kit: Path, base: str | None = None) -> list[str]:
                     err(f"{s['folder']}/{f}", "is not UTF-8")
     readers += [(p, read(p), [f"{p.split('/')[1]} plugin users"]) for p in published
                 if re.fullmatch(r"plugins/[^/]+/agents/[^/]+\.md", p)]
+    readers += [(p, read(p), [ASSISTANT]) for p in published if p.startswith(SHARED + "/")]  # served like a skill's files
     index_files = [p for p in published if p.startswith("assisted-setups/skill-index/") and p.lower().endswith(".json")]
     readers += [(p, read(p), []) for p in index_files]  # a setup's card and the description the assistant reads
     images = {p[len("assisted-setups/images/"):] for p in published if p.startswith("assisted-setups/images/")}
@@ -330,6 +346,12 @@ def check(kit: Path, base: str | None = None) -> list[str]:
             problem = next(filter(None, (follow(c, name, path) for c in consumers)), None)
             if problem:
                 err(p, problem)
+        for ref in SHARED_PATH.findall(text):
+            other = next((c for c in consumers if c != ASSISTANT), None)
+            if other:
+                err(p, f"cites {SHARED_REFERENCES}{ref}, which is not available to {other}")
+            elif f"{SHARED}/{ref}" not in published:
+                err(p, f"cites {SHARED_REFERENCES}{ref}, which is not in {SHARED}")
 
     # Under app-skills/
     for p in published:
@@ -345,6 +367,14 @@ def check(kit: Path, base: str | None = None) -> list[str]:
     if not any(s["home"] in GROUPS for s in skills.values()):
         err("app-skills", "has no skill, so a publish would point app-skills/current at an empty copy; "
                           "merge main into a branch from before the app skills moved in")
+    served = [p for p in published if p.startswith(("app-skills/mcp/", "app-skills/common/"))]
+    if len(served) > 200:
+        err("app-skills", f"app-skills/mcp and app-skills/common hold {len(served)} files: "
+                          "the MCP server refuses the whole copy past 200")
+    size = sum((kit / p).stat().st_size for p in served)
+    if size > 16 << 20:
+        err("app-skills", f"app-skills/mcp and app-skills/common hold {size:,} bytes: "
+                          "the MCP server refuses the whole copy past 16 MiB")
     names = ", ".join(sorted(gets[MCP])).encode()
     if len(names) > 880:
         err("app-skills", f"the MCP server's skill names take {len(names)} bytes joined with ', '; "

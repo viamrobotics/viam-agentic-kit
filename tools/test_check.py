@@ -19,6 +19,7 @@ HELPER = "plugins/core/skills/helper/SKILL.md"
 ALPHA = "app-skills/mcp/alpha/SKILL.md"
 DELTA = "assisted-setups/skills/delta/SKILL.md"
 CARD = "assisted-setups/skill-index/delta.json"
+SHARED = "app-skills/assistant/shared-references/frame-config.md"
 PICTURE = "https://storage.googleapis.com/ai-assistant-assets/delta.webp"
 
 
@@ -67,13 +68,15 @@ GOOD = {
     "plugins/sim/.mcp.json": MCP,
     "plugins/sim/skills/sim-tips/SKILL.md": skill("sim-tips", "Leftover `viam:obstacle-pack:obstacle`; "
                                                   'new: {"model": "viam:obstacle-pack:obstacle-from-mesh"}.'),
-    ALPHA: skill("alpha", "Read `gamma`.", 'license: Apache-2.0\nmetadata:\n  version: "1.0"\n  author: viam\n'),
+    ALPHA: skill("alpha", "Read `gamma`.", 'license: Apache-2.0\nmetadata:\n  version: "1.0"\n  author: viam\n'
+                                           '  requires-tools: retrieve_skill read_machine_config\n'),
     "app-skills/mcp/alpha/references/notes.md": "Notes.\n",
     "app-skills/mcp/notes/SKILL.md": skill("notes"),
     "app-skills/assistant/notes/SKILL.md": skill("notes", "Use `edit-obstacle`, or call `retrieve_skill` with name `delta` "
                                                  "and path `../shared-references/frame-config.md`."),
+    SHARED: "Frames. For obstacles, load `edit-obstacle`.\n",
     "app-skills/common/gamma/SKILL.md": skill("gamma", description="'Facts: both products'"),
-    DELTA: skill("delta", f"Load `run-assisted-setup`, then `notes`. ![The cell]({PICTURE})"),
+    DELTA: skill("delta", f"Load `run-assisted-setup`, then `notes`. ![The cell]({PICTURE}) Frames: `../shared-references/frame-config.md`."),
     CARD: card(),
     "assisted-setups/skill-index/delta-page-2.json": card(id="delta-2", path="./skills/delta/", auto_triggers=None),
     "assisted-setups/images/delta.webp": b"RIFF\x10\x00\x00\x00WEBPVP8 ",
@@ -86,7 +89,14 @@ CASES = [
     ("signed hex value", {HELPER: skill("helper", extra="license: +0x1F\n")}, "license: '+0x1F' is not text that YAML reads"),
     ("metadata not a map", {HELPER: skill("helper", extra="metadata: viam\n")}, "metadata is not a map of strings"),
     ("metadata value not a string", {HELPER: skill("helper", extra="metadata:\n  tags: [a, b]\n")}, "metadata.tags: '[a, b]'"),
+    ("metadata over 64 keys", {HELPER: skill("helper", extra="metadata:\n" + "".join(f"  k{i}: v\n" for i in range(65)))},
+     "frontmatter metadata has more than 64 keys"),
     ("numeric metadata key", {HELPER: skill("helper", extra="metadata:\n  1.0: x\n")}, "cannot read frontmatter line '1.0: x'"),
+    ("required tools not separated by spaces", {ALPHA: skill("alpha", extra='metadata:\n  requires-tools: "retrieve_skill,read_machine_config"\n')},
+     "metadata.requires-tools 'retrieve_skill,read_machine_config' is not tool names of lowercase letters, digits and underscores, separated by single spaces"),
+    ("required tools separated by commas", {ALPHA: skill("alpha", extra='metadata:\n  requires-tools: "read_machine_config, delete_api_key"\n')},
+     "metadata.requires-tools 'read_machine_config, delete_api_key' is not tool names of lowercase letters, digits and underscores, "
+     "separated by single spaces; write 'read_machine_config delete_api_key'"),
     ("field without a value", {HELPER: skill("helper", extra="license:\n")}, "license is not a string"),
     ("no frontmatter", {HELPER: "# Helper\n"}, "does not start with a --- frontmatter line"),
     ("frontmatter not closed", {HELPER: "---\nname: helper\ndescription: x\n---"}, "is not closed"),
@@ -128,7 +138,15 @@ CASES = [
      "cites alpha/references/gone.md"),
     ("shared references outside the assistant", {ALPHA: skill("alpha", "Call `retrieve_skill` with `name` `alpha` and "
                                                                        "`path` `../shared-references/frame-config.md`.")},
-     "cites alpha/../shared-references/frame-config.md, which does not exist"),
+     "cites ../shared-references/frame-config.md, which is not available to the MCP server"),
+    ("shared reference missing", {"app-skills/assistant/notes/SKILL.md": skill("notes", "Call `retrieve_skill` with name `delta` "
+                                                                                       "and path `../shared-references/gone.md`.")},
+     "cites ../shared-references/gone.md, which is not in app-skills/assistant/shared-references"),
+    ("shared reference missing, cited as edit-obstacle does", {"app-skills/assistant/notes/SKILL.md": skill(
+        "notes", "Load `../shared-references/gone.md` via `retrieve_skill` for table defaults, wall/box formulas, and workspace boundaries.")},
+     "notes/SKILL.md: cites ../shared-references/gone.md, which is not in app-skills/assistant/shared-references"),
+    ("shared reference missing, cited by a setup without retrieve_skill", {DELTA: skill("delta", "Placement math: `../shared-references/gone.md`.")},
+     "delta/SKILL.md: cites ../shared-references/gone.md, which is not in"),
     ("agent cites another plugin's skill", {"plugins/core/agents/planner.md": agent("Use `sim-tips`.")},
      "cites skill sim-tips, which is not available to core plugin users"),
     ("retired skill cited", {HELPER: skill("helper", "Use `obstacle-setup`.")}, "(retired: "),
@@ -148,9 +166,23 @@ CASES = [
     ("file directly in a group", {"app-skills/mcp/README.md": "x\n"}, "is a file directly in app-skills/mcp"),
     ("file outside the groups", {"app-skills/README.md": "x\n"}, "is not in app-skills/mcp, app-skills/assistant, app-skills/common"),
     ("folder without SKILL.md", {"app-skills/assistant/empty/references/x.md": "x\n"}, "app-skills/assistant/empty: has no SKILL.md"),
+    ("shared-references folder outside the assistant", {"app-skills/common/shared-references/frame-config.md": "x\n"},
+     "app-skills/common/shared-references: has no SKILL.md"),
+    ("retired text in a shared reference", {SHARED: "Call use_skill first.\n"}, "frame-config.md: 'use_skill' is retired"),
+    ("shared reference cites what the assistant can't follow", {SHARED: "Then load `alpha`.\n"},
+     "frame-config.md: cites skill alpha, which is not available to the config assistant"),
     ("lowercase skill.md", {"plugins/core/skills/new/skill.md": skill("new")}, "plugins/core/skills/new: has no SKILL.md"),
     ("MCP skill names over 880 bytes", {f"app-skills/common/{'n' * 60}-{i}/SKILL.md": skill(f"{'n' * 60}-{i}") for i in range(14)},
      "retrieve_skill's description has room for 880"),
+    ("app skill file over 256 KiB", {"app-skills/mcp/alpha/references/notes.md": "x" * ((256 << 10) + 1)},
+     "alpha/references/notes.md: is larger than 256 KiB"),
+    ("setup file over 256 KiB", {"assisted-setups/skills/delta/references/notes.md": "x" * ((256 << 10) + 1)},
+     "delta/references/notes.md: is larger than 256 KiB"),
+    ("card over 256 KiB", {CARD: card(description="x" * (256 << 10))}, "delta.json: is larger than 256 KiB"),
+    ("over 200 files for the MCP server", {f"app-skills/common/gamma/references/r{i}.md": "x\n" for i in range(197)},
+     "the MCP server refuses the whole copy past 200"),
+    ("over 16 MiB for the MCP server", {f"app-skills/mcp/alpha/references/r{i}.md": "x" * (256 << 10) for i in range(64)},
+     "the MCP server refuses the whole copy past 16 MiB"),
     ("catalog name differs", {"plugins/sim/.claude-plugin/plugin.json": manifest("simulation")}, "names it simulation"),
     ("catalog source without ./", {".claude-plugin/marketplace.json": catalog(("core", "plugins/core"))}, "is not ./plugins/<folder>"),
     ("catalog source outside plugins/", {".claude-plugin/marketplace.json": catalog(("core", "./core"))}, "is not ./plugins/<folder>"),
@@ -252,6 +284,15 @@ class CheckTest(unittest.TestCase):
             with self.subTest(rule):
                 errors = check.check(self.kit(changes), *base)
                 self.assertTrue(any(expected in e for e in errors), f"{expected!r} not in {errors}")
+
+    def test_content_at_the_app_limits_passes(self):
+        """64 keys in a map, 256 KiB files, and for the MCP server 200 files of 16 MiB in all."""
+        kit = self.kit({HELPER: skill("helper", extra="metadata:\n" + "".join(f"  k{i}: v\n" for i in range(64)))})
+        served = [p for g in ("mcp", "common") for p in (kit / "app-skills" / g).rglob("*") if p.is_file()]
+        full, rest = divmod((16 << 20) - sum(p.stat().st_size for p in served), 256 << 10)
+        sizes = [256 << 10] * full + [rest] + [0] * (199 - full - len(served))
+        write(kit, {f"app-skills/common/gamma/references/r{i}.md": "x" * n for i, n in enumerate(sizes)})
+        self.assertEqual(check.check(kit), [])
 
     def test_version_raise_and_recorded_retirement_pass(self):
         rename = {"plugins/sim/skills/sim-tips/SKILL.md": None, "plugins/sim/skills/tips/SKILL.md": skill("tips"),
