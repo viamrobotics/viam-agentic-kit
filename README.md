@@ -8,7 +8,7 @@ The MCP server is part of the Viam app and is served at `https://app.viam.com/mc
 
 | Plugin | What it adds |
 | --- | --- |
-| `viam-agentic-kit` | The `viam` MCP server. The `viam-skills` skill, which has the assistant load the server's skills with `retrieve_skill`, starting with `using-viam`. The `obstacle-planner` subagent, which sets up motion-planning obstacles by following the server's `set-up-obstacles` skill. |
+| `viam-agentic-kit` | The `viam` MCP server. The `viam-skills` skill, which has the assistant load the server's skills with `retrieve_skill`, starting with `using-viam`. The `machine-troubleshooting` skill, which diagnoses an offline part, failed resource builds, module restart loops, and `viam-server`/`viam-agent` version mismatches. The `obstacle-planner` subagent, which sets up motion-planning obstacles by following the server's `set-up-obstacles` skill. |
 | `isaac-sim` | The same `viam` MCP server. The skills `workcell-design`, `episode-capture` and `isaac-sim-module`, for Viam's hosted Isaac Sim simulation and the policy-training scripts in [viam-labs/cosmos-tutorial](https://github.com/viam-labs/cosmos-tutorial), and the `visual-spatial` subagent. |
 | `mujoco-sim` | The same `viam` MCP server. The `mujoco-sim-cell` skill, which builds and tests a simulated robot cell from a prompt with the `viam-labs:mujoco-sim` MuJoCo module and runs `viam-server` on your computer; it needs `viam-server`, the `viam` CLI and `uv`. It lives in [viam-labs/viam-mujoco-sim](https://github.com/viam-labs/viam-mujoco-sim) under `plugin/`, next to the module whose release it pins. |
 

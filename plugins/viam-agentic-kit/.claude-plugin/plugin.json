@@ -1,7 +1,7 @@
 {
   "name": "viam-agentic-kit",
-  "version": "0.3.1",
-  "description": "Connects the Viam MCP server at https://app.viam.com/mcp, with a skill that loads the server's Viam skills and an agent that sets up motion-planning obstacles.",
+  "version": "0.4.0",
+  "description": "Connects the Viam MCP server at https://app.viam.com/mcp, with skills that load the server's Viam skills and that diagnose a misbehaving machine, and an agent that sets up motion-planning obstacles.",
   "author": {
     "name": "Viam",
     "url": "https://www.viam.com"
