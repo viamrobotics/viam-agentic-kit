@@ -70,4 +70,4 @@ Solution: Re-measure flange-to-gripper distance and patch the gripper frame `tra
 ## Troubleshooting: grasp lands short or long along approach axis
 
 Cause: Motion drives the gripper **frame origin**, while the physical grasp is ~60 mm further out along the gripper axis (fingertip band).
-Solution: Adjust `PICK_POSE` / `PLACE_POSE` z (or approach offset) by that distance along the approach direction. The UFactory pick-and-place setup's `scripts/compute_workspace.sh` uses `FINGERTIP_OFFSET=60` for the same reason.
+Solution: Adjust `PICK_POSE` / `PLACE_POSE` z (or approach offset) by that distance along the approach direction.
