@@ -1,6 +1,6 @@
 ---
 name: resource-notes
-description: How a resource's notes field (the builder Scratchpad) works and how to set or clear it. Use when the user asks to record a note, comment, reminder, or troubleshooting summary on a component, service, module, remote, trigger, process, package, or job, including a resource that comes from an imported fragment. The notes field is settable as a fragment overwrite; a fragment resource's name is not.
+description: Preview check for app PR 14698. How a resource's notes field (the builder Scratchpad) works and how to set or clear it. Use when the user asks to record a note, comment, reminder, or troubleshooting summary on a component, service, module, remote, trigger, process, package, or job, including a resource that comes from an imported fragment. The notes field is settable as a fragment overwrite; a fragment resource's name is not.
 ---
 
 # Resource notes (Scratchpad)
