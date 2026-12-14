@@ -60,6 +60,8 @@ BACKTICKED = re.compile(rf"`({SKILL_NAME})`")
 NAME_ARG = re.compile(r"""\bname["'`]?\s*[:=]?\s*["'`]([\w-]+)["'`]""")
 PATH_ARG = re.compile(r"""\bpath["'`]?\s*[:=]?\s*["'`]([^"'`\s]+)["'`]""")
 ADDRESS = re.compile(r"skill://viam/([\w-]+)(?:/([\w./-]*\w))?")
+# A shared reference's path, checked wherever the text has it: a skill can cite one in any wording.
+SHARED_PATH = re.compile(rf"{re.escape(SHARED_REFERENCES)}([\w./-]*\w)")
 
 # A link to a file at the root of the bucket the app reads, where the publish copies assisted-setups/images.
 IMAGE = re.compile(r"""https?://storage\.googleapis\.com/ai-assistant-assets/([^\s"'()<>`]+)""")
@@ -308,8 +310,7 @@ def check(kit: Path, base: str | None = None) -> list[str]:
             retired = f" (retired: {RETIRED_SKILLS[name]})" if name in RETIRED_SKILLS else ""
             return f"cites skill {name}, which is not available to {consumer}{retired}"
         target = gets[consumer][name]
-        if path is None or target is None or (consumer == ASSISTANT and path.startswith(SHARED_REFERENCES)
-                                              and f"{SHARED}/{path[len(SHARED_REFERENCES):]}" in published):
+        if path is None or target is None or SHARED_PATH.fullmatch(path):
             return None  # ponytail: the files of skills only in the app are unknown
         return None if path in target["files"] else f"cites {name}/{path}, which does not exist"
 
@@ -344,6 +345,12 @@ def check(kit: Path, base: str | None = None) -> list[str]:
             problem = next(filter(None, (follow(c, name, path) for c in consumers)), None)
             if problem:
                 err(p, problem)
+        for ref in SHARED_PATH.findall(text):
+            other = next((c for c in consumers if c != ASSISTANT), None)
+            if other:
+                err(p, f"cites {SHARED_REFERENCES}{ref}, which is not available to {other}")
+            elif f"{SHARED}/{ref}" not in published:
+                err(p, f"cites {SHARED_REFERENCES}{ref}, which is not in {SHARED}")
 
     # Under app-skills/
     for p in published:
