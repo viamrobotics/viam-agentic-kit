@@ -11,7 +11,7 @@ Load **`configure-frame`** when patching frames. Use `read_draft_config` first, 
 | Arm | `world` | `{ "x": 0, "y": 0, "z": 0 }` | `ov_degrees` `{ "x": 0, "y": 0, "z": 1, "th": 0 }` |
 | Gripper | **`so101-arm`** | `{ "x": 0, "y": 0, "z": 0 }` | same as arm |
 
-The arm base is the world origin. Axes and the SO-101 gripper's zero offset: `retrieve_skill` with `name` `frame-system` and `path` `references/arm-frames.md`.
+The arm base is the world origin. The axes are in "Coordinates" in `frame-system`, and the SO-101 gripper's zero offset in `retrieve_skill` with `name` `frame-system` and `path` `references/arm-frames.md`.
 
 Skip patching when `read_draft_config` already shows these frames on the arm and gripper.
 
