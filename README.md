@@ -28,6 +28,7 @@ All three plugins declare the server under the same key and URL, and a client wi
 | `app-skills/assistant/shared-references/` | Files the config assistant's skills read as `../shared-references/<file>`; not a skill |
 | `assisted-setups/skills/<setup>/` | An assisted setup's skill, which the config assistant serves |
 | `assisted-setups/skill-index/<setup>.json` | The setup's card in the app |
+| `assisted-setups/skill-index/<folder>/folder.json` | A folder of cards in the app: its name and description |
 | `assisted-setups/images/` | Images that setups and cards link |
 
 Each plugin folder is self-contained, and every file in it is a real file: Codex drops symlinks when it installs a plugin. Skills and agents name the server's tools by their bare names, such as `list_machines`, because the prefix a client puts in front of a tool depends on which plugin registered the server first.
@@ -199,6 +200,13 @@ The Viam app's config assistant runs the guided setups in `assisted-setups/`, ea
 - `assisted-setups/skills/<setup>/`: the `SKILL.md` the assistant loads after `run-assisted-setup`, and the files it reads by path, such as `references/`. Name the folder `assisted-setup-<what it sets up>`. The app strips the frontmatter and reads every file in the folder as text, so the folder holds no images. Files under `../shared-references/` are the config assistant's [shared references](#config-assistant-skills), which still ship with the app.
 - `assisted-setups/skill-index/<setup>.json`: the card. `id`, `name`, `skillReference` (the setup's folder name, by which the assistant loads it), `assistedSetupMessage`, `path` (`skills/<setup>`) and a `description` or `skillDescription` are required. Every other field the app reads, such as `auto_triggers`, must have the type it expects, and other fields are allowed. An optional `folder_path`, such as `"Courses/Viam 110"`, files the card in folders in the app's Assisted Setup list: each name between slashes is a folder inside the one before it, and a card without it stays at the top level. Each card has its own `id`, and two cards may point at one skill.
 - Images in `assisted-setups/images/`, which the publish copies to the bucket root. Link each as `https://storage.googleapis.com/ai-assistant-assets/<file>`.
+
+To group cards in the app's Assisted Setup list, put them in a directory under `assisted-setups/skill-index/`, such as `skill-index/courses/viam-110/`. Each directory is a folder in the list, and directories nest. A card directly in `skill-index/` stays at the top level. Directory names are URL-safe, so a folder gets its name and description from two files in it:
+
+- `folder.json`: `{"name": "Viam 110: Introduction to SLAM", "description": "folder.md"}`. `name` is required. `description` is optional and names a markdown file in the same directory. Other fields are allowed.
+- `folder.md`: the markdown the app shows on the folder's card (the first two lines) and at the top of the opened folder (all of it).
+
+A directory without a `folder.json` is shown under its directory name. A `folder.json` is not a card: the directory still needs at least one card in or below it.
 
 ## Publishing
 
