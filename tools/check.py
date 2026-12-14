@@ -48,6 +48,7 @@ RETIRED_PATTERNS = {
 
 FIELDS = ("name", "description", "license", "compatibility", "metadata", "allowed-tools")
 SKILL_NAME = r"[a-z0-9]+(?:-[a-z0-9]+)*"
+TOOL_NAMES = r"[a-z][a-z0-9_]*(?: [a-z][a-z0-9_]*)*"  # metadata.requires-tools: the tools a skill needs, for the app to check
 HOME = re.compile(r"(app-skills/(?:mcp|assistant|common)|assisted-setups/skills|plugins/([^/]+)/skills)/([^/]+)/SKILL\.md")
 GROUPS = ("app-skills/mcp", "app-skills/assistant", "app-skills/common")
 URL_SAFE = re.compile(r"[A-Za-z0-9._~-]+")
@@ -159,6 +160,8 @@ def frontmatter(text: str) -> tuple[dict, str | None]:
             target, label, parent, indent = fields, key, None, None
         if key in target:
             return {}, f"frontmatter has {label} twice"
+        if len(target) == 64:
+            return {}, f"frontmatter{f' {parent}' if pad else ''} has more than 64 keys: the app refuses a bigger map"
         if not value and not pad:
             fields[key], parent = {}, key  # a map follows; with nothing under it, the field has no value
             continue
@@ -232,6 +235,10 @@ def check(kit: Path, base: str | None = None) -> list[str]:
         if (kit / p).is_symlink():
             err(p, "is a symlink: Codex drops symlinks, so every file is a real file")
     published = [p for p in published if not (kit / p).is_symlink()]
+    for p in published:
+        if (p.startswith(("app-skills/", "assisted-setups/skills/", "assisted-setups/skill-index/"))
+                and (kit / p).stat().st_size > 256 << 10):
+            err(p, "is larger than 256 KiB: the app refuses a bigger file")
 
     # Skills, anywhere in the kit
     skills = {}
@@ -270,6 +277,11 @@ def check(kit: Path, base: str | None = None) -> list[str]:
                 err(p, f"name {name!r} is not lowercase letters, digits and single hyphens, at most 64 characters")
             if not (isinstance(description, str) and 0 < len(description) <= 1024):
                 err(p, "description is empty or longer than 1,024 characters")
+            requires = fields["metadata"].get("requires-tools") if isinstance(fields.get("metadata"), dict) else None
+            if requires is not None and not re.fullmatch(TOOL_NAMES, requires):
+                spaced = " ".join(re.split(r"[\s,]+", requires.strip(" ,")))
+                hint = f"; write {spaced!r}" if re.fullmatch(TOOL_NAMES, spaced) else ""
+                err(p, f"metadata.requires-tools {requires!r} is not tool names of lowercase letters, digits and underscores, separated by single spaces{hint}")
         skill["description"] = description if isinstance(description, str) else ""
     for folder in sorted({"/".join(p.split("/")[:i]) for p in published for i in range(3, p.count("/") + 1)}):
         if HOME.fullmatch(folder + "/SKILL.md") and folder not in skills:
@@ -344,6 +356,14 @@ def check(kit: Path, base: str | None = None) -> list[str]:
     if not any(s["home"] in GROUPS for s in skills.values()):
         err("app-skills", "has no skill, so a publish would point app-skills/current at an empty copy; "
                           "merge main into a branch from before the app skills moved in")
+    served = [p for p in published if p.startswith(("app-skills/mcp/", "app-skills/common/"))]
+    if len(served) > 200:
+        err("app-skills", f"app-skills/mcp and app-skills/common hold {len(served)} files: "
+                          "the MCP server refuses the whole copy past 200")
+    size = sum((kit / p).stat().st_size for p in served)
+    if size > 16 << 20:
+        err("app-skills", f"app-skills/mcp and app-skills/common hold {size:,} bytes: "
+                          "the MCP server refuses the whole copy past 16 MiB")
     names = ", ".join(sorted(gets[MCP])).encode()
     if len(names) > 880:
         err("app-skills", f"the MCP server's skill names take {len(names)} bytes joined with ', '; "
