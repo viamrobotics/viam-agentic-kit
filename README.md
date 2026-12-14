@@ -2,7 +2,7 @@
 
 Plugins that help an existing AI assistant use the [Viam MCP server](https://docs.viam.com/reference/mcp/) well.
 
-The MCP server is part of the Viam app and is served at `https://app.viam.com/mcp`. It exposes the Viam fleet API as MCP tools, and every tool runs with the signed-in user's own Viam permissions. Its `retrieve_skill` tool serves Viam's own skills, such as `using-viam` and `set-up-obstacles`. This repository contains no server code and no credentials. It packages the connection settings, skills and subagents as two installable plugins, and its one marketplace catalog lists them with a third, `mujoco-sim`, which stays in its module's repository. It also holds the [assisted setups](#assisted-setups) that the Viam app's config assistant runs, and copies of the [skills the MCP server serves](#mcp-server-skills) and of the [config assistant's own skills](#config-assistant-skills).
+The MCP server is part of the Viam app and is served at `https://app.viam.com/mcp`. It exposes the Viam fleet API as MCP tools, and every tool runs with the signed-in user's own Viam permissions. Its `retrieve_skill` tool serves Viam's own skills, such as `using-viam` and `set-up-obstacles`. This repository contains no server code and no credentials. It packages the connection settings, skills and subagents as two installable plugins, and its one marketplace catalog lists them with a third, `mujoco-sim`, which stays in its module's repository. It also holds the [assisted setups](#assisted-setups) that the Viam app's config assistant runs, the [skills the MCP server serves](#mcp-server-skills), the [config assistant's own skills](#config-assistant-skills) and the [skills both serve](#common-skills).
 
 ## Plugins
 
@@ -23,8 +23,8 @@ All three plugins declare the server under the same key and URL, and a client wi
 | `plugins/<plugin>/.mcp.json` | The `viam` server: `https://app.viam.com/mcp` over Streamable HTTP, no headers, no secrets |
 | `plugins/<plugin>/skills/<skill>/SKILL.md` | [Agent Skills](https://agentskills.io/specification) |
 | `plugins/<plugin>/agents/<agent>.md` | [Claude Code subagents](https://code.claude.com/docs/en/sub-agents) |
-| `app-skills/mcp/<skill>/` | A skill the MCP server serves with `retrieve_skill`, copied from the Viam app |
-| `app-skills/assistant/<skill>/` | One of the config assistant's own skills, copied from the Viam app |
+| `app-skills/mcp/<skill>/` | A skill the MCP server serves with `retrieve_skill` |
+| `app-skills/assistant/<skill>/` | One of the config assistant's own skills |
 | `app-skills/common/<skill>/` | A skill both the MCP server and the config assistant serve |
 | `app-skills/assistant/shared-references/` | Old files that no skill reads, kept for chats that loaded them until a later merge deletes them; not a skill |
 | `assisted-setups/skills/<setup>/` | An assisted setup's skill, which the config assistant serves |
@@ -174,24 +174,13 @@ Verified on Linux with the files in this repository, each client with an empty c
 
 `app-skills/mcp/<skill>/` holds the skills the MCP server serves with `retrieve_skill`: `using-viam`, `set-up-obstacles`, `resource-notes` and `deploy-ml-model`.
 
-For now the server serves the copy built into the Viam app, from `skills/catalog` in the app's repository, and these skills are changed there. The [publish](#publishing) copies `app-skills/` to the bucket, but nothing reads it there yet, and this copy only mirrors the app's, byte for byte, until the server loads its skills from the bucket. To copy the app's again, from a checkout of the app in `../app`:
-
-```sh
-git -C ../app fetch origin main && git -C ../app rev-parse FETCH_HEAD:skills/catalog &&
-rm -r app-skills/mcp && mkdir app-skills/mcp && git -C ../app archive FETCH_HEAD:skills/catalog | tar -x -C app-skills/mcp
-```
-
-Once that is committed, `git rev-parse HEAD:app-skills/mcp` prints the id the first line printed when every name, path and byte matches.
+The server loads these and the [common skills](#common-skills) from the copy the [publish](#publishing) puts in the bucket, so they change here.
 
 ## Config assistant skills
 
 `app-skills/assistant/<skill>/` holds the config assistant's own skills: `configure-frame`, `edit-obstacle`, `machine-shell-diagnostics`, `resource-notes` and `run-assisted-setup`. `app-skills/assistant/shared-references/` is the only folder there without a `SKILL.md`. It holds what these skills and the assisted setups read before their shared text moved to [common skills](#common-skills). No skill reads it now; it stays so that chats that loaded the old text keep working, until a later merge deletes it, and the check does not read it.
 
-For now the assistant serves the copy built into the Viam app, from `inference/templates/assistant/skills` in the app's repository, and these skills are changed there. The [publish](#publishing) copies them to the bucket, but nothing reads them there yet. Until the assistant loads its skills from the bucket, this copy only mirrors the app's:
-
-- Each `SKILL.md`'s frontmatter holds what the skill list in the app's `inference/assistant_skills.go` holds for that skill: its name, its description, `MachineOnly` as `metadata.machine-only: "true"`, and `RequiresTools` as `metadata.requires-tools`. Other fields of the app file's own frontmatter, which the app ignores, stay as they are.
-- The text after the frontmatter is the app file's text after its own frontmatter, byte for byte. `configure-frame.md` has none, so the whole file follows the kit's frontmatter.
-- Every other file is the app's, byte for byte.
+The assistant loads these and the [common skills](#common-skills) from the same copy in the bucket, so they change here. It reads each skill's name, description, `metadata.machine-only` and `metadata.requires-tools` from its `SKILL.md` frontmatter.
 
 ## Common skills
 
@@ -233,4 +222,4 @@ A published skill name is never reused. To retire or rename a skill, add its old
 
 ## Keeping the kit in step with the server
 
-Tool names, inputs, and outputs are defined by the server and are not copied into this repository. The skills it serves are mirrored in [`app-skills/mcp`](#mcp-server-skills). When the server changes, update the plugin skills and agents that name its tools and raise each changed plugin's `version`. The full tool catalog is in the [MCP server reference](https://docs.viam.com/reference/mcp/). The catalog changes only when a plugin is added, renamed, or moved.
+Tool names, inputs, and outputs are defined by the server and are not copied into this repository. The skills it serves are in [`app-skills/mcp`](#mcp-server-skills) and [`app-skills/common`](#common-skills). When the server changes, update the plugin skills and agents that name its tools and raise each changed plugin's `version`. The full tool catalog is in the [MCP server reference](https://docs.viam.com/reference/mcp/). The catalog changes only when a plugin is added, renamed, or moved.
