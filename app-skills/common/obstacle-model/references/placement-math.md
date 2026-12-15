@@ -4,7 +4,7 @@ Sizes and positions for obstacle components. Every example is the `attributes` o
 
 ## Coordinates
 
-Positions are measured from the arm base, as "Coordinates" in `frame-system` describes: the world origin is the arm base, and forward, back, left and right mean +x, -x, +y and -y.
+Positions are measured from the arm base, as "Coordinates" in `frame-system` describes: forward, back, left and right mean +x, -x, +y and -y. The formulas and examples below assume the arm's frame is `parent: "world"` with zero translation and the identity orientation. For any other arm frame, convert each obstacle's center and orientation into world coordinates as that section says.
 
 - A frame's `translation` is the obstacle's center (with no `translation` inside the geometry). Anything standing on the table has its center at z = height / 2 above the table surface.
 - A box's `x` runs front to back, `y` left to right, `z` bottom to top, when its orientation is the identity.
