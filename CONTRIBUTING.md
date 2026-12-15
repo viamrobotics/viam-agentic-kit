@@ -27,7 +27,7 @@ Every skill follows these rules:
 - Knowledge that several skills share is its own skill in `app-skills/common`, which they cite by name and path. No file is shared by relative path or symlink.
 - Skill names are public. To rename or remove a published skill, add its old name to `RETIRED_SKILLS` in `tools/check.py` with the reason. A retired name is never used again.
 
-The MCP server and the config assistant serve `app-skills/` from what this repository [publishes](README.md#publishing), so those skills change here and nowhere else. The app still compiles in an old copy of the assistant's skills, in `inference/templates/assistant/skills`, but serves it only when it runs with `--assistant-app-skills=false`: don't change it.
+The MCP server and the config assistant serve `app-skills/` from what this repository [publishes](README.md#publishing), so those skills change here and nowhere else.
 
 ## Write the skill
 
