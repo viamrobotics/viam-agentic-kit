@@ -9,7 +9,7 @@ The Viam MCP server (`https://app.viam.com/mcp`) serves Viam's skills itself, ne
 
 1. Before your first Viam task in a session, call `retrieve_skill` with `name` `using-viam`. It explains how a Viam fleet is organized, which interface to use for a job, and the common workflows, and it lists the server's other skills.
 2. When a task matches one of those skills, load it by name before acting: for example, `retrieve_skill` with `name` `set-up-obstacles` before adding or changing a collision obstacle. The tool's own description lists every skill the server serves.
-3. A skill links its reference files by relative path. Load one with `retrieve_skill`, the same `name`, and that path as `path`.
+3. A skill links its own files by relative path. Load one with `retrieve_skill`, the same `name`, and that path as `path`. A file of another skill is named with that skill: pass that skill's `name`.
 
 Follow a loaded skill as you would an installed one. Skills name the server's tools by their bare names, such as `list_machines`.
 
