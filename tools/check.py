@@ -54,6 +54,8 @@ TOOL_NAMES = r"[a-z][a-z0-9_]*(?: [a-z][a-z0-9_]*)*"  # metadata.requires-tools:
 HOME = re.compile(r"(app-skills/(?:mcp|assistant|common)|assisted-setups/skills|plugins/([^/]+)/skills)/([^/]+)/SKILL\.md")
 GROUPS = ("app-skills/mcp", "app-skills/assistant", "app-skills/common")
 URL_SAFE = re.compile(r"[A-Za-z0-9._~-]+")
+INDEX = "assisted-setups/skill-index"
+FOLDER_FILE = "folder.json"  # in a folder of cards: the folder's name in the app's list, and the markdown file with its description
 MCP, ASSISTANT = "the MCP server", "the config assistant"
 
 # A citation: a known skill name in backticks, a retrieve_skill call's quoted name and path, or a skill://viam/ address.
@@ -329,8 +331,36 @@ def check(kit: Path, base: str | None = None) -> list[str]:
                     err(f"{s['folder']}/{f}", "is not UTF-8")
     readers += [(p, read(p), [f"{p.split('/')[1]} plugin users"]) for p in published
                 if re.fullmatch(r"plugins/[^/]+/agents/[^/]+\.md", p)]
-    index_files = [p for p in published if p.startswith("assisted-setups/skill-index/") and p.lower().endswith(".json")]
+    index_json = [p for p in published if p.startswith(INDEX + "/") and p.lower().endswith(".json")]
+    folder_files = [p for p in index_json if p.rsplit("/", 1)[1] == FOLDER_FILE]
+    index_files = [p for p in index_json if p not in folder_files]
     readers += [(p, read(p), []) for p in index_files]  # a setup's card and the description the assistant reads
+    for p in folder_files:
+        folder = p.rsplit("/", 1)[0]
+        if folder == INDEX:
+            err(p, "is at the top of skill-index, which is not a folder: the app ignores it")
+            continue
+        if not any(q.startswith(folder + "/") for q in index_files):
+            err(p, "has no card in or below its folder, so the app never shows the folder")
+        try:
+            entry = json.loads(read(p), parse_constant=not_json)
+        except ValueError as e:
+            err(p, f"cannot be read as JSON: {e}")
+            continue
+        if not isinstance(entry, dict):
+            err(p, "is not a JSON object")
+            continue
+        if not nonempty(entry.get("name")):
+            err(p, "name is not a non-empty string, so the app shows the folder under its directory's name, without a description")
+        description = entry.get("description")
+        if description is None:
+            continue
+        if not (isinstance(description, str) and URL_SAFE.fullmatch(description) and description.endswith(".md")):
+            err(p, f"description {description!r} is not the name of a .md file next to it, such as folder.md")
+        elif f"{folder}/{description}" not in published:
+            err(p, f"description names {description}, which is not in {folder}")
+        else:
+            readers.append((f"{folder}/{description}", read(f"{folder}/{description}"), []))  # the app renders its links and images
     images = {p[len("assisted-setups/images/"):] for p in published if p.startswith("assisted-setups/images/")}
     known = {s["name"] for s in skills.values()} | APP_ASSISTANT_SKILLS | set(RETIRED_SKILLS)
     for p, text, consumers in readers:
@@ -363,14 +393,14 @@ def check(kit: Path, base: str | None = None) -> list[str]:
     if not any(s["home"] in GROUPS for s in skills.values()):
         err("app-skills", "has no skill, so a publish would point app-skills/current at an empty copy; "
                           "merge main into a branch from before the app skills moved in")
-    served = [p for p in published if p.startswith(("app-skills/mcp/", "app-skills/common/"))]
+    served = [p for p in published if p.startswith(tuple(f"{g}/" for g in GROUPS))]  # the app reads all three in one load
     if len(served) > 200:
-        err("app-skills", f"app-skills/mcp and app-skills/common hold {len(served)} files: "
-                          "the MCP server refuses the whole copy past 200")
+        err("app-skills", f"app-skills/mcp, app-skills/assistant and app-skills/common hold {len(served)} files: "
+                          "the app refuses the whole copy past 200")
     size = sum((kit / p).stat().st_size for p in served)
     if size > 16 << 20:
-        err("app-skills", f"app-skills/mcp and app-skills/common hold {size:,} bytes: "
-                          "the MCP server refuses the whole copy past 16 MiB")
+        err("app-skills", f"app-skills/mcp, app-skills/assistant and app-skills/common hold {size:,} bytes: "
+                          "the app refuses the whole copy past 16 MiB")
     names = ", ".join(sorted(gets[MCP])).encode()
     if len(names) > 880:
         err("app-skills", f"the MCP server's skill names take {len(names)} bytes joined with ', '; "
