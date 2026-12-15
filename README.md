@@ -173,7 +173,7 @@ Verified on Linux with the files in this repository, each client with an empty c
 
 ## MCP server skills
 
-`app-skills/mcp/<skill>/` holds the skills the MCP server serves with `retrieve_skill`: `using-viam`, `set-up-obstacles`, `resource-notes` and `deploy-ml-model`.
+`app-skills/mcp/<skill>/` holds the skills the MCP server serves with `retrieve_skill`: `using-viam`, `set-up-obstacles`, `resource-notes` and `deploy-ml-model`. `set-up-obstacles/references/fragments.md` only points to the copy in `obstacle-model`: the `using-viam` skill that the `viam` CLI installs, from version 1.19.0, still asks for the old path, so keep the file.
 
 The server loads these and the [common skills](#common-skills) from the copy the [publish](#publishing) puts in the bucket, so they change here.
 
