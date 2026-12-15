@@ -184,11 +184,11 @@ Once that is committed, `git rev-parse HEAD:app-skills/mcp` prints the id the fi
 
 ## Config assistant skills
 
-`app-skills/assistant/<skill>/` holds the config assistant's own skills: `configure-frame`, `edit-obstacle`, `machine-shell-diagnostics`, `resource-notes` and `run-assisted-setup`. `app-skills/assistant/shared-references/` holds the files that these skills and the assisted setups read as `../shared-references/<file>`. It is the only folder there without a `SKILL.md`, and the check reads its files as it reads a skill's.
+`app-skills/assistant/<skill>/` holds the config assistant's own skills: `configure-frame`, `edit-obstacle`, `machine-shell-diagnostics`, `resource-notes` and `run-assisted-setup`, and Try Viam's: `try-module-edits` and the four `try-task-*` skills. A skill with `metadata.try-only: "true"` is listed and loaded only in a Try Viam session. `app-skills/assistant/shared-references/` holds the files that these skills and the assisted setups read as `../shared-references/<file>`. It is the only folder there without a `SKILL.md`, and the check reads its files as it reads a skill's.
 
 For now the assistant serves the copy built into the Viam app, from `inference/templates/assistant/skills` in the app's repository, and these skills are changed there. The [publish](#publishing) copies them to the bucket, but nothing reads them there yet. Until the assistant loads its skills from the bucket, this copy only mirrors the app's:
 
-- Each `SKILL.md`'s frontmatter holds what the skill list in the app's `inference/assistant_skills.go` holds for that skill: its name, its description, `MachineOnly` as `metadata.machine-only: "true"`, and `RequiresTools` as `metadata.requires-tools`. Other fields of the app file's own frontmatter, which the app ignores, stay as they are.
+- Each `SKILL.md`'s frontmatter holds what the skill list in the app's `inference/assistant_skills.go` holds for that skill: its name, its description, `MachineOnly` as `metadata.machine-only: "true"`, `TryOnly` as `metadata.try-only: "true"`, and `RequiresTools` as `metadata.requires-tools`. Other fields of the app file's own frontmatter, which the app ignores, stay as they are.
 - The text after the frontmatter is the app file's text after its own frontmatter, byte for byte. `configure-frame.md` has none, so the whole file follows the kit's frontmatter.
 - Every other file is the app's, byte for byte.
 
@@ -224,7 +224,7 @@ Run `python3 tools/check.py` before opening a pull request; CI runs the same che
 
 A pull request that changes `plugins/`, the catalog, the install check or a pinned client version also installs every plugin in the catalog on Claude Code and on Codex, each from an empty configuration directory, and fails when a plugin does not install, when a client does not list a skill that the plugin's folder holds, or when the `viam` server is not registered exactly once with every plugin installed. `claude plugin details` lists every skill folder whether or not the skill loads, so on Claude Code the check proves the install and the folders, not that each skill loads; Codex lists only the skills it loads. A plugin that lives in another repo, such as `mujoco-sim`, only warns. Nothing signs in to Viam and no model is called. CI pins both clients' versions at the top of `.github/workflows/check.yml`; raising one is an ordinary pull request. `python3 tools/check_install.py` runs the same check with the `claude` and `codex` on your PATH and leaves your own configuration alone; `python3 tools/test_check_install.py` tests it with recorded client output.
 
-A published skill name is never reused. To retire or rename a skill, add its old name to `RETIRED_SKILLS` in `tools/check.py`, which also lists retired text and, until they move into the kit, the config assistant's skills that are only in the app.
+A published skill name is never reused. To retire or rename a skill, add its old name to `RETIRED_SKILLS` in `tools/check.py`, which also lists retired text and any config assistant skills that are only in the app (none now).
 
 ## Keeping the kit in step with the server
 

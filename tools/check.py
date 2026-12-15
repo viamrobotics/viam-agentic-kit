@@ -19,8 +19,8 @@ import sys
 import unicodedata
 from pathlib import Path
 
-# Config assistant skills that are only in the app, until they move into app-skills/assistant: Try Viam's (viamrobotics/app#14660).
-APP_ASSISTANT_SKILLS = {"try-module-edits", "try-task-palletize", "try-task-pick-and-place", "try-task-sort-by-colour", "try-task-stack-blocks"}
+# Config assistant skills that are only in the app, until they move into app-skills/assistant. None now.
+APP_ASSISTANT_SKILLS: set[str] = set()
 # Not a skill: files every config assistant skill can load by path, as ../shared-references/<file>, until APP-18846.
 SHARED, SHARED_REFERENCES = "app-skills/assistant/shared-references", "../shared-references/"
 VIAM_MCP = {"viam": {"type": "http", "url": "https://app.viam.com/mcp"}}  # every plugin's .mcp.json declares it
