@@ -4,6 +4,8 @@ Plugins that help an existing AI assistant use the [Viam MCP server](https://doc
 
 The MCP server is part of the Viam app and is served at `https://app.viam.com/mcp`. It exposes the Viam fleet API as MCP tools, and every tool runs with the signed-in user's own Viam permissions. Its `retrieve_skill` tool serves Viam's own skills, such as `using-viam` and `set-up-obstacles`. This repository contains no server code and no credentials. It packages the connection settings, skills and subagents as two installable plugins, and its one marketplace catalog lists them with a third, `mujoco-sim`, which stays in its module's repository. It also holds the [assisted setups](#assisted-setups) that the Viam app's config assistant runs, the [skills the MCP server serves](#mcp-server-skills), the [config assistant's own skills](#config-assistant-skills) and the [skills both serve](#common-skills).
 
+To add or change a skill, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Plugins
 
 | Plugin | What it adds |
@@ -230,4 +232,4 @@ A published skill name is never reused. To retire or rename a skill, add its old
 
 ## Keeping the kit in step with the server
 
-Tool names, inputs, and outputs are defined by the server and are not copied into this repository. The skills it serves are in [`app-skills/mcp`](#mcp-server-skills) and [`app-skills/common`](#common-skills). When the server changes, update the plugin skills and agents that name its tools and raise each changed plugin's `version`. The full tool catalog is in the [MCP server reference](https://docs.viam.com/reference/mcp/). The catalog changes only when a plugin is added, renamed, or moved.
+Tool names, inputs, and outputs are defined by the server and are not copied into this repository. The skills it serves are in [`app-skills/mcp`](#mcp-server-skills) and [`app-skills/common`](#common-skills). When an app change renames or removes a tool, or changes its inputs, update every skill, assisted setup and agent here that uses it, right after that change is in production. Raise each changed plugin's `version`, and add a renamed or removed tool's old name to `RETIRED_PATTERNS` in `tools/check.py`. [CONTRIBUTING.md](CONTRIBUTING.md#tools) has the rules. The full tool catalog is in the [MCP server reference](https://docs.viam.com/reference/mcp/). The catalog changes only when a plugin is added, renamed, or moved.
