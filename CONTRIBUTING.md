@@ -1,6 +1,6 @@
 # Contributing
 
-Anyone at Viam can add or change a skill in this repository. This guide says where a skill goes, how to add each kind, how to try a change, and what happens once it merges. The [README](README.md) has the details.
+Anyone at Viam can add or change a skill in this repository. The [README](README.md) has the details.
 
 ## Where a skill goes
 
@@ -90,8 +90,6 @@ In the text:
 6. Add the skill to the plugin's row in the README's [Plugins](README.md#plugins) table, and to the plugin's `description` in `plugin.json` if that lists what the plugin adds.
 7. [Try it](#try-a-change), then open a pull request.
 
-A new plugin also needs its `.claude-plugin/plugin.json`, a `.mcp.json` that declares the `viam` server exactly as the other plugins do, an entry in `.claude-plugin/marketplace.json`, and a row in the README's Plugins table.
-
 ## Tools
 
 Tools reach production with the app's deploy, scheduled for 10:00 ET on weekdays, but a skill goes live minutes after its merge. So:
@@ -108,8 +106,6 @@ Tools reach production with the app's deploy, scheduled for 10:00 ET on weekdays
 3. About a minute after the run, the MCP server and the config assistant there serve your skills, and within six minutes the assistant has your assisted setups.
 
 Prefer your own app pull request's preview. An app pull request gets a preview from the `Deploy` label; if you have none, open a draft one with that label. Once you publish to it, its preview reads your copy instead of `staging`. `staging` is what app.viam.dev, every preview without its own copy, and local development read, until the next run or merge publishes to it.
-
-An app you run on your computer can read `app-skills/` from your checkout instead. Set its `--mcp-skills` flag to the checkout's absolute path; in the app's Docker stack, mount the checkout into the `webserver` container and set `MCP_SKILLS` to its path there. The app reads the folder once, at start.
 
 **Plugins:** `claude --plugin-dir plugins/<plugin>` loads a plugin from your checkout for one Claude Code session.
 
