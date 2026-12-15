@@ -52,7 +52,7 @@ metadata:
 In the text:
 
 - Name tools by their bare names, such as `read_machine_config`: the prefix a client puts in front of a tool depends on the client. Use only current names; see [Tools](#tools).
-- Under `app-skills/`, name only tools that every product serving the skill offers, even in passing or in an example. Each product leaves out a whole skill whose files name a tool it doesn't offer, and the check can't see this. In the chats where the config assistant serves skills, on a machine or a fragment, it has no tool that acts across an organization, such as `list_machines`, and it never has `set_machine_config`. The MCP server has no `web_search`.
+- Under `app-skills/`, name only tools that every product serving the skill offers, even in passing or in an example. Each product leaves out a whole skill whose files name a tool that is in production but that the product doesn't offer, and the check can't see this. In the chats where the config assistant serves skills, on a machine or a fragment, it has no tool that acts across an organization, such as `list_machines`, and it never has `set_machine_config`. The MCP server has no `web_search`.
 - Cite another skill by its name in backticks, and one of its files by name and path: `retrieve_skill` with `name` `obstacle-model` and `path` `references/placement-math.md`. Cite only skills that all of your skill's readers get: a common skill cites no product's own skill.
 - Link the skill's own files by relative path, such as `[references/setup.md](references/setup.md)`. The check doesn't follow these links, so make sure each file exists.
 - Under `app-skills/`, a skill holds only markdown files with LF line endings, each at most 256 KiB.
