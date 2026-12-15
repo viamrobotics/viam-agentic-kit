@@ -30,7 +30,7 @@ The table is a box whose top face is the table surface. Default, a 1200 × 800 �
 ```
 
 - `translation.z = -(thickness / 2)` puts the box below the table surface, so its top face lands at world z = 0. On a pedestal P mm tall, `translation.z = -P - thickness / 2`.
-- The default is a placeholder until measured. Add it, then ask the user for the table's real length, width and thickness and whether the arm base is centered on it, and change the box to match. With measured length `L` along the arm's x axis, width `W` along its y axis and thickness `T`: box `x: L, y: W, z: T`. `L` is the table's long side only when the arm faces along it: a 1200 × 800 mm table with the arm facing across it is `x: 800, y: 1200`.
+- The default is a placeholder until measured. With measured length `L` along the arm's x axis, width `W` along its y axis and thickness `T`: box `x: L, y: W, z: T`. `L` is the table's long side only when the arm faces along it: a 1200 × 800 mm table with the arm facing across it is `x: 800, y: 1200`.
 - An arm that is not centered on the table: with `b` the distance from the arm base's center to the back (-x) edge and `a` the distance to the left (+y) edge, `translation.x = L/2 - b` and `translation.y = a - W/2`. For an arm 200 mm in from the back edge of a 1200 mm table, centered left to right: `translation.x = 600 - 200 = 400`, `translation.y = 0`.
 - A machine that already has a table obstacle with a `frame.parent`, its own or from a fragment, needs that table changed rather than a second one; `read_machine_config` shows both kinds.
 
