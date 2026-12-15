@@ -178,10 +178,11 @@ CASES = [
     ("setup file over 256 KiB", {"assisted-setups/skills/delta/references/notes.md": "x" * ((256 << 10) + 1)},
      "delta/references/notes.md: is larger than 256 KiB"),
     ("card over 256 KiB", {CARD: card(description="x" * (256 << 10))}, "delta.json: is larger than 256 KiB"),
-    ("over 200 files for the MCP server", {f"app-skills/common/gamma/references/r{i}.md": "x\n" for i in range(197)},
-     "the MCP server refuses the whole copy past 200"),
-    ("over 16 MiB for the MCP server", {f"app-skills/mcp/alpha/references/r{i}.md": "x" * (256 << 10) for i in range(64)},
-     "the MCP server refuses the whole copy past 16 MiB"),
+    ("over 200 files for the app", {f"app-skills/{s}/references/r{i}.md": "x\n" for s in ("mcp/alpha", "assistant/notes") for i in range(98)},
+     "the app refuses the whole copy past 200"),
+    ("over 16 MiB for the app", {f"app-skills/{s}/references/r{i}.md": "x" * (256 << 10)
+                                 for s in ("mcp/alpha", "assistant/notes") for i in range(32)},
+     "the app refuses the whole copy past 16 MiB"),
     ("catalog name differs", {"plugins/sim/.claude-plugin/plugin.json": manifest("simulation")}, "names it simulation"),
     ("catalog source without ./", {".claude-plugin/marketplace.json": catalog(("core", "plugins/core"))}, "is not ./plugins/<folder>"),
     ("catalog source outside plugins/", {".claude-plugin/marketplace.json": catalog(("core", "./core"))}, "is not ./plugins/<folder>"),
@@ -284,9 +285,9 @@ class CheckTest(unittest.TestCase):
                 self.assertTrue(any(expected in e for e in errors), f"{expected!r} not in {errors}")
 
     def test_content_at_the_app_limits_passes(self):
-        """64 keys in a map, 256 KiB files, and for the MCP server 200 files of 16 MiB in all."""
+        """64 keys in a map, 256 KiB files, and for the app 200 files of 16 MiB in all."""
         kit = self.kit({HELPER: skill("helper", extra="metadata:\n" + "".join(f"  k{i}: v\n" for i in range(64)))})
-        served = [p for g in ("mcp", "common") for p in (kit / "app-skills" / g).rglob("*") if p.is_file()]
+        served = [p for g in ("mcp", "assistant", "common") for p in (kit / "app-skills" / g).rglob("*") if p.is_file()]
         full, rest = divmod((16 << 20) - sum(p.stat().st_size for p in served), 256 << 10)
         sizes = [256 << 10] * full + [rest] + [0] * (199 - full - len(served))
         write(kit, {f"app-skills/common/gamma/references/r{i}.md": "x" * n for i, n in enumerate(sizes)})

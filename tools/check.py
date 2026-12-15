@@ -366,14 +366,14 @@ def check(kit: Path, base: str | None = None) -> list[str]:
     if not any(s["home"] in GROUPS for s in skills.values()):
         err("app-skills", "has no skill, so a publish would point app-skills/current at an empty copy; "
                           "merge main into a branch from before the app skills moved in")
-    served = [p for p in published if p.startswith(("app-skills/mcp/", "app-skills/common/"))]
+    served = [p for p in published if p.startswith(tuple(f"{g}/" for g in GROUPS))]  # the app reads all three in one load
     if len(served) > 200:
-        err("app-skills", f"app-skills/mcp and app-skills/common hold {len(served)} files: "
-                          "the MCP server refuses the whole copy past 200")
+        err("app-skills", f"app-skills/mcp, app-skills/assistant and app-skills/common hold {len(served)} files: "
+                          "the app refuses the whole copy past 200")
     size = sum((kit / p).stat().st_size for p in served)
     if size > 16 << 20:
-        err("app-skills", f"app-skills/mcp and app-skills/common hold {size:,} bytes: "
-                          "the MCP server refuses the whole copy past 16 MiB")
+        err("app-skills", f"app-skills/mcp, app-skills/assistant and app-skills/common hold {size:,} bytes: "
+                          "the app refuses the whole copy past 16 MiB")
     names = ", ".join(sorted(gets[MCP])).encode()
     if len(names) > 880:
         err("app-skills", f"the MCP server's skill names take {len(names)} bytes joined with ', '; "
