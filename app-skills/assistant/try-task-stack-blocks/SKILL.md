@@ -29,4 +29,4 @@ Stacking needs at least two blocks. If the scene has only one, say so in one sen
 
 ## Finish
 
-One sentence on the tower's height. Offer sorting by colour next.
+One sentence on the tower's height. Offer sorting by color next.

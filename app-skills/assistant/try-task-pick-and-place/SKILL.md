@@ -31,4 +31,4 @@ If the scene lacks a block to pick up, say so in one sentence and ask the visito
 
 ## Finish
 
-One sentence on what moved. Offer palletizing, sorting by colour or block stacking next.
+One sentence on what moved. Offer palletizing, sorting by color or block stacking next.
