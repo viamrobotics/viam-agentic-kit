@@ -72,7 +72,7 @@ In the text:
    - `assistedSetupMessage`, the message the card sends to the assistant to start the setup, such as `Launch skill ` and the folder's name
    - a `skillDescription` or a `description` that says when to use the setup: the assistant offers it in machine and fragment chats by that text
 
-   `auto_triggers` offers the setup when someone adds a matching model or fragment, and `requiresTools` names tools without which the assistant doesn't offer it. If you start from an existing card, rewrite or delete every field you copied: the check doesn't notice one that still describes the other setup.
+   `auto_triggers` offers the setup when someone adds a matching model or fragment, and `requiresTools` names tools without which the assistant doesn't offer it. If you start from an existing card, rewrite or delete every field you copied: the check doesn't notice one that still describes the other setup. To show the card in a folder of the app's list, put it in a directory under `skill-index/`: see [Assisted setups](README.md#assisted-setups).
 3. Put images in `assisted-setups/images/` and link each as `https://storage.googleapis.com/ai-assistant-assets/<file>`. Give a changed image a new name: the old one can stay cached for up to an hour, and only a merge to `main` replaces an image.
 4. For facts the setup shares with other skills, cite the skill that holds them, such as `frame-system` or `obstacle-model`, by name and path.
 5. [Try it in the app](#try-a-change), then open a pull request.
