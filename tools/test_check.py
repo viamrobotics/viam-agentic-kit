@@ -19,6 +19,10 @@ HELPER = "plugins/core/skills/helper/SKILL.md"
 ALPHA = "app-skills/mcp/alpha/SKILL.md"
 DELTA = "assisted-setups/skills/delta/SKILL.md"
 CARD = "assisted-setups/skill-index/delta.json"
+PAGE_2 = "assisted-setups/skill-index/delta-page-2.json"
+FOLDER = "assisted-setups/skill-index/courses/delta/folder.json"
+FOLDER_TEXT = "assisted-setups/skill-index/courses/delta/folder.md"
+FOLDER_CARD = "assisted-setups/skill-index/courses/delta/page-3.json"
 SHARED = "app-skills/assistant/shared-references/frame-config.md"
 PICTURE = "https://storage.googleapis.com/ai-assistant-assets/delta.webp"
 
@@ -50,7 +54,7 @@ def catalog(*sources):
     return json.dumps({"name": "viam", "owner": {"name": "Viam"}, "plugins": [{"name": n, "source": s} for n, s in sources]})
 
 
-# A small kit that passes: two plugins, a skill in each app-skills group and an assisted setup with two cards.
+# A small kit that passes: two plugins, a skill in each app-skills group and an assisted setup with three cards, one in a folder.
 GOOD = {
     ".claude-plugin/marketplace.json": catalog(("core", "./plugins/core"), ("sim", "./plugins/sim"),
                                                ("remote", {"source": "git-subdir", "url": "https://github.com/viam-labs/remote.git",
@@ -71,13 +75,16 @@ GOOD = {
                                            '  requires-tools: retrieve_skill read_machine_config\n'),
     "app-skills/mcp/alpha/references/notes.md": "Notes.\n",
     "app-skills/mcp/notes/SKILL.md": skill("notes"),
-    "app-skills/assistant/notes/SKILL.md": skill("notes", "Use `edit-obstacle`, or call `retrieve_skill` with name `delta` "
-                                                 "and path `../shared-references/frame-config.md`."),
-    SHARED: "Frames. For obstacles, load `edit-obstacle`.\n",
+    "app-skills/assistant/notes/SKILL.md": skill("notes", "Use `edit-obstacle`, or call `retrieve_skill` with name `gamma`."),
+    SHARED: "Frames. Old chats still load this; see ../shared-references/gone.md and `alpha`.\n",  # no longer read
     "app-skills/common/gamma/SKILL.md": skill("gamma", description="'Facts: both products'"),
-    DELTA: skill("delta", f"Load `run-assisted-setup`, then `notes`. ![The cell]({PICTURE}) Frames: `../shared-references/frame-config.md`."),
+    DELTA: skill("delta", f"Load `run-assisted-setup`, then `notes`. ![The cell]({PICTURE})"),
     CARD: card(),
-    "assisted-setups/skill-index/delta-page-2.json": card(id="delta-2", path="./skills/delta/", auto_triggers=None),
+    PAGE_2: card(id="delta-2", path="./skills/delta/", auto_triggers=None),
+    "assisted-setups/skill-index/courses/folder.json": json.dumps({"name": "Courses"}),
+    FOLDER: json.dumps({"name": "Delta 110: The Course", "description": "folder.md", "unknownField": 1}),
+    FOLDER_TEXT: f"Do the pages **in order**. ![The cell]({PICTURE})\n",
+    FOLDER_CARD: card(id="delta-page-3"),
     "assisted-setups/images/delta.webp": b"RIFF\x10\x00\x00\x00WEBPVP8 ",
 }
 
@@ -135,17 +142,13 @@ CASES = [
     ("misspelled name in a call", {HELPER: skill("helper", 'Call retrieve_skill({"name": "using-vaim"}).')}, "cites skill using-vaim"),
     ("skill:// address with a missing path", {HELPER: skill("helper", "Read skill://viam/alpha/references/gone.md.")},
      "cites alpha/references/gone.md"),
-    ("shared references outside the assistant", {ALPHA: skill("alpha", "Call `retrieve_skill` with `name` `alpha` and "
-                                                                       "`path` `../shared-references/frame-config.md`.")},
-     "cites ../shared-references/frame-config.md, which is not available to the MCP server"),
-    ("shared reference missing", {"app-skills/assistant/notes/SKILL.md": skill("notes", "Call `retrieve_skill` with name `delta` "
-                                                                                       "and path `../shared-references/gone.md`.")},
-     "cites ../shared-references/gone.md, which is not in app-skills/assistant/shared-references"),
-    ("shared reference missing, cited as edit-obstacle does", {"app-skills/assistant/notes/SKILL.md": skill(
-        "notes", "Load `../shared-references/gone.md` via `retrieve_skill` for table defaults, wall/box formulas, and workspace boundaries.")},
-     "notes/SKILL.md: cites ../shared-references/gone.md, which is not in app-skills/assistant/shared-references"),
-    ("shared reference missing, cited by a setup without retrieve_skill", {DELTA: skill("delta", "Placement math: `../shared-references/gone.md`.")},
-     "delta/SKILL.md: cites ../shared-references/gone.md, which is not in"),
+    ("shared reference read with retrieve_skill", {"app-skills/assistant/notes/SKILL.md": skill(
+        "notes", "Call `retrieve_skill` with name `delta` and path `../shared-references/frame-config.md`.")},
+     "notes/SKILL.md: cites ../shared-references/frame-config.md: skills no longer read that folder"),
+    ("shared reference read by a setup", {DELTA: skill("delta", "Placement math: `../shared-references/frame-config.md`.")},
+     "delta/SKILL.md: cites ../shared-references/frame-config.md: skills no longer read that folder"),
+    ("shared reference read by an MCP skill's file", {"app-skills/mcp/alpha/references/notes.md": "See ../shared-references/frame-config.md.\n"},
+     "alpha/references/notes.md: cites ../shared-references/frame-config.md: skills no longer read that folder"),
     ("agent cites another plugin's skill", {"plugins/core/agents/planner.md": agent("Use `sim-tips`.")},
      "cites skill sim-tips, which is not available to core plugin users"),
     ("retired skill cited", {HELPER: skill("helper", "Use `obstacle-setup`.")}, "(retired: "),
@@ -167,9 +170,6 @@ CASES = [
     ("folder without SKILL.md", {"app-skills/assistant/empty/references/x.md": "x\n"}, "app-skills/assistant/empty: has no SKILL.md"),
     ("shared-references folder outside the assistant", {"app-skills/common/shared-references/frame-config.md": "x\n"},
      "app-skills/common/shared-references: has no SKILL.md"),
-    ("retired text in a shared reference", {SHARED: "Call use_skill first.\n"}, "frame-config.md: 'use_skill' is retired"),
-    ("shared reference cites what the assistant can't follow", {SHARED: "Then load `alpha`.\n"},
-     "frame-config.md: cites skill alpha, which is not available to the config assistant"),
     ("lowercase skill.md", {"plugins/core/skills/new/skill.md": skill("new")}, "plugins/core/skills/new: has no SKILL.md"),
     ("MCP skill names over 880 bytes", {f"app-skills/common/{'n' * 60}-{i}/SKILL.md": skill(f"{'n' * 60}-{i}") for i in range(14)},
      "retrieve_skill's description has room for 880"),
@@ -215,11 +215,11 @@ CASES = [
     ("trigger without models or fragments", {CARD: card(auto_triggers=[{"question": "Set up?", "models": []}])}, "auto_triggers is not"),
     ("trigger list of another type", {CARD: card(auto_triggers=[{"question": "Set up?", "models": "", "fragment_ids": ["f1"]}])},
      "auto_triggers is not"),
-    ("two cards with one id", {"assisted-setups/skill-index/delta-page-2.json": card(id=" delta", path="skills/delta")},
+    ("two cards with one id", {PAGE_2: card(id=" delta", path="skills/delta")},
      "id 'delta' is also the id of assisted-setups/skill-index/delta-page-2.json"),
     ("index path without a SKILL.md", {CARD: card(path="skills/gone")}, "path 'skills/gone' is not a setup's folder"),
     ("index path inside a setup", {CARD: card(path="skills/delta/scripts")}, "path 'skills/delta/scripts' is not a setup's folder"),
-    ("setup without a card", {CARD: None, "assisted-setups/skill-index/delta-page-2.json": None},
+    ("setup without a card", {CARD: None, PAGE_2: None, FOLDER_CARD: None},
      "assisted-setups/skills/delta: no card in assisted-setups/skill-index points at it"),
     ("skillReference of a built-in skill", {CARD: card(skillReference="run-assisted-setup")},
      "skillReference 'run-assisted-setup' is not delta, the setup at its path"),
@@ -237,7 +237,25 @@ CASES = [
     ("image name unsafe in a URL", {"assisted-setups/images/delta[1].webp": b"RIFF"}, "delta[1].webp: has a name that is not safe in a URL"),
     ("hidden image", {"assisted-setups/images/.delta.webp": b"RIFF"}, ".delta.webp: has a name that is not safe in a URL"),
     ("card name unsafe in a URL", {"assisted-setups/skill-index/delta[1].json": card(id="delta-3")}, "delta[1].json: has a name that is not safe in a URL"),
-    ("no card", {CARD: None, "assisted-setups/skill-index/delta-page-2.json": None}, "assisted-setups/skill-index: has no card"),
+    ("no card", {CARD: None, PAGE_2: None, FOLDER_CARD: None}, "assisted-setups/skill-index: has no card"),
+    ("folder name unsafe in a URL", {"assisted-setups/skill-index/my course/page.json": card(id="delta-4")},
+     "my course/page.json: has a name that is not safe in a URL"),
+    ("folder file at the top", {"assisted-setups/skill-index/folder.json": json.dumps({"name": "Top"})},
+     "skill-index/folder.json: is at the top of skill-index"),
+    ("folder file not JSON", {FOLDER: "{"}, "delta/folder.json: cannot be read as JSON"),
+    ("folder file not an object", {FOLDER: "[]"}, "delta/folder.json: is not a JSON object"),
+    ("folder without a name", {FOLDER: json.dumps({"name": " ", "description": "folder.md"})}, "delta/folder.json: name is not a non-empty string"),
+    ("folder description a path", {FOLDER: json.dumps({"name": "Delta", "description": "../folder.md"})},
+     "description '../folder.md' is not the name of a .md file next to it"),
+    ("folder description not markdown", {FOLDER: json.dumps({"name": "Delta", "description": "folder.txt"})},
+     "description 'folder.txt' is not the name of a .md file next to it"),
+    ("folder description not a string", {FOLDER: json.dumps({"name": "Delta", "description": ["folder.md"]})},
+     "is not the name of a .md file next to it"),
+    ("folder description missing", {FOLDER_TEXT: None}, "description names folder.md, which is not in assisted-setups/skill-index/courses/delta"),
+    ("folder description links a missing image", {FOLDER_TEXT: "![Gone](https://storage.googleapis.com/ai-assistant-assets/gone.webp)\n"},
+     "delta/folder.md: links https://storage.googleapis.com/ai-assistant-assets/gone.webp"),
+    ("folder without a card", {"assisted-setups/skill-index/empty/folder.json": json.dumps({"name": "Empty"})},
+     "empty/folder.json: has no card in or below its folder"),
     ("no app skill", {p: None for p in GOOD if p.startswith("app-skills/")}, "app-skills: has no skill"),
     ("change without a version raise", {HELPER: skill("helper", "Changed.")}, "raise its version above 1.0.0", "main"),
     ("new file without a version raise", {"plugins/core/skills/helper/references/new.md": "x\n"}, "raise its version above 1.0.0", "main"),

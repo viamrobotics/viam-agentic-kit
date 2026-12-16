@@ -1,6 +1,6 @@
 # Workspace Poses
 
-Task-specific pose constants for the pick and place cycle. All poses are **gripper frame origin** poses in the `world` frame (mm and degrees) — what the motion service drives to, not the fingertips. See `../shared-references/frame-config.md` for the control-point explanation.
+Task-specific pose constants for the pick and place cycle. All poses are **gripper frame origin** poses in the `world` frame (mm and degrees) — what the motion service drives to, not the fingertips. See "Gripper control point" in `retrieve_skill` with `name` `frame-system` and `path` `references/arm-frames.md` for the control-point explanation.
 
 Which set to use depends on the arm model: xArm6 and xArm7 use the standard poses, the xArm850 uses its own. Both sets assume `use_urdfs: true` on the arm.
 
@@ -123,4 +123,4 @@ LIFT_MM = 150  # carrying height above a pose after grasping
 
 - **Side grasp:** object center high enough that TCP z ≥ **80 mm** (standing height ≳ **160 mm** so `H / 2` ≥ 80); shorter table-top pieces need top-down instead — recommend it in Step 3.4, do not offer side
 - **Top-down grasp:** TCP z ≥ **60 mm** (fingertip offset above the table); works for short objects whose center is near the table
-- Both poses must be within the arm's reach envelope (see `../shared-references/obstacle-setup.md`)
+- Both poses must be within the arm's reach envelope (see "Workspace boundaries" in `retrieve_skill` with `name` `obstacle-model` and `path` `references/placement-math.md`)
