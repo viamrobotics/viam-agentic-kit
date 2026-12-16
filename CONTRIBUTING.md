@@ -22,7 +22,7 @@ Every skill follows these rules:
 - A skill has one home, and no reader gets two skills with the same name. The MCP server and the config assistant may each have their own skill with one name, as with `resource-notes`.
 - A skill that only needs Viam MCP tools is never copied into a plugin. A plugin skill that needs one names it, and the agent loads it with `retrieve_skill`.
 - Knowledge that several skills share is its own skill, which they cite by name and path. The questions above pick its folder, as for any other skill. No file is shared by relative path or symlink.
-- Skill names are public. To rename or remove a published skill, add its old name to `RETIRED_SKILLS` in `tools/check.py` with the reason. A retired name is never used again.
+- Skill names are public. To rename or remove a published skill, first add its old name to `RETIRED_SKILLS` in `tools/check.py`, with the reason, in a pull request of its own, and merge it while the skill still exists. A [Publish run](#try-a-change) checks your branch with `main`'s `tools/check.py`, so it refuses the rename or removal until `main` has the entry. A retired name is never used again.
 
 The MCP server and the config assistant serve `app-skills/` from what this repository [publishes](README.md#publishing), so those skills change here and nowhere else.
 
