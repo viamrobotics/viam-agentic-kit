@@ -123,4 +123,5 @@ These need the Viam MCP server, which serves them through `retrieve_skill`. When
 - `obstacle-model`: how collision obstacles work, with placement math and troubleshooting; `set-up-obstacles` loads it.
 - `frame-system`: a component's frame (parent, translation, orientation, collision geometry), and the frames of common arms, grippers and cameras.
 - `resource-notes`: a resource's notes field (the builder Scratchpad).
+- `machine-troubleshooting`: diagnose an offline part, failed resource builds, module restart loops, or `viam-server`/`viam-agent` version mismatches.
 
