@@ -181,9 +181,9 @@ The server loads these and the [common skills](#common-skills) from the copy the
 
 ## Config assistant skills
 
-`app-skills/assistant/<skill>/` holds the config assistant's own skills: `configure-frame`, `edit-obstacle`, `machine-shell-diagnostics`, `resource-notes` and `run-assisted-setup`. `app-skills/assistant/shared-references/` is the only folder there without a `SKILL.md`. It holds what these skills and the assisted setups read before their shared text moved to [common skills](#common-skills). No skill reads it now; it stays so that chats that loaded the old text keep working, until a later merge deletes it, and the check does not read it.
+`app-skills/assistant/<skill>/` holds the config assistant's own skills: `configure-frame`, `edit-obstacle`, `machine-shell-diagnostics`, `resource-notes` and `run-assisted-setup`, and Try Viam's: `try-module-edits` and the four `try-task-*` skills. A skill with `metadata.try-only: "true"` is listed and loaded only in a Try Viam session. `app-skills/assistant/shared-references/` is the only folder there without a `SKILL.md`. It holds what these skills and the assisted setups read before their shared text moved to [common skills](#common-skills). No skill reads it now; it stays so that chats that loaded the old text keep working, until a later merge deletes it, and the check does not read it.
 
-The assistant loads these and the [common skills](#common-skills) from the same copy in the bucket, so they change here. It reads each skill's name, description, `metadata.machine-only` and `metadata.requires-tools` from its `SKILL.md` frontmatter.
+The assistant loads these and the [common skills](#common-skills) from the same copy in the bucket, so they change here. It reads each skill's name, description, `metadata.machine-only`, `metadata.try-only` and `metadata.requires-tools` from its `SKILL.md` frontmatter.
 
 ## Common skills
 
@@ -228,7 +228,7 @@ Run `python3 tools/check.py` before opening a pull request; CI runs the same che
 
 A pull request that changes `plugins/`, the catalog, the install check or a pinned client version also installs every plugin in the catalog on Claude Code and on Codex, each from an empty configuration directory, and fails when a plugin does not install, when a client does not list a skill that the plugin's folder holds, or when the `viam` server is not registered exactly once with every plugin installed. `claude plugin details` lists every skill folder whether or not the skill loads, so on Claude Code the check proves the install and the folders, not that each skill loads; Codex lists only the skills it loads. A plugin that lives in another repo, such as `mujoco-sim`, only warns. Nothing signs in to Viam and no model is called. CI pins both clients' versions at the top of `.github/workflows/check.yml`; raising one is an ordinary pull request. `python3 tools/check_install.py` runs the same check with the `claude` and `codex` on your PATH and leaves your own configuration alone; `python3 tools/test_check_install.py` tests it with recorded client output.
 
-A published skill name is never reused. To retire or rename a skill, add its old name to `RETIRED_SKILLS` in `tools/check.py`, which also lists retired text and, until they move into the kit, the config assistant's skills that are only in the app.
+A published skill name is never reused. To retire or rename a skill, add its old name to `RETIRED_SKILLS` in `tools/check.py`, which also lists retired text and any config assistant skills that are only in the app (none now).
 
 ## Keeping the kit in step with the server
 
