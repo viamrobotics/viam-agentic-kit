@@ -4,27 +4,24 @@ Anyone at Viam can add or change a skill in this repository. The [README](README
 
 ## Where a skill goes
 
-The folder a skill is in decides who reads it:
+A skill's folder decides who gets it and how soon a change reaches them. Answer these questions in order, and stop at the first yes:
 
-| Folder | Who reads it |
-| --- | --- |
-| `assisted-setups/skills/<setup>/` | The config assistant, from the setup's card in the app or when a request matches the card |
-| `plugins/<plugin>/skills/<skill>/` | People who install that plugin in their AI client, such as Claude Code, Codex or Cursor |
-| `app-skills/mcp/<skill>/` | The MCP server, so every MCP client, plugin users included |
-| `app-skills/assistant/<skill>/` | The config assistant |
-| `app-skills/common/<skill>/` | Both the MCP server and the config assistant |
+1. **Is it a guided flow with a card in the app?** Make it an assisted setup, in `assisted-setups/`: see [Add an assisted setup](#add-an-assisted-setup). The config assistant, the AI chat in the Viam app, runs it step by step when the user picks its card.
+2. **Does it need the user's own computer,** the one their AI client runs on? It does if a step must run a program or touch files there: a script the skill ships, the `viam` CLI, `viam-server` for a local test, `git`, `uv`, Docker, Blender, or a module's source code on disk. Put it in a plugin, because only a plugin is installed on that computer. Use the main plugin, `plugins/viam-agentic-kit`, for general Viam work, or `plugins/isaac-sim` for anything about Isaac Sim, including the policy-training scripts in [viam-labs/cosmos-tutorial](https://github.com/viam-labs/cosmos-tutorial). See [Add a plugin skill with scripts](#add-a-plugin-skill-with-scripts).
 
-To pick one, answer these questions in order and stop at the first yes:
+   Viam MCP tools reach a machine through the app, even when the machine runs on the user's computer. `run_shell_command` runs a command on the machine, and `read_machine_logs` reads its logs from the cloud. So a skill that only calls Viam MCP tools answers no, even if you wrote and tested it in Claude Code. In a plugin, it would reach only the people who installed that plugin, and a change would reach them only when their client updates the plugin. In `app-skills/mcp` or `app-skills/common`, it is live within minutes of the merge, with nothing for users to do. The MCP server serves it to every AI client connected to it, such as Claude Code, Codex, Cursor, claude.ai and ChatGPT. Main plugin users get it too: the plugin's `viam-skills` skill has their agent load the server's skills with `retrieve_skill`.
+3. **Otherwise, which product serves it?** It goes in `app-skills/`: see [Add a skill that uses Viam MCP tools](#add-a-skill-that-uses-viam-mcp-tools). Use `app-skills/common`, which both the MCP server and the config assistant serve. Tools both have include `read_machine_config`, `update_machine_config_item`, `call_machine_api`, `run_shell_command` and `update_inline_module_code`. Use another folder only in these cases:
+   - Use `app-skills/mcp` if a step needs a tool only the MCP server has: `set_machine_config`, or a tool that acts across an organization, such as `list_machines`, `create_fragment` and the dataset and training tools. The config assistant serves skills only in chats on one machine or one fragment, and has none of these tools there.
+   - Use `app-skills/assistant` if a step needs something only the config assistant has: `web_search` or `run_tool_chain_as_subagent`; a tool the chat page provides, such as `ask_user_question`, `confirm_and_continue`, `read_draft_config` or `check_inline_module_syntax`; the `__VIAM_SHELL_DANGER_FRAGMENT_ID__` placeholder, which only the config assistant fills in; a screen of the app, such as the builder; or the chat filling in the machine or fragment. An MCP client runs outside the app, starts with no machine, and has none of these.
+   - If the two products need different steps for one job, split it. Give each product a short skill in its own folder that keeps only what differs. Put what both can use in a common skill that both cite, as `set-up-obstacles` and `edit-obstacle` cite `obstacle-model`.
 
-1. **Is it a guided flow with a card in the app?** It is an assisted setup: see [Add an assisted setup](#add-an-assisted-setup).
-2. **Does it need the user's own computer,** the one their AI client runs on, for a shell, local files, or a script or program that runs there? It goes in a plugin: see [Add a plugin skill with scripts](#add-a-plugin-skill-with-scripts).
-3. **Otherwise the app serves it. Which product needs it?** The MCP server only: `app-skills/mcp`. The config assistant only: `app-skills/assistant`. Both: `app-skills/common`, which holds facts that don't depend on a product's tools, and steps that use only tools both products offer. See [Add a skill that uses Viam MCP tools](#add-a-skill-that-uses-viam-mcp-tools).
+For example, take a machine troubleshooting skill. It finds the machine with `list_machines`, then uses other Viam MCP tools to read the machine's status, logs and config and to fix the config. It needs no plugin, even if it opens a shell on the machine. It goes in `app-skills/mcp` because of `list_machines`, which the config assistant lacks. Without that step, it would go in `app-skills/common`, and the config assistant would serve it too.
 
 Every skill follows these rules:
 
 - A skill has one home, and no reader gets two skills with the same name. The MCP server and the config assistant may each have their own skill with one name, as with `resource-notes`.
-- A skill that only needs Viam MCP tools is served by the MCP server and never copied into a plugin. A plugin skill that needs such a skill names it, and the agent loads it with `retrieve_skill`.
-- Knowledge that several skills share is its own skill in `app-skills/common`, which they cite by name and path. No file is shared by relative path or symlink.
+- A skill that only needs Viam MCP tools is never copied into a plugin. A plugin skill that needs one names it, and the agent loads it with `retrieve_skill`.
+- Knowledge that several skills share is its own skill, which they cite by name and path. The questions above pick its folder, as for any other skill. No file is shared by relative path or symlink.
 - Skill names are public. To rename or remove a published skill, add its old name to `RETIRED_SKILLS` in `tools/check.py` with the reason. A retired name is never used again.
 
 The MCP server and the config assistant serve `app-skills/` from what this repository [publishes](README.md#publishing), so those skills change here and nowhere else.
@@ -52,7 +49,7 @@ metadata:
 In the text:
 
 - Name tools by their bare names, such as `read_machine_config`: the prefix a client puts in front of a tool depends on the client. Use only current names; see [Tools](#tools).
-- Under `app-skills/`, name only tools that every product serving the skill offers, even in passing or in an example. Each product leaves out a whole skill whose files name a tool that is in production but that the product doesn't offer, and the check can't see this. In the chats where the config assistant serves skills, on a machine or a fragment, it has no tool that acts across an organization, such as `list_machines`, and it never has `set_machine_config`. The MCP server has no `web_search`.
+- Under `app-skills/`, name only tools that every product serving the skill offers, even in passing or in an example: [Where a skill goes](#where-a-skill-goes) describes the tools only one product has. Otherwise a product leaves out the whole skill, or its agent calls a tool it doesn't have, and the check catches neither.
 - Cite another skill by its name in backticks, and one of its files by name and path: `retrieve_skill` with `name` `obstacle-model` and `path` `references/placement-math.md`. Cite only skills that all of your skill's readers get: a common skill cites no product's own skill.
 - Link the skill's own files by relative path, such as `[references/setup.md](references/setup.md)`. The check doesn't follow these links, so make sure each file exists.
 - Under `app-skills/`, a skill holds only markdown files with LF line endings, each at most 256 KiB.
@@ -77,7 +74,7 @@ In the text:
 
    `auto_triggers` offers the setup when someone adds a matching model or fragment, and `requiresTools` names tools without which the assistant doesn't offer it. If you start from an existing card, rewrite or delete every field you copied: the check doesn't notice one that still describes the other setup.
 3. Put images in `assisted-setups/images/` and link each as `https://storage.googleapis.com/ai-assistant-assets/<file>`. Give a changed image a new name: the old one can stay cached for up to an hour, and only a merge to `main` replaces an image.
-4. For facts the setup shares with other skills, cite a common skill, such as `frame-system` or `obstacle-model`, by name and path.
+4. For facts the setup shares with other skills, cite the skill that holds them, such as `frame-system` or `obstacle-model`, by name and path.
 5. [Try it in the app](#try-a-change), then open a pull request.
 
 ## Add a plugin skill with scripts
