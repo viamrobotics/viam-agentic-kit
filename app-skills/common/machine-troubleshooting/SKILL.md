@@ -1,6 +1,8 @@
 ---
 name: machine-troubleshooting
 description: Diagnose a Viam machine that is offline, has a resource that failed to build, has a module stuck in a restart loop, or is running a viam-server or viam-agent version that disagrees with what its config pins. Uses the Viam MCP tools (read_machine_status, read_part_status, read_machine_logs, read_machine_config, read_machine_metadata, call_machine_api) to gather evidence, then names the likely cause and the fix. Use whenever a user says a machine or part is offline, broken, stuck, "not working", or when a resource shows as not built.
+metadata:
+  machine-only: "true"
 ---
 
 # Troubleshooting a Viam machine
