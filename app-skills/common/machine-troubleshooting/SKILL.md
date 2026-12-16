@@ -7,8 +7,6 @@ description: Diagnose a Viam machine that is offline, has a resource that failed
 
 A Viam machine can misbehave in four common ways: the part is offline, a resource failed to build, a module keeps restarting, or `viam-server`/`viam-agent` is running at a version that disagrees with its pinned version. Work from the outside in — connectivity, then build errors, then runtime errors, then version — and only act once the evidence names a cause.
 
-For fleet layout, authentication, or interface choice, read the `using-viam` skill first (load with `retrieve_skill`, name `using-viam`).
-
 ## Always start here
 
 Every path below assumes you first did:
