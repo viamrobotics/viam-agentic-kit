@@ -30,6 +30,7 @@ VIAM_MCP = {"viam": {"type": "http", "url": "https://app.viam.com/mcp"}}  # ever
 RETIRED_SKILLS = {
     "obstacle-setup": "viam-agentic-kit 0.2.0: the MCP server's set-up-obstacles replaces it",
     "sim-workcell-design": "viam-agentic-kit 0.1.0 (#5): renamed workcell-design",
+    "try-task-pick-and-place": "viam-agentic-kit 0.3.1: Try tasks are inline modules the visitor writes; no task drives the arm call by call",
 }
 
 # Text no skill or agent may contain, with why. Skill scripts are code and are not searched.
