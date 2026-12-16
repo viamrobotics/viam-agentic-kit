@@ -92,7 +92,12 @@ In the text:
 Tools reach production with the app's deploy, scheduled for 10:00 ET on weekdays, but a skill goes live minutes after its merge. So:
 
 - **Merge a skill that needs a new or renamed tool only after that tool is in production.** Until then, a product doesn't offer a skill whose `metadata.requires-tools` names the tool. A skill that names it only in its text is offered, and an agent that follows it calls a tool that doesn't exist.
-- **Use only the newest tool names.** When an app change renames or removes a tool, update every skill, assisted setup and agent in the kit that names it, right after that change is in production. Until then, neither the MCP server nor the config assistant serves an `app-skills/` skill that still names a renamed tool's old name. Add the old name to `RETIRED_PATTERNS` in `tools/check.py`, with the reason, so that the check refuses it from then on. Update the kit the same way when a tool's inputs change.
+- **Use only the newest tool names, and rename a tool in three steps.** Neither the MCP server nor the config assistant serves an `app-skills/` skill that names a renamed tool's old name, so an app change that renames a tool in one step drops every such skill until the kit catches up. Instead:
+  1. In the app, add the new name as a tool of its own that runs the same code, and keep the old tool as it is.
+  2. Once both are in production, update every skill, assisted setup and agent in the kit that names the old name. Add the old name to `RETIRED_PATTERNS` in `tools/check.py`, with the reason, so that the check refuses it from then on. Once the merge is live, check that a changed skill still loads: call `retrieve_skill` with its name from an AI client connected to the MCP server, or ask the config assistant to load it.
+  3. Only then remove the old tool from the app, and list its name in the new tool's `formerly`.
+
+  To remove a tool, update the kit first, then remove the tool. When a tool's inputs change, update the kit while the app accepts both the old and the new inputs.
 
 ## Try a change
 
