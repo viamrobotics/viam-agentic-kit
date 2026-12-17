@@ -44,9 +44,25 @@ After the edit, tell the visitor which lines you added and the Viam API each use
 
 ## The later steps
 
-Each command starts from scratch: the page runs one command per Run step, with the scene as the last run left it, so `grip` moves above the block itself, `pick_and_return` grips itself, and so on. Write only the step asked for, in one save: check the syntax first, because a second save restarts the module and cuts off a run in progress. The later steps arrive as their own prompts. The module restarts within about five seconds of a save and the page's Run step waits for it, so do not tell the visitor to wait. Reuse the helpers earlier steps left (`find_blocks`, and a move helper once one exists) instead of copying them. The last run can leave a block in the gripper: `grip` ends holding one, at the spot it was picked. So every command that moves begins by opening the gripper where it is, before the first move and before detecting; the block then stays at its pick point. Moving first carries that block to the next hover and drops it there, a block's width from where it started. Then lift straight up before going anywhere else. The last run can also leave the gripper low, down among the blocks, whether or not it holds one. After opening, read where the gripper's tip is (`await self.motion.get_pose(component_name=GRIPPER_NAME, destination_frame=WORLD_FRAME)`); when it is below the hover height (100 mm above a block's top face), move it straight up to that height, same x and y, with the linear constraint and the furniture alone as obstacles. Only then detect and plan the move to the next hover. A planned move that starts at block height takes the gripper sideways through the neighboring blocks and knocks them over, and a block pushed off its spot fails the step's check.
+Each command starts from scratch: the page runs one command per Run step, with the scene as the last run left it, so `grip` moves above the block itself, `pick_and_return` grips itself, and so on. Write only the step asked for, in one save: check the syntax first, because a second save restarts the module and cuts off a run in progress. The later steps arrive as their own prompts. The module restarts within about five seconds of a save and the page's Run step waits for it, so do not tell the visitor to wait. Reuse the helpers earlier steps left (`find_blocks`, and a move helper once one exists) instead of copying them. The last run can leave a block in the gripper: `grip` ends holding one, at the spot it was picked. So every command that moves begins by opening the gripper where it is, before the first move and before detecting; the block then stays at its pick point. Moving first carries that block to the next hover and drops it there, a block's width from where it started. Then rise before anything else; "How every moving command starts" below has the lines.
 
 How a move works on a real robot: the motion service plans the path: `await self.motion.move(component_name=GRIPPER_NAME, destination=PoseInFrame(...))`. The moved component is the gripper, not the arm, so the destination is where the gripper's tip goes. The destination is a pose in the world frame; pointing straight down is orientation `o_z = -1`, and `theta` turns the gripper about the vertical. Pass the `FURNITURE` boxes (none on this table, so the list is empty) and a box for every block you are not going to, as the world state's obstacles, so the planner routes around them; a block you are about to grip is not an obstacle for the last descent. That holds for the move to the hover only. For the straight moves below the hover (the descent onto a block, the lift, and lowering it again, each with the linear constraint) pass the furniture alone: the blocks on the loading pad sit close together, the open gripper's own collision box is wider than that gap, and a neighbor's box then overlaps the gripper at the grasp pose, which the planner refuses at 100% naming that neighbor. Size each obstacle box as the block itself (`BLOCK_SIZE_MM` on every edge, centered on the detected position), and never list the block you are moving to or holding: a planner error naming the gripper and one of your own boxes at 100% means the goal pose itself sits inside that box.
+
+## How every moving command starts
+
+Every command from step 3 on begins with these lines, before it detects and before its first planned move. Write them once as a helper (such as `start_clear`) and call it first in each command's branch:
+
+```python
+await self.gripper.open()
+tip = (await self.motion.get_pose(component_name=GRIPPER_NAME, destination_frame=WORLD_FRAME)).pose
+if tip.z < 250.0:
+    # straight up, same x and y, linear constraint, the furniture alone as obstacles
+    await self.move_straight(tip.x, tip.y, 250.0)
+```
+
+`move_straight` here is your own straight-line move helper, the motion service's `move` with the linear constraint, pointing straight down; write it in the step that first needs it. 250 mm clears a block on any surface in this scene.
+
+Why, in the order it goes wrong without them. The last run leaves the gripper where it finished: `grip` ends holding a block, down at block height among the others. Opening first leaves that block at its pick point. Rising next matters twice over. The arm over a block hides it from the overhead camera, so the block under the gripper is missing from the detections and from the obstacle boxes. And a planned move that starts at block height goes sideways: it drags the block still between the open fingers and pushes its neighbors, about 50 mm each. A block pushed off its spot fails the step's check, and the knocked-over blocks spoil every step after it.
 
 ## Step 2: `move_above`
 
@@ -60,6 +76,8 @@ Use `find_blocks` from step 1 for the block and the motion service's `move` for 
 
 The page's prompt for this step: "Make the arm reach down, close the gripper on a block, and tell me whether it really has hold of it."
 
+Begin with the lines from "How every moving command starts": open the gripper, then rise straight up when the tip is low.
+
 Add a `grip` command: move above the first block found as `move_above` does, open the gripper, go straight down until the fingers surround the block (the gripper's tip at the block's center height), close the gripper, and report whether it holds a block. The page's Run step runs `{"grip": {}}` and checks the gripper is holding something.
 
 APIs: the gripper's `open`, `grab` and `is_holding_something`. A closed gripper can still be empty, so after `grab` ask whether it holds something and wait a moment for a firm hold: the answer's `meta` may carry `firm_grasp`, so poll a few times for a few seconds. If nothing is held, stop with a clear error naming the block's color and position, not a quiet success. Go down on a straight line so the fingers do not knock the block; a linear constraint on the motion service's `move` does that.
@@ -67,6 +85,8 @@ APIs: the gripper's `open`, `grab` and `is_holding_something`. A closed gripper 
 ## Step 4: `pick_and_return`
 
 The page's prompt for this step: "Make the arm pick a block up, lift it, and set it back down where it was."
+
+Begin with the lines from "How every moving command starts": open the gripper, then rise straight up when the tip is low.
 
 Add a `pick_and_return` command: do what `grip` does, lift the block straight up (back to the hover height), lower it to where it was picked, open the gripper to release it, and answer when done. The page's Run step runs `{"pick_and_return": {}}` and checks every block is back within about 10 mm of where it started and the gripper is no longer holding.
 
@@ -76,6 +96,8 @@ Remember the pick point (the block's position from detecting) and return to it, 
 
 The page's prompt for this step: "Make the arm pick a block up and set it on the center of the target pad."
 
+Begin with the lines from "How every moving command starts": open the gripper, then rise straight up when the tip is low.
+
 Add a `place_base` command: do what `pick_and_return` does up to the lift, carry the block over the center of the target pad, lower it straight down onto the pad, release it, and lift clear. The page's Run step runs `{"place_base": {}}` and checks a block rests within about 10 mm of the pad's center.
 
 The spot is `TOWER_BASE`: x, y, and the pad's surface z. The block's center rests half a block above the surface (z = 25), and the gripper lets go a couple of millimeters above that. Hover above the spot first, then descend straight down with the linear constraint, as the grip does. Write the placing as a helper that takes the level: the block's center for level `k` (0 at the bottom) is `PAD_SURFACE_Z_MM + (k + 0.5) * BLOCK_SIZE_MM`, so step 6 reuses it.
@@ -83,6 +105,8 @@ The spot is `TOWER_BASE`: x, y, and the pad's surface z. The block's center rest
 ## Step 6: `stack`
 
 The page's prompt for this step: "Make the arm stack all five blocks into a tower, checking each block landed before it goes for the next."
+
+Begin with the lines from "How every moving command starts": open the gripper, then rise straight up when the tip is low.
 
 Add a `stack` command: build the tower on the target pad one block at a time, checking after each release that the block landed, and answer with the tower's height in blocks. The page's Run step runs `{"stack": {}}` and checks the five blocks stand at the tower's five levels, each within about 15 mm.
 
