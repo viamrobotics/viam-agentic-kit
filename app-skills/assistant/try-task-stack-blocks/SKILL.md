@@ -13,6 +13,8 @@ The scene: five 40 mm cubes (two red, one green, one blue, one yellow) on a load
 
 Never do the task's work yourself: no arm, gripper or motion calls through `call_machine_api`, no reaching into the simulator's own state for block positions. The visitor is here to see their module do it. Write the step in one save, following `try-module-edits`, tell them what you added, and stop. The page's Run step runs the command and checks the result; you do not call it.
 
+A step's prompt is in the visitor's plain words and does not name the command. Each step's section below quotes its prompt: find the section whose quoted prompt matches the message, and follow it exactly, because the page's Run step calls the command by the name that section gives. Do not open a test widget for a step: the Run step runs it. Open one only when the visitor asks to run something themselves.
+
 ## The skeleton
 
 Read it with `read_inline_module_code` before you edit.
@@ -23,6 +25,8 @@ Read it with `read_inline_module_code` before you edit.
 - Anything not written yet falls through to the error "`<name>` is not written yet; ask the assistant to add it". Keep it.
 
 ## Step 1: `detect`
+
+The page's prompt for this step: "Make my module find the blocks with the overhead camera and tell me where each one is."
 
 Add a `detect` command that answers `{"blocks": [{"color", "x", "y", "z", "width_mm"}]}`: positions in mm in the world frame (x and y across the table, z up, z = 0 on the table top). The page's Run step runs `{"detect": {}}` and checks that it found five blocks, each on the loading pad. Nothing else is checked.
 
@@ -46,11 +50,15 @@ How a move works on a real robot: the motion service plans the path: `await self
 
 ## Step 2: `move_above`
 
+The page's prompt for this step: "Make the arm move its gripper to just above one of the blocks, pointing straight down."
+
 Add a `move_above` command: detect the blocks, then move the gripper to 100 mm above the top face of the first block found (the block's center z plus half a block plus 100), pointing straight down, and answer when the move finishes. The page's Run step runs `{"move_above": {}}` and checks the gripper hovers about 100 mm over a block, within about 15 mm, tilted no more than about 5 degrees from straight down.
 
 Use `find_blocks` from step 1 for the block and the motion service's `move` for the move. Answer with something small, such as the target pose. Do not open or close the gripper here, and do not descend.
 
 ## Step 3: `grip`
+
+The page's prompt for this step: "Make the arm reach down, close the gripper on a block, and tell me whether it really has hold of it."
 
 Add a `grip` command: move above the first block found as `move_above` does, open the gripper, go straight down until the fingers surround the block (the gripper's tip at the block's center height), close the gripper, and report whether it holds a block. The page's Run step runs `{"grip": {}}` and checks the gripper is holding something.
 
@@ -58,17 +66,23 @@ APIs: the gripper's `open`, `grab` and `is_holding_something`. A closed gripper 
 
 ## Step 4: `pick_and_return`
 
+The page's prompt for this step: "Make the arm pick a block up, lift it, and set it back down where it was."
+
 Add a `pick_and_return` command: do what `grip` does, lift the block straight up (back to the hover height), lower it to where it was picked, open the gripper to release it, and answer when done. The page's Run step runs `{"pick_and_return": {}}` and checks every block is back within about 10 mm of where it started and the gripper is no longer holding.
 
 Remember the pick point (the block's position from detecting) and return to it, not to a new detection. Detections include a block that the last run left in the gripper or on the tower, so pick only a block resting on the loading pad, as step 1 marks them: a held or stacked block is not a pick. Release just above the surface (a couple of millimeters of clearance), then lift clear.
 
 ## Step 5: `place_base`
 
+The page's prompt for this step: "Make the arm pick a block up and set it on the center of the target pad."
+
 Add a `place_base` command: do what `pick_and_return` does up to the lift, carry the block over the center of the target pad, lower it straight down onto the pad, release it, and lift clear. The page's Run step runs `{"place_base": {}}` and checks a block rests within about 10 mm of the pad's center.
 
 The spot is `TOWER_BASE`: x, y, and the pad's surface z. The block's center rests half a block above the surface (z = 25), and the gripper lets go a couple of millimeters above that. Hover above the spot first, then descend straight down with the linear constraint, as the grip does. Write the placing as a helper that takes the level: the block's center for level `k` (0 at the bottom) is `PAD_SURFACE_Z_MM + (k + 0.5) * BLOCK_SIZE_MM`, so step 6 reuses it.
 
 ## Step 6: `stack`
+
+The page's prompt for this step: "Make the arm stack all five blocks into a tower, checking each block landed before it goes for the next."
 
 Add a `stack` command: build the tower on the target pad one block at a time, checking after each release that the block landed, and answer with the tower's height in blocks. The page's Run step runs `{"stack": {}}` and checks the five blocks stand at the tower's five levels, each within about 15 mm.
 

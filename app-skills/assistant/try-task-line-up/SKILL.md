@@ -11,6 +11,8 @@ The visitor picked the Line up task. The prompt names their module and its `code
 
 Never do the task's work yourself: no arm, gripper or motion calls through `call_machine_api`, no reaching into the simulator's own state for block positions. The visitor is here to see their module do it. Write the step in one save, following `try-module-edits`, tell them what you added, and stop. The page's Run step runs the command and checks the result; you do not call it.
 
+A step's prompt is in the visitor's plain words and does not name the command. Each step's section below quotes its prompt: find the section whose quoted prompt matches the message, and follow it exactly, because the page's Run step calls the command by the name that section gives. Do not open a test widget for a step: the Run step runs it. Open one only when the visitor asks to run something themselves.
+
 ## The skeleton
 
 Read it with `read_inline_module_code` before you edit.
@@ -21,6 +23,8 @@ Read it with `read_inline_module_code` before you edit.
 - Anything not written yet falls through to the error "`<name>` is not written yet; ask the assistant to add it". Keep it.
 
 ## Step 1: `detect`
+
+The page's prompt for this step: "Make my module find the blocks with the overhead camera and tell me where each one is."
 
 Add a `detect` command that answers `{"blocks": [{"color", "x", "y", "z", "width_mm"}]}`: positions in mm in the world frame (x and y across the table, z up, z = 0 on the table top). The page's Run step runs `{"detect": {}}` and checks that it found four blocks, each inside the source bin. Nothing else is checked.
 
@@ -44,11 +48,15 @@ How a move works on a real robot: the motion service plans the path: `await self
 
 ## Step 2: `move_above`
 
+The page's prompt for this step: "Make the arm move its gripper to just above one of the blocks, pointing straight down."
+
 Add a `move_above` command: detect the blocks, then move the gripper to 100 mm above the top face of the first block found (the block's center z plus half a block plus 100), pointing straight down, and answer when the move finishes. The page's Run step runs `{"move_above": {}}` and checks the gripper hovers about 100 mm over a block, within about 15 mm, tilted no more than about 5 degrees from straight down.
 
 Use `find_blocks` from step 1 for the block and the motion service's `move` for the move. Answer with something small, such as the target pose. Do not open or close the gripper here, and do not descend.
 
 ## Step 3: `grip`
+
+The page's prompt for this step: "Make the arm reach down, close the gripper on a block, and tell me whether it really has hold of it."
 
 Add a `grip` command: move above the first block found as `move_above` does, open the gripper, go straight down until the fingers surround the block (the gripper's tip at the block's center height), close the gripper, and report whether it holds a block. The page's Run step runs `{"grip": {}}` and checks the gripper is holding something.
 
@@ -56,11 +64,15 @@ APIs: the gripper's `open`, `grab` and `is_holding_something`. A closed gripper 
 
 ## Step 4: `pick_and_return`
 
+The page's prompt for this step: "Make the arm pick a block up, lift it, and set it back down where it was."
+
 Add a `pick_and_return` command: do what `grip` does, lift the block straight up (back to the hover height), lower it to where it was picked, open the gripper to release it, and answer when done. The page's Run step runs `{"pick_and_return": {}}` and checks every block is back within about 10 mm of where it started and the gripper is no longer holding.
 
 Remember the pick point (the block's position from detecting) and return to it, not to a new detection. Detections include a block that the last run left in the gripper or on the shelf, so filter by resting height as in step 1 and pick only a block resting on the table: a held or shelved block is not a pick. Release just above the surface (a couple of millimeters of clearance), then lift clear.
 
 ## Step 5: `place_one`
+
+The page's prompt for this step: "Make the arm pick a block up and set it on the first spot of the shelf."
 
 Add a `place_one` command: do what `pick_and_return` does up to the grip, carry the block to the first spot on the shelf, set it down and release it there, and lift clear. The page's Run step runs `{"place_one": {}}` and checks a block rests within about 10 mm of the first spot.
 
@@ -69,6 +81,8 @@ The shelf's center and spacing come from the module's `shelf` (x, y and the surf
 The pitfall: the gripper's open fingers are wider than a block along their axis, so on the shelf they must open across the row: `theta` 90 in the world frame, always. That is an absolute angle, never "the pick's `theta` plus 90". Choose it at the pick: grip the block in the bin at `theta` 90, and keep it through the lift, the carry and the descent, so the gripper never turns beside the blocks already placed. Only when the planner refuses that grip (a block against a bin wall can need `theta` 0) grip at the other angle, and then turn to `theta` 90 at the hover height over the bin, before the carry, not above the shelf. If the earlier steps' move helper fixes `theta`, give it a `theta` argument. Hover above the spot first, then descend straight down.
 
 ## Step 6: `line_up`
+
+The page's prompt for this step: "Make the arm set every block in a row on the shelf, one spot each."
 
 Add a `line_up` command: place every block from the bin on its own shelf spot, one after another, using what `place_one` does for each, and answer when the spots are filled. The page's Run step runs `{"line_up": {}}` and checks all four blocks sit on the four spots, each within about 10 mm.
 
