@@ -1,56 +1,85 @@
 ---
 name: try-task-stack-blocks
-description: Use when the visitor picks the Block stacking task, or asks to stack, tower, or pile blocks. Helps them finish and run their inline module that stacks the scene's blocks.
+description: Use when the visitor picks the Stack the blocks task, or a guided step of it arrives, or they ask to stack blocks or build a tower. Teaches the task's module skeleton and its six steps, which detect the blocks with the vision services and the overhead camera, move above one, grip it, pick it up and put it back, place the first block on the target pad, and stack the rest, checking each one landed.
 metadata:
   try-only: "true"
 ---
 
-# Try task: Stack blocks
+# Try task: Stack the blocks
 
-The visitor picked the Block stacking task. The prompt names their module and its `code-N` service: a Python inline module made from a starter, already open in the Code tab. The module does the work and the visitor runs it. Your job is to help them finish it. Read every resource name from `read_machine_config`; never hard-code names.
+The visitor picked the Stack the blocks task. The prompt names their module and its `code-N` service: an inline Python module made from a skeleton and already open in the Code tab. The task is built one step at a time: the page sends each step as its own prompt, and you write only that step. Steps 2 to 6 come later; do not write them early. Read every resource name from `read_machine_config`; never hard-code names the skeleton does not already hold.
 
-Never complete the task by calling the arm, gripper or motion service yourself, one call at a time, and never `call_machine_api` a move. The visitor is here to try writing the module. Do not reach into the simulator's own state for block positions either: the module finds blocks the way a real robot would.
+The scene: five 40 mm cubes (two red, one green, one blue, one yellow) on a loading pad to one side of the arm, about 100 mm apart, and a small dark target pad on the other side where the tower goes. There are no walls or shelves.
 
-## Milestone 1: the camera
+Never do the task's work yourself: no arm, gripper or motion calls through `call_machine_api`, no reaching into the simulator's own state for block positions. The visitor is here to see their module do it. Write the step in one save, following `try-module-edits`, tell them what you added, and stop. The page's Run step runs the command and checks the result; you do not call it.
 
-1. **Read the module.** `read_inline_module_code`. Explain the parts in a few lines: vision services find the colored boxes in the overhead camera's image; the depth image and the camera's intrinsics turn each box into a position; the motion service plans moves around obstacles you pass it. Point at `find_blocks`, `pick` and `place`, and the `# YOUR TASK:` block that is still empty.
-2. **Run `find`.** `show_test_widget` on the module's service with `do_command` `{"find": {}}`, and ask the visitor to run it. Each result is `{color, x, y, z, width_mm}` in the world frame, in mm: the same frame as the spots the loop places into, so `is_at(block, x, y)` tells a placed block from a loose one.
-3. **Check.** The blocks it returned should match the scene: red, green and blue blocks on the table. With fewer than two blocks there is nothing to stack: say so and ask the visitor to reset the scene. If it finds none or the wrong ones, read the module's logs with `read_machine_logs` and say what you see.
+## The skeleton
 
-## Milestone 2: the loop
+Read it with `read_inline_module_code` before you edit.
 
-Fill the `# YOUR TASK:` block in one save, following `try-module-edits`: read the module again for its `version`, plan every change, save once. Then `show_test_widget` on the same service with `do_command` `{"stack": {}}` and ask the visitor to run it.
+- Constants, by name: `ARM_NAME`, `GRIPPER_NAME`, `CAMERA_NAME` (`overhead-cam`), `MOTION_NAME`, `WORLD_FRAME`, `TABLE_SURFACE_Z_MM`, `BLOCK_SIZE_MM`, `COLORS` (red, green, blue, yellow), `LOADING_CENTER_MM`, `LOADING_SIZE_MM`, `TOWER_BASE` (the target pad's center x, y and surface z), `TARGET_SIZE_MM`, `PAD_SURFACE_Z_MM`, `TOWER_HEIGHT_BLOCKS` (5), `FURNITURE` (empty here), and `detector_name(color)`, which gives each color's vision service.
+- Dependencies, already wired: `self.arm`, `self.gripper`, `self.camera`, `self.motion`, and `self.detectors`, a dict from color to its `Vision` service.
+- `do_command` dispatches on the command's name: a command is a map keyed by its name, as in `{"detect": {}}`. The one marker, `# YOUR TASK:`, is where each step's command goes: an `if name == "<name>":` branch that returns that step's result. Add branches at the marker; leave the rest.
+- Anything not written yet falls through to the error "`<name>` is not written yet; ask the assistant to add it". Keep it.
 
-The shape for stacking, in the contract's helpers. `tower` is the `[x, y, surface_z]` of the base; each block goes one block higher:
+## Step 1: `detect`
 
-```python
-x, y, base_z = tower
-height = 0
-attempts = 0
-while attempts < 12:
-    blocks = await self.find_blocks(COLORS)
-    loose = [b for b in blocks if not is_at(b, x, y)]
-    if not loose:
-        break
-    block = loose[0]
-    others = [b for b in blocks if b is not block]
-    await self.pick(block, others)
-    await self.place(x, y, base_z + height * BLOCK_SIZE_MM, others)
-    height += 1
-    attempts += 1
-    # find again: the block's top should be within 10 mm of base_z + height * BLOCK_SIZE_MM
-```
+Add a `detect` command that answers `{"blocks": [{"color", "x", "y", "z", "width_mm"}]}`: positions in mm in the world frame (x and y across the table, z up, z = 0 on the table top). The page's Run step runs `{"detect": {}}` and checks that it found five blocks, each on the loading pad. Nothing else is checked.
 
-`is_at` against the tower spot keeps blocks already in the tower out of the pick list. Re-finding after each place is also the check that the block landed; say so if it did not.
+How a real robot finds a block, in order:
 
-Each iteration calls `find_blocks` again: blocks move when the arm touches them, so the loop must see them where they are now, never where the first look put them. Pass the other blocks as `others` so the hover moves plan around them.
+1. **Look once.** Get the overhead camera's depth image and its intrinsics. Call `await self.camera.get_images(filter_source_names=["depth"])`, then `images[0].bytes_to_depth_array()` for the depth in mm per pixel; `(await self.camera.get_properties()).intrinsic_parameters` holds `focal_x_px`, `focal_y_px`, `center_x_px`, `center_y_px`. Also get where the camera is in the world: `await self.motion.get_pose(component_name=CAMERA_NAME, destination_frame=WORLD_FRAME)`. The camera looks straight down, so its pose is a translation plus a flip of x alone (item 3).
+2. **Detect per color.** For each color, call that color's vision service: `await self.detectors[color].get_detections_from_camera(CAMERA_NAME)`. Each detection is a pixel box (`x_min`, `y_min`, `x_max`, `y_max`), a colored patch in the image.
+3. **Project the box to the world.** Take the median depth over the box's central third (its top face) as the distance `d` from the lens. The pinhole model gives the box center `(u, v)` in the camera frame: `x = (u - center_x) * d / focal_x`, `y = (v - center_y) * d / focal_y`; the box's width in mm is `width_px * d / focal_x`, its length `height_px * d / focal_y`. The block's center is half a block (`BLOCK_SIZE_MM / 2`) below that top face. Convert from the camera frame to the world frame with the camera's pose from the motion service (`get_pose` of `CAMERA_NAME` in `WORLD_FRAME`). The overhead camera looks straight down, turned half a turn about its own y axis, so its x runs against the world's and its y runs with it: `world_x = camera_x - x`, `world_y = camera_y + y`, `world_z = camera_z - d`. Do not flip y: a flipped y mirrors every block across the table, outside where blocks can be, and the filter below then drops them all.
+4. **Filter.** Drop a detection when either edge is over about 60 mm or under about 25 mm (a wide patch, a strip or a sliver of the color is not a block). Then sort what is left by place. On the loading pad (`LOADING_CENTER_MM` plus or minus half of `LOADING_SIZE_MM`) a block's center rests at `PAD_SURFACE_Z_MM + BLOCK_SIZE_MM / 2`; keep it when its z is within about 15 mm of that. On the target pad (`TOWER_BASE` plus or minus half of `TARGET_SIZE_MM`) the camera sees only the tower's top block, whose center is `PAD_SURFACE_Z_MM + (k - 0.5) * BLOCK_SIZE_MM` for a tower of `k` blocks; keep it at any of those heights, and mark it as the tower. Drop everything else: the blue detector also boxes the arm's own pale blue shoulder near its base (about x 10, y 60). `detect` answers the blocks on the loading pad only.
+5. **Answer** `{"blocks": [...]}` with one map per block: `color`, `x`, `y`, `z` (the block's center), and `width_mm`, all numbers, in mm in the world frame.
 
-## Changing and resetting
+Put the looking in a helper (such as `find_blocks`) the `detect` branch calls, since later steps look again. Keep the step small: no moving the arm, no picking.
 
-- Moving the tower (`tower`): `update_machine_config_item` on the service's attributes. The module reconfigures with them; no code save.
-- Between runs, put the scene back: `call_machine_api` DoCommand `{"command": "reset"}` on the sim world's generic component (find it in the config).
-- If a run fails or does nothing: `read_machine_logs` for the module, fix every error in one save, and ask the visitor to run it again.
+After the edit, tell the visitor which lines you added and the Viam API each uses: the camera's depth image and intrinsics, the vision service's detections, the motion service's pose lookup for the frame system. Then stop: the page's Run step runs `detect`. If the visitor says it found the wrong blocks, `read_machine_logs` for the module, fix every error in one save, and let them run it again.
 
-## Finish
+## The later steps
 
-One sentence on what the run did. Offer the next change the visitor could ask for: a taller tower, a different base spot, or a fixed color order.
+Each command starts from scratch: the page runs one command per Run step, with the scene as the last run left it, so `grip` moves above the block itself, `pick_and_return` grips itself, and so on. Write only the step asked for, in one save: check the syntax first, because a second save restarts the module and cuts off a run in progress. The later steps arrive as their own prompts. The module restarts within about five seconds of a save and the page's Run step waits for it, so do not tell the visitor to wait. Reuse the helpers earlier steps left (`find_blocks`, and a move helper once one exists) instead of copying them.
+
+How a move works on a real robot: the motion service plans the path: `await self.motion.move(component_name=GRIPPER_NAME, destination=PoseInFrame(...))`. The moved component is the gripper, not the arm, so the destination is where the gripper's tip goes. The destination is a pose in the world frame; pointing straight down is orientation `o_z = -1`, and `theta` turns the gripper about the vertical. Pass the `FURNITURE` boxes (none on this table, so the list is empty) and a box for every block you are not going to, as the world state's obstacles, so the planner routes around them; a block you are about to grip is not an obstacle for the last descent. That holds for the move to the hover only. For the straight moves below the hover (the descent onto a block, the lift, and lowering it again, each with the linear constraint) pass the furniture alone: the blocks on the loading pad sit close together, the open gripper's own collision box is wider than that gap, and a neighbor's box then overlaps the gripper at the grasp pose, which the planner refuses at 100% naming that neighbor. Size each obstacle box as the block itself (`BLOCK_SIZE_MM` on every edge, centered on the detected position), and never list the block you are moving to or holding: a planner error naming the gripper and one of your own boxes at 100% means the goal pose itself sits inside that box.
+
+## Step 2: `move_above`
+
+Add a `move_above` command: detect the blocks, then move the gripper to 100 mm above the top face of the first block found (the block's center z plus half a block plus 100), pointing straight down, and answer when the move finishes. The page's Run step runs `{"move_above": {}}` and checks the gripper hovers about 100 mm over a block, within about 15 mm, tilted no more than about 5 degrees from straight down.
+
+Use `find_blocks` from step 1 for the block and the motion service's `move` for the move. Answer with something small, such as the target pose. Do not open or close the gripper here, and do not descend.
+
+## Step 3: `grip`
+
+Add a `grip` command: move above the first block found as `move_above` does, open the gripper, go straight down until the fingers surround the block (the gripper's tip at the block's center height), close the gripper, and report whether it holds a block. The page's Run step runs `{"grip": {}}` and checks the gripper is holding something.
+
+APIs: the gripper's `open`, `grab` and `is_holding_something`. A closed gripper can still be empty, so after `grab` ask whether it holds something and wait a moment for a firm hold: the answer's `meta` may carry `firm_grasp`, so poll a few times for a few seconds. If nothing is held, stop with a clear error naming the block's color and position, not a quiet success. Go down on a straight line so the fingers do not knock the block; a linear constraint on the motion service's `move` does that.
+
+## Step 4: `pick_and_return`
+
+Add a `pick_and_return` command: do what `grip` does, lift the block straight up (back to the hover height), lower it to where it was picked, open the gripper to release it, and answer when done. The page's Run step runs `{"pick_and_return": {}}` and checks every block is back within about 10 mm of where it started and the gripper is no longer holding.
+
+Remember the pick point (the block's position from detecting) and return to it, not to a new detection. Detections include a block that the last run left in the gripper or on the tower, so pick only a block resting on the loading pad, as step 1 marks them: a held or stacked block is not a pick. Release just above the surface (a couple of millimeters of clearance), then lift clear.
+
+## Step 5: `place_base`
+
+Add a `place_base` command: do what `pick_and_return` does up to the lift, carry the block over the center of the target pad, lower it straight down onto the pad, release it, and lift clear. The page's Run step runs `{"place_base": {}}` and checks a block rests within about 10 mm of the pad's center.
+
+The spot is `TOWER_BASE`: x, y, and the pad's surface z. The block's center rests half a block above the surface (z = 25), and the gripper lets go a couple of millimeters above that. Hover above the spot first, then descend straight down with the linear constraint, as the grip does. Write the placing as a helper that takes the level: the block's center for level `k` (0 at the bottom) is `PAD_SURFACE_Z_MM + (k + 0.5) * BLOCK_SIZE_MM`, so step 6 reuses it.
+
+## Step 6: `stack`
+
+Add a `stack` command: build the tower on the target pad one block at a time, checking after each release that the block landed, and answer with the tower's height in blocks. The page's Run step runs `{"stack": {}}` and checks the five blocks stand at the tower's five levels, each within about 15 mm.
+
+The check is the point of this step. The overhead camera looks straight down, so it sees only the tower's top face: its depth says how tall the tower is. A helper that reads the tower's height: park the arm out of the camera's view (a pose beside the arm's base, such as x 150, y 0, z 350 pointing down, since the arm hides whatever is under it), detect, take the detection on the target pad, and work the block count out of its top-face height: `round((top_z - PAD_SURFACE_Z_MM) / BLOCK_SIZE_MM)`, or 0 when nothing is there.
+
+The loop: read the tower's height `k`; stop when it is `TOWER_HEIGHT_BLOCKS` or no block is left on the loading pad; pick a block from the loading pad; place it at level `k`; read the height again. If it is not `k + 1`, stop with an error naming the block's color and the level it missed, not a quiet success: a block that slid off is on the table and the next one would be set on air. Starting from the measured height is what lets a second run pick up where the last one stopped.
+
+For the carry, add the tower to the obstacles as one box on `TOWER_BASE`, a block wide and as tall as the tower is now, plus the blocks still on the loading pad; the last straight descent onto the tower passes no obstacles. Hover a full 100 mm above where the new block's top will be before descending, so the carried block clears the tower. Release a couple of millimeters above the block below, then lift straight up before moving away: a sideways move at that height knocks the tower over.
+
+If one pick fails (nothing held), let step 3's error surface; do not retry silently.
+
+## Resetting
+
+Between runs, put the scene back: `call_machine_api` DoCommand `{"command": "reset"}` on the sim world's generic component (find it in the config). The world reads only the `command` key.

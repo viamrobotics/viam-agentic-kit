@@ -1,53 +1,77 @@
 ---
 name: try-task-sort-by-color
-description: Use when the visitor picks the Sorting task, or asks to sort blocks by color into bins or groups. Helps them finish and run their inline module that sorts the scene's blocks by color.
+description: Use when the visitor picks the Sort by color task, or a guided step of it arrives, or they ask to sort blocks by color into bins. Teaches the task's module skeleton and its five steps, which detect the blocks with the vision services and the overhead camera, move above one, grip it, drop one in its color's bin, and sort them all.
 metadata:
   try-only: "true"
 ---
 
 # Try task: Sort by color
 
-The visitor picked the Sorting task. The prompt names their module and its `code-N` service: a Python inline module made from a starter, already open in the Code tab. The module does the work and the visitor runs it. Your job is to help them finish it. Read every resource name from `read_machine_config`; never hard-code names.
+The visitor picked the Sort by color task. The prompt names their module and its `code-N` service: an inline Python module made from a skeleton and already open in the Code tab. The task is built one step at a time: the page sends each step as its own prompt, and you write only that step. Steps 2 to 5 come later; do not write them early. Read every resource name from `read_machine_config`; never hard-code names the skeleton does not already hold.
 
-Never complete the task by calling the arm, gripper or motion service yourself, one call at a time, and never `call_machine_api` a move. The visitor is here to try writing the module. Do not reach into the simulator's own state for block positions either: the module finds blocks the way a real robot would.
+The scene: eight cubes on a pad in front of the arm, two of each color, one 40 mm and one 50 mm, square to the table on a 90 mm grid. Four walled bins stand to the sides, one per color; each has a plate of its color on its outer face.
 
-## Milestone 1: the camera
+Never do the task's work yourself: no arm, gripper or motion calls through `call_machine_api`, no reaching into the simulator's own state for block positions. The visitor is here to see their module do it. Write the step in one save, following `try-module-edits`, tell them what you added, and stop. The page's Run step runs the command and checks the result; you do not call it.
 
-1. **Read the module.** `read_inline_module_code`. Explain the parts in a few lines: vision services find the colored boxes in the overhead camera's image; the depth image and the camera's intrinsics turn each box into a position; the motion service plans moves around obstacles you pass it. Point at `find_blocks`, `pick` and `place`, and the `# YOUR TASK:` block that is still empty.
-2. **Run `find`.** `show_test_widget` on the module's service with `do_command` `{"find": {}}`, and ask the visitor to run it. Each result is `{color, x, y, z, width_mm}` in the world frame, in mm: the same frame as the spots the loop places into, so `is_at(block, x, y)` tells a placed block from a loose one.
-3. **Check.** The blocks it returned should match the scene: red, green and blue blocks on the table. Skip anything the module reports wider than a block: the bins share the colors. If it finds none or the wrong ones, read the module's logs with `read_machine_logs` and say what you see.
+## The skeleton
 
-## Milestone 2: the loop
+Read it with `read_inline_module_code` before you edit.
 
-Fill the `# YOUR TASK:` block in one save, following `try-module-edits`: read the module again for its `version`, plan every change, save once. Then `show_test_widget` on the same service with `do_command` `{"sort": {}}` and ask the visitor to run it.
+- Constants, by name: `ARM_NAME`, `GRIPPER_NAME`, `CAMERA_NAME` (`overhead-cam`), `MOTION_NAME`, `WORLD_FRAME`, `TABLE_SURFACE_Z_MM`, `BLOCK_SIZES_MM` (40 and 50), `BLOCK_SIZE_MM` (the smaller), `COLORS` (red, green, blue, yellow), `PILE_CENTER_MM`, `PILE_SIZE_MM`, `PILE_SURFACE_Z_MM`, `BINS` (each color's bin floor: x, y and surface z), `BIN_INNER_MM`, `BIN_WALL_HEIGHT_MM`, `BIN_RELEASE_Z_MM`, `FURNITURE` (the bins' walls), and `detector_name(color)`, which gives each color's vision service.
+- Dependencies, already wired: `self.arm`, `self.gripper`, `self.camera`, `self.motion`, and `self.detectors`, a dict from color to its `Vision` service.
+- `do_command` dispatches on the command's name: a command is a map keyed by its name, as in `{"detect": {}}`. The one marker, `# YOUR TASK:`, is where each step's command goes: an `if name == "<name>":` branch that returns that step's result. Add branches at the marker; leave the rest.
+- Anything not written yet falls through to the error "`<name>` is not written yet; ask the assistant to add it". Keep it.
 
-The shape for sorting, in the contract's helpers. `bins` maps each color to an `[x, y, surface_z]` spot; a color with no bin is skipped and left where it is:
+## Step 1: `detect`
 
-```python
-attempts = 0
-while attempts < 3 * len(bins) * 4:
-    blocks = await self.find_blocks(list(bins))
-    todo = [b for b in blocks if b.color in bins and not is_at(b, bins[b.color][0], bins[b.color][1])]
-    if not todo:
-        break
-    block = todo[0]
-    others = [b for b in blocks if b is not block]
-    x, y, surface_z = bins[block.color]
-    await self.pick(block, others)
-    await self.place(x, y, surface_z, others)
-    attempts += 1
-```
+Add a `detect` command that answers `{"blocks": [{"color", "x", "y", "z", "width_mm"}]}`: positions in mm in the world frame (x and y across the table, z up, z = 0 on the table top). The page's Run step runs `{"detect": {}}` and checks that it found eight blocks, each on the pad. Nothing else is checked.
 
-`is_at` against the block's bin spot skips blocks already sorted. A block resting on its same-colored bin can also merge with the bin's blob and drop out of `find`: that is fine, it is sorted either way. The attempts count stops a loop whose block keeps coming back.
+How a real robot finds a block, in order:
 
-Each iteration calls `find_blocks` again: blocks move when the arm touches them, so the loop must see them where they are now, never where the first look put them. Pass the other blocks as `others` so the hover moves plan around them.
+1. **Look once.** Get the overhead camera's depth image and its intrinsics. Call `await self.camera.get_images(filter_source_names=["depth"])`, then `images[0].bytes_to_depth_array()` for the depth in mm per pixel; `(await self.camera.get_properties()).intrinsic_parameters` holds `focal_x_px`, `focal_y_px`, `center_x_px`, `center_y_px`. Also get where the camera is in the world: `await self.motion.get_pose(component_name=CAMERA_NAME, destination_frame=WORLD_FRAME)`. The camera looks straight down, so its pose is a translation plus a flip of x alone (item 3).
+2. **Detect per color.** For each color, call that color's vision service: `await self.detectors[color].get_detections_from_camera(CAMERA_NAME)`. Each detection is a pixel box (`x_min`, `y_min`, `x_max`, `y_max`), a colored patch in the image.
+3. **Project the box to the world.** Take the median depth over the box's central third (its top face) as the distance `d` from the lens. The pinhole model gives the box center `(u, v)` in the camera frame: `x = (u - center_x) * d / focal_x`, `y = (v - center_y) * d / focal_y`; the box's width in mm is `width_px * d / focal_x`, its length `height_px * d / focal_y`. The block's center is half a block (`BLOCK_SIZE_MM / 2`) below that top face. Convert from the camera frame to the world frame with the camera's pose from the motion service (`get_pose` of `CAMERA_NAME` in `WORLD_FRAME`). The overhead camera looks straight down, turned half a turn about its own y axis, so its x runs against the world's and its y runs with it: `world_x = camera_x - x`, `world_y = camera_y + y`, `world_z = camera_z - d`. Do not flip y: a flipped y mirrors every block across the table, outside where blocks can be, and the filter below then drops them all.
+4. **Size, then filter.** The blocks come in two sizes, so take each block's edge from its detection: the larger of the box's width and length in mm, snapped to the nearer of `BLOCK_SIZES_MM`. Its center is half that edge below the top face, and it rests with its center at `PILE_SURFACE_Z_MM` plus half its edge. Drop a detection when either edge is over about 65 mm or under about 25 mm (a bin's colored plate, a strip or a sliver is not a block), or when its center z is more than about 15 mm from where a block of its size rests on the pad or on a bin's floor. Then keep only what is on the pad (`PILE_CENTER_MM` plus or minus half of `PILE_SIZE_MM`) or inside a bin (`BINS` plus or minus half of `BIN_INNER_MM`), and mark which: later steps pick only blocks on the pad. The place test matters: the blue detector also boxes the arm's own pale blue shoulder near its base (about x 10, y 60), and each bin's plate is its color. `detect` answers the blocks on the pad only, with `width_mm` the snapped edge.
+5. **Answer** `{"blocks": [...]}` with one map per block: `color`, `x`, `y`, `z` (the block's center), and `width_mm`, all numbers, in mm in the world frame.
 
-## Changing and resetting
+Put the looking in a helper (such as `find_blocks`) the `detect` branch calls, since later steps look again. Keep the step small: no moving the arm, no picking.
 
-- Moving a bin or adding a color (`bins`): `update_machine_config_item` on the service's attributes. The module reconfigures with them; no code save.
-- Between runs, put the scene back: `call_machine_api` DoCommand `{"command": "reset"}` on the sim world's generic component (find it in the config).
-- If a run fails or does nothing: `read_machine_logs` for the module, fix every error in one save, and ask the visitor to run it again.
+After the edit, tell the visitor which lines you added and the Viam API each uses: the camera's depth image and intrinsics, the vision service's detections, the motion service's pose lookup for the frame system. Then stop: the page's Run step runs `detect`. If the visitor says it found the wrong blocks, `read_machine_logs` for the module, fix every error in one save, and let them run it again.
 
-## Finish
+## The later steps
 
-One sentence on what the run did. Offer the next change the visitor could ask for: another color with its own bin, a bin in a new spot, or sorting only some colors.
+The blocks are two sizes, so wherever a step below says a block's size or half a block, use that block's own edge from its detection (`width_mm`), not `BLOCK_SIZE_MM`: the hover is 100 mm above that block's top, and the grip is at that block's center height.
+
+Each command starts from scratch: the page runs one command per Run step, with the scene as the last run left it, so `grip` moves above the block itself, `pick_and_return` grips itself, and so on. Write only the step asked for, in one save: check the syntax first, because a second save restarts the module and cuts off a run in progress. The later steps arrive as their own prompts. The module restarts within about five seconds of a save and the page's Run step waits for it, so do not tell the visitor to wait. Reuse the helpers earlier steps left (`find_blocks`, and a move helper once one exists) instead of copying them.
+
+How a move works on a real robot: the motion service plans the path: `await self.motion.move(component_name=GRIPPER_NAME, destination=PoseInFrame(...))`. The moved component is the gripper, not the arm, so the destination is where the gripper's tip goes. The destination is a pose in the world frame; pointing straight down is orientation `o_z = -1`, and `theta` turns the gripper about the vertical. Pass the `FURNITURE` boxes (the bins' walls) and a box for every block you are not going to, as the world state's obstacles, so the planner routes around them; a block you are about to grip is not an obstacle for the last descent. That holds for the move to the hover only. For the straight moves below the hover (the descent onto a block, the lift, and lowering it again, each with the linear constraint) pass the furniture alone: the blocks on the pad sit about one block apart, the open gripper's own collision box is wider than that gap, and a neighbor's box then overlaps the gripper at the grasp pose, which the planner refuses at 100% naming that neighbor. Size each obstacle box as the block itself (`BLOCK_SIZE_MM` on every edge, centered on the detected position), and never list the block you are moving to or holding: a planner error naming the gripper and one of your own boxes at 100% means the goal pose itself sits inside that box.
+
+## Step 2: `move_above`
+
+Add a `move_above` command: detect the blocks, then move the gripper to 100 mm above the top face of the first block found (the block's center z plus half a block plus 100), pointing straight down, and answer when the move finishes. The page's Run step runs `{"move_above": {}}` and checks the gripper hovers about 100 mm over a block, within about 15 mm, tilted no more than about 5 degrees from straight down.
+
+Use `find_blocks` from step 1 for the block and the motion service's `move` for the move. Answer with something small, such as the target pose. Do not open or close the gripper here, and do not descend.
+
+## Step 3: `grip`
+
+Add a `grip` command: move above the first block found as `move_above` does, open the gripper, go straight down until the fingers surround the block (the gripper's tip at the block's center height), close the gripper, and report whether it holds a block. The page's Run step runs `{"grip": {}}` and checks the gripper is holding something.
+
+APIs: the gripper's `open`, `grab` and `is_holding_something`. A closed gripper can still be empty, so after `grab` ask whether it holds something and wait a moment for a firm hold: the answer's `meta` may carry `firm_grasp`, so poll a few times for a few seconds. If nothing is held, stop with a clear error naming the block's color and position, not a quiet success. Go down on a straight line so the fingers do not knock the block; a linear constraint on the motion service's `move` does that.
+
+## Step 4: `sort_one`
+
+Add a `sort_one` command: grip the first block on the pad as `grip` does, lift it straight up to the hover height, carry it over the bin of its color, let it go, and answer with the block's color and the bin. The page's Run step runs `{"sort_one": {}}` and checks one block rests in the bin of its color.
+
+The detection's `color` picks the bin: `BINS[color]`. Carry the block to the bin's center x, y with the gripper's tip at `BIN_RELEASE_Z_MM` (125): its bottom then clears the 60 mm walls, and it drops onto the floor when the gripper opens. Do not lower it into the bin: the walls are close and the drop is short. The carry plans around the furniture (the bins' walls) and a box for every other block on the pad, since it travels across the table; the grip's straight descent and the lift pass the furniture alone, as above. After the release, stay at that height or lift; do not sweep across the pad.
+
+## Step 5: `sort`
+
+Add a `sort` command: drop every block on the pad in the bin of its color, one after another, using what `sort_one` does for each, and answer with how many it moved. The page's Run step runs `{"sort": {}}` and checks all eight blocks rest in the bins of their colors.
+
+Loop until no block is left on the pad. The arm hides whatever is under it from the overhead camera, so before every detection in this command, and once at the end, move the gripper out of the camera's view of the pad: a parked pose beside the arm's base, such as x 150, y 0, z 350 pointing down, clears it. Detect again before each pick: a block moves when the gripper brushes it, and the last look is out of date. Pick only blocks on the pad; a block in a bin is sorted and stays, so running `sort` again after a stop picks up where it left off. A block in its bin can merge with the bin's plate in the detector and drop out of the detections: that is fine. Cap the loop (about three tries per block) so a block that keeps slipping stops the command with an error naming it, not an endless run.
+
+If one pick fails (nothing held), let step 3's error surface; do not retry silently.
+
+## Resetting
+
+Between runs, put the scene back: `call_machine_api` DoCommand `{"command": "reset"}` on the sim world's generic component (find it in the config). The world reads only the `command` key.
