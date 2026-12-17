@@ -28,7 +28,6 @@ All three plugins declare the server under the same key and URL, and a client wi
 | `app-skills/mcp/<skill>/` | A skill the MCP server serves with `retrieve_skill` |
 | `app-skills/assistant/<skill>/` | One of the config assistant's own skills |
 | `app-skills/common/<skill>/` | A skill both the MCP server and the config assistant serve |
-| `app-skills/assistant/shared-references/` | Old files that no skill reads, kept for chats that loaded them until a later merge deletes them; not a skill |
 | `assisted-setups/skills/<setup>/` | An assisted setup's skill, which the config assistant serves |
 | `assisted-setups/skill-index/<setup>.json` | The setup's card in the app |
 | `assisted-setups/skill-index/<folder>/folder.json` | A folder of cards in the app: its name and description |
@@ -181,7 +180,7 @@ The server loads these and the [common skills](#common-skills) from the copy the
 
 ## Config assistant skills
 
-`app-skills/assistant/<skill>/` holds the config assistant's own skills: `configure-frame`, `edit-obstacle`, `machine-shell-diagnostics`, `resource-notes` and `run-assisted-setup`, and Try Viam's: `try-module-edits` and the four `try-task-*` skills. A skill with `metadata.try-only: "true"` is listed and loaded only in a Try Viam session. `app-skills/assistant/shared-references/` is the only folder there without a `SKILL.md`. It holds what these skills and the assisted setups read before their shared text moved to [common skills](#common-skills). No skill reads it now; it stays so that chats that loaded the old text keep working, until a later merge deletes it, and the check does not read it.
+`app-skills/assistant/<skill>/` holds the config assistant's own skills: `configure-frame`, `edit-obstacle`, `machine-shell-diagnostics`, `resource-notes` and `run-assisted-setup`, and Try Viam's: `try-module-edits` and the four `try-task-*` skills. A skill with `metadata.try-only: "true"` is listed and loaded only in a Try Viam session.
 
 The assistant loads these and the [common skills](#common-skills) from the same copy in the bucket, so they change here. It reads each skill's name, description, `metadata.machine-only`, `metadata.try-only` and `metadata.requires-tools` from its `SKILL.md` frontmatter.
 

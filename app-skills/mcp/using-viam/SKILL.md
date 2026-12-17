@@ -116,7 +116,7 @@ For filters, tags, deletes, datasets, sequences, data pipelines and training, re
 
 ## Other Viam skills
 
-These need the Viam MCP server, which serves them through `retrieve_skill`. When a task matches one and the server is connected, open that skill:
+These need the Viam MCP server, which serves them through `retrieve_skill`. When a task matches one, open that skill, but only if `retrieve_skill` lists it:
 
 - `deploy-ml-model`: deploy, update or remove an ML model on a machine.
 - `set-up-obstacles`: add or change collision obstacles for motion planning.
