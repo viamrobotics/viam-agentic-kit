@@ -7,17 +7,17 @@ metadata:
 
 # Try task: Line up the blocks
 
-The visitor picked the Line up task. The prompt names their module and its `code-N` service: an inline module, in Python or Go, made from a skeleton and already open in the Code tab. The task is built one step at a time: the page sends each step as its own prompt, and you write only that step. Steps 2 to 6 come later; do not write them early. Read every resource name from `read_machine_config`; never hard-code names the skeleton does not already hold.
+The visitor picked the Line up task. The prompt names their module and its `code-N` service: an inline Python module made from a skeleton and already open in the Code tab. The task is built one step at a time: the page sends each step as its own prompt, and you write only that step. Steps 2 to 6 come later; do not write them early. Read every resource name from `read_machine_config`; never hard-code names the skeleton does not already hold.
 
 Never do the task's work yourself: no arm, gripper or motion calls through `call_machine_api`, no reaching into the simulator's own state for block positions. The visitor is here to see their module do it. Write the step in one save, following `try-module-edits`, tell them what you added, and stop. The page's Run step runs the command and checks the result; you do not call it.
 
 ## The skeleton
 
-Both languages have the same shape. Read it with `read_inline_module_code` before you edit.
+Read it with `read_inline_module_code` before you edit.
 
-- Constants, by name. Python: `ARM_NAME`, `GRIPPER_NAME`, `CAMERA_NAME` (`overhead-cam`), `MOTION_NAME`, `WORLD_FRAME`, `TABLE_SURFACE_Z_MM`, `BLOCK_SIZE_MM`, `COLORS` (red, green, blue, yellow), `SOURCE_BIN_CENTER_MM`, `SOURCE_BIN_INNER_MM`, `DEFAULT_SHELF`, `DEFAULT_SLOT_SPACING_MM`, `FURNITURE`, and `detector_name(color)`, which gives each color's vision service. Go: `armName`, `gripperName`, `cameraName`, `motionName`, `worldFrame`, `tableSurfaceZMM`, `blockSizeMM`, `colors`, the `sourceBin...MM` and `shelf...MM` constants, `rowSpacingMM`, `furniture`, and `visionName(color)`.
-- Dependencies, already wired. Python: `self.arm`, `self.gripper`, `self.camera`, `self.motion`, and `self.detectors`, a dict from color to its `Vision` service. Go: the struct's `arm`, `gripper`, `camera`, `motion` and `detectors` fields.
-- `do_command` (Python) / `DoCommand` (Go) dispatches on the command's name: a command is a map keyed by its name, as in `{"detect": {}}`. The one marker, `# YOUR TASK:` in Python and `// TODO:` in Go, is where each step's command goes: an `if name == "<name>":` branch (Python) or a `case`/`if name == "<name>"` (Go) that returns that step's result. Add branches at the marker; leave the rest.
+- Constants, by name: `ARM_NAME`, `GRIPPER_NAME`, `CAMERA_NAME` (`overhead-cam`), `MOTION_NAME`, `WORLD_FRAME`, `TABLE_SURFACE_Z_MM`, `BLOCK_SIZE_MM`, `COLORS` (red, green, blue, yellow), `SOURCE_BIN_CENTER_MM`, `SOURCE_BIN_INNER_MM`, `DEFAULT_SHELF`, `DEFAULT_SLOT_SPACING_MM`, `FURNITURE`, and `detector_name(color)`, which gives each color's vision service.
+- Dependencies, already wired: `self.arm`, `self.gripper`, `self.camera`, `self.motion`, and `self.detectors`, a dict from color to its `Vision` service.
+- `do_command` dispatches on the command's name: a command is a map keyed by its name, as in `{"detect": {}}`. The one marker, `# YOUR TASK:`, is where each step's command goes: an `if name == "<name>":` branch that returns that step's result. Add branches at the marker; leave the rest.
 - Anything not written yet falls through to the error "`<name>` is not written yet; ask the assistant to add it". Keep it.
 
 ## Step 1: `detect`
@@ -26,13 +26,13 @@ Add a `detect` command that answers `{"blocks": [{"color", "x", "y", "z", "width
 
 How a real robot finds a block, in order:
 
-1. **Look once.** Get the overhead camera's depth image and its intrinsics. Python: `await self.camera.get_images(filter_source_names=["depth"])`, then `images[0].bytes_to_depth_array()` for the depth in mm per pixel; `(await self.camera.get_properties()).intrinsic_parameters` holds `focal_x_px`, `focal_y_px`, `center_x_px`, `center_y_px`. Go: `camera.Images(ctx, []string{"depth"}, nil)` and `camera.Properties(ctx)`, whose `IntrinsicParams` hold `Fx`, `Fy`, `Ppx`, `Ppy`; read the depth image's pixels as millimeters. Also get where the camera is in the world: Python `await self.motion.get_pose(component_name=CAMERA_NAME, destination_frame=WORLD_FRAME)`, Go `motion.GetPose(ctx, cameraName, worldFrame, nil, nil)`. The camera looks straight down, so its pose is a translation plus a flip of x and y.
-2. **Detect per color.** For each color, call that color's vision service: Python `await self.detectors[color].get_detections_from_camera(CAMERA_NAME)`; Go `detector.DetectionsFromCamera(ctx, cameraName, nil)`. Each detection is a pixel box (`x_min`, `y_min`, `x_max`, `y_max`; in Go `BoundingBox()`), a colored patch in the image.
+1. **Look once.** Get the overhead camera's depth image and its intrinsics. Call `await self.camera.get_images(filter_source_names=["depth"])`, then `images[0].bytes_to_depth_array()` for the depth in mm per pixel; `(await self.camera.get_properties()).intrinsic_parameters` holds `focal_x_px`, `focal_y_px`, `center_x_px`, `center_y_px`. Also get where the camera is in the world: `await self.motion.get_pose(component_name=CAMERA_NAME, destination_frame=WORLD_FRAME)`. The camera looks straight down, so its pose is a translation plus a flip of x and y.
+2. **Detect per color.** For each color, call that color's vision service: `await self.detectors[color].get_detections_from_camera(CAMERA_NAME)`. Each detection is a pixel box (`x_min`, `y_min`, `x_max`, `y_max`), a colored patch in the image.
 3. **Project the box to the world.** Take the median depth over the box's central third (its top face) as the distance `d` from the lens. The pinhole model gives the box center `(u, v)` in the camera frame: `x = (u - center_x) * d / focal_x`, `y = (v - center_y) * d / focal_y`; the box's width in mm is `width_px * d / focal_x`, its length `height_px * d / focal_y`. The block's center is half a block (`BLOCK_SIZE_MM / 2`) below that top face. Convert from the camera frame to the world frame with the camera's pose.
 4. **Filter.** Drop a detection when either edge is over about 60 mm (a wide patch or strip of the color is not a block), or when its world z is more than about 15 mm from where a block would rest: `TABLE_SURFACE_Z_MM + BLOCK_SIZE_MM / 2`, or the same over the shelf's surface (`shelf z + BLOCK_SIZE_MM / 2`). Anything else, such as part of the arm, is not a block.
 5. **Answer** `{"blocks": [...]}` with one map per block: `color`, `x`, `y`, `z` (the block's center), and `width_mm`, all numbers, in mm in the world frame.
 
-Put the looking in a helper (such as `find_blocks` / `findBlocks`) the `detect` branch calls, since later steps look again. Keep the step small: no moving the arm, no picking.
+Put the looking in a helper (such as `find_blocks`) the `detect` branch calls, since later steps look again. Keep the step small: no moving the arm, no picking.
 
 After the edit, tell the visitor which lines you added and the Viam API each uses: the camera's depth image and intrinsics, the vision service's detections, the motion service's pose lookup for the frame system. Then stop: the page's Run step runs `detect`. If the visitor says it found the wrong blocks, `read_machine_logs` for the module, fix every error in one save, and let them run it again.
 
@@ -40,7 +40,7 @@ After the edit, tell the visitor which lines you added and the Viam API each use
 
 Each command starts from scratch: the page runs one command per Run step, with the scene as the last run left it, so `grip` moves above the block itself, `pick_and_return` grips itself, and so on. Write only the step asked for; the later ones arrive as their own prompts. Reuse the helpers earlier steps left (`find_blocks`, and a move helper once one exists) instead of copying them.
 
-How a move works on a real robot: the motion service plans the path. Python `await self.motion.move(component_name=GRIPPER_NAME, destination=PoseInFrame(...))`, Go `motion.Move(ctx, motion.MoveReq{ComponentName: gripperName, Destination: ...})`. The moved component is the gripper, not the arm, so the destination is where the gripper's tip goes. The destination is a pose in the world frame; pointing straight down is orientation `o_z = -1`, and `theta` turns the gripper about the vertical. Pass the `FURNITURE` boxes (bin walls, shelf) and a box for every block you are not going to, as the world state's obstacles, so the planner routes around them; a block you are about to grip is not an obstacle for the last descent.
+How a move works on a real robot: the motion service plans the path: `await self.motion.move(component_name=GRIPPER_NAME, destination=PoseInFrame(...))`. The moved component is the gripper, not the arm, so the destination is where the gripper's tip goes. The destination is a pose in the world frame; pointing straight down is orientation `o_z = -1`, and `theta` turns the gripper about the vertical. Pass the `FURNITURE` boxes (bin walls, shelf) and a box for every block you are not going to, as the world state's obstacles, so the planner routes around them; a block you are about to grip is not an obstacle for the last descent.
 
 ## Step 2: `move_above`
 
@@ -52,7 +52,7 @@ Use `find_blocks` from step 1 for the block and the motion service's `move` for 
 
 Add a `grip` command: move above the first block found as `move_above` does, open the gripper, go straight down until the fingers surround the block (the gripper's tip at the block's center height), close the gripper, and report whether it holds a block. The page's Run step runs `{"grip": {}}` and checks the gripper is holding something.
 
-APIs: the gripper's `open`, `grab` and `is_holding_something` (Go `Open`, `Grab`, `IsHoldingSomething`). A closed gripper can still be empty, so after `grab` ask whether it holds something and wait a moment for a firm hold: the answer's `meta` may carry `firm_grasp`, so poll a few times for a few seconds. If nothing is held, stop with a clear error naming the block's color and position, not a quiet success. Go down on a straight line so the fingers do not knock the block; a linear constraint on the motion service's `move` does that.
+APIs: the gripper's `open`, `grab` and `is_holding_something`. A closed gripper can still be empty, so after `grab` ask whether it holds something and wait a moment for a firm hold: the answer's `meta` may carry `firm_grasp`, so poll a few times for a few seconds. If nothing is held, stop with a clear error naming the block's color and position, not a quiet success. Go down on a straight line so the fingers do not knock the block; a linear constraint on the motion service's `move` does that.
 
 ## Step 4: `pick_and_return`
 
