@@ -404,7 +404,8 @@ def check(kit: Path, base: str | None = None) -> tuple[list[str], list[str]]:
     names = ", ".join(sorted(gets[MCP])).encode()
     if len(names) > 880:  # the app reports mcp_skill_names_cut and leaves the other names out
         warnings.append(f"app-skills: the MCP server's skill names take {len(names)} bytes joined with ', '; "
-                        "retrieve_skill's description has room for 880, so it lists only the names that fit")
+                        "retrieve_skill's description has room for 880, so it lists only the names that fit, "
+                        "and agents that follow using-viam skip the others")
     if "app-skills/mcp/using-viam" in skills:
         p = "app-skills/mcp/using-viam/SKILL.md"
         section = re.search(r"^## Other Viam skills\n(.*?)(?=^#{1,2} |\Z)", read(p), re.M | re.S)
