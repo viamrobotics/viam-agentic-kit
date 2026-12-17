@@ -1,0 +1,29 @@
+{
+  "id": "viam-110-12",
+  "name": "Viam 110, Page 12: Localize from Your Own Estimate",
+  "description": "Guide for Viam 110: Introduction to SLAM. Localize on the reference map from your own estimate of the robot's pose, and find how far off an estimate can be. The simulation is billed while it runs.",
+  "skillDescription": "Guided exercises for the Viam course \"Viam 110: Introduction to SLAM\" (a simulated office and the Tracer robot, on Viam's hosted simulation): page 2 starts the office from two fragments, page 3 adds the Tracer and odometry and measures its drift, page 5 predicts the drift, page 7 reads a LIDAR scan, pages 9 and 10 map part of the office and judge the map, pages 12 and 13 localize on the reference map and recover a lost robot, page 14 sends the robot to a point. The launch message names the page, as in \"at page 3\"; the guide also checks the machine. Use for messages that launch it or mention Viam 110, the SLAM course, the simulated office, or course-tools. Not for Viam 111, other MuJoCo or Isaac Sim simulations, other courses, or real robots. Run it through run-assisted-setup.",
+  "shortDescription": "Course exercise: localize from your estimate",
+  "path": "skills/assisted-setup-viam-110",
+  "difficulty": "beginner",
+  "estimatedTime": "6 minutes",
+  "requirements": {
+    "hardware": [
+      "None. The simulation runs in Viam cloud and is billed while it runs",
+      "The machine from page 10",
+      "The course open at learn.viam.com, for its terminal"
+    ],
+    "optional": []
+  },
+  "features": [
+    "Reference map",
+    "Start away from the dock",
+    "set_initial_pose",
+    "check-exercise 4"
+  ],
+  "assistedSetupMessage": "Launch skill assisted-setup-viam-110 at page 12",
+  "skillReference": "assisted-setup-viam-110",
+  "author": "Viam",
+  "version": "0.2.0",
+  "lastUpdated": "2026-12-09"
+}

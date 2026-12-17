@@ -1,0 +1,29 @@
+{
+  "id": "viam-111-06",
+  "name": "Viam 111, Page 6: Shape the Robot's Paths",
+  "description": "Guide for Viam 111: Navigation and Docking. Predict how keep-out zones and clearance change a path, and check with a plan preview. The simulation is billed while it runs.",
+  "skillDescription": "Guided exercises for the Viam course \"Viam 111: Navigation and Docking\" (the simulated office and the Tracer robot, on Viam's hosted simulation): page 3 localizes on the reference map, page 5 sends the robot to named locations, page 6 shapes its paths with keep-out zones and clearance, page 7 meets an obstacle that isn't on the map, page 9 docks at the coffee station and loads a cup, page 10 runs the full delivery. The launch message names the page, as in \"at page 5\"; the guide also checks the machine. Use for messages that launch it or mention Viam 111, the navigation or docking course, the coffee delivery robot, or course-tools. Not for Viam 110, other MuJoCo or Isaac Sim simulations, other courses, or real robots. Run it through run-assisted-setup.",
+  "shortDescription": "Course exercise: zones and clearance",
+  "path": "skills/assisted-setup-viam-111",
+  "difficulty": "beginner",
+  "estimatedTime": "8 minutes",
+  "requirements": {
+    "hardware": [
+      "None. The simulation runs in Viam cloud and is billed while it runs",
+      "The machine from page 5",
+      "The course open at learn.viam.com, for its terminal"
+    ],
+    "optional": []
+  },
+  "features": [
+    "plan_to_point previews",
+    "Keep-out zones",
+    "Clearance",
+    "check-exercise zones"
+  ],
+  "assistedSetupMessage": "Launch skill assisted-setup-viam-111 at page 6",
+  "skillReference": "assisted-setup-viam-111",
+  "author": "Viam",
+  "version": "0.2.0",
+  "lastUpdated": "2026-12-09"
+}
