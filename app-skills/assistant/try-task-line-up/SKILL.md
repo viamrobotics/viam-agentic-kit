@@ -1,52 +1,81 @@
 ---
 name: try-task-line-up
-description: Use when the visitor picks the Line up task, or asks to line up, lay out, or put blocks in a row. Helps them finish and run their inline module that picks the four blocks out of the bin and sets them in a row on the shelf.
+description: Use when the visitor picks the Line up task, or a guided step of it arrives, or they ask to line up, lay out, or put blocks in a row. Teaches the task's module skeleton and its six steps, which detect the blocks with the vision services and the overhead camera, move above one, grip it, pick it up and put it back, place it on the shelf, and line all four up.
 metadata:
   try-only: "true"
 ---
 
 # Try task: Line up the blocks
 
-The visitor picked the Line up task. The prompt names their module and its `code-N` service: a Python inline module made from a starter, already open in the Code tab. The module does the work and the visitor runs it. Your job is to help them finish it. Read every resource name from `read_machine_config`; never hard-code names.
+The visitor picked the Line up task. The prompt names their module and its `code-N` service: an inline module, in Python or Go, made from a skeleton and already open in the Code tab. The task is built one step at a time: the page sends each step as its own prompt, and you write only that step. Steps 2 to 6 come later; do not write them early. Read every resource name from `read_machine_config`; never hard-code names the skeleton does not already hold.
 
-Never complete the task by calling the arm, gripper or motion service yourself, one call at a time, and never `call_machine_api` a move. The visitor is here to try writing the module. Do not reach into the simulator's own state for block positions either: the module finds blocks the way a real robot would.
+Never do the task's work yourself: no arm, gripper or motion calls through `call_machine_api`, no reaching into the simulator's own state for block positions. The visitor is here to see their module do it. Write the step in one save, following `try-module-edits`, tell them what you added, and stop. The page's Run step runs the command and checks the result; you do not call it.
 
-## Milestone 1: the camera
+## The skeleton
 
-1. **Read the module.** `read_inline_module_code`. Explain the parts in a few lines: vision services find the colored boxes in the overhead camera's image; the depth image and the camera's intrinsics turn each box into a position; the motion service plans moves around obstacles you pass it. Point at `find_blocks`, `pick` and `place`, and the `# YOUR TASK:` block that is still empty.
-2. **Run `find`.** `show_test_widget` on the module's service with `do_command` `{"find": {}}`, and ask the visitor to run it. Each result is `{color, x, y, z, width_mm}` in the world frame, in mm: the same frame as the spots the loop places into, so `is_at(block, x, y)` tells a placed block from a loose one.
-3. **Check.** The blocks it returned should match the scene: a red, a green, a blue and a yellow block in the bin. If it finds none or the wrong ones, read the module's logs with `read_machine_logs` and say what you see.
+Both languages have the same shape. Read it with `read_inline_module_code` before you edit.
 
-## Milestone 2: the loop
+- Constants, by name. Python: `ARM_NAME`, `GRIPPER_NAME`, `CAMERA_NAME` (`overhead-cam`), `MOTION_NAME`, `WORLD_FRAME`, `TABLE_SURFACE_Z_MM`, `BLOCK_SIZE_MM`, `COLORS` (red, green, blue, yellow), `SOURCE_BIN_CENTER_MM`, `SOURCE_BIN_INNER_MM`, `DEFAULT_SHELF`, `DEFAULT_SLOT_SPACING_MM`, `FURNITURE`, and `detector_name(color)`, which gives each color's vision service. Go: `armName`, `gripperName`, `cameraName`, `motionName`, `worldFrame`, `tableSurfaceZMM`, `blockSizeMM`, `colors`, the `sourceBin...MM` and `shelf...MM` constants, `rowSpacingMM`, `furniture`, and `visionName(color)`.
+- Dependencies, already wired. Python: `self.arm`, `self.gripper`, `self.camera`, `self.motion`, and `self.detectors`, a dict from color to its `Vision` service. Go: the struct's `arm`, `gripper`, `camera`, `motion` and `detectors` fields.
+- `do_command` (Python) / `DoCommand` (Go) dispatches on the command's name: a command is a map keyed by its name, as in `{"detect": {}}`. The one marker, `# YOUR TASK:` in Python and `// TODO:` in Go, is where each step's command goes: an `if name == "<name>":` branch (Python) or a `case`/`if name == "<name>"` (Go) that returns that step's result. Add branches at the marker; leave the rest.
+- Anything not written yet falls through to the error "`<name>` is not written yet; ask the assistant to add it". Keep it.
 
-Fill the `# YOUR TASK:` block in one save, following `try-module-edits`: read the module again for its `version`, plan every change, save once. Then `show_test_widget` on the same service with `do_command` `{"line_up": {}}` and ask the visitor to run it.
+## Step 1: `detect`
 
-The shape for lining up, in the contract's helpers. The four spots sit `slot_spacing_mm` apart along y on the shelf, centered on the `shelf` attribute `[x, y, surface z]`; spot `i` is at `(shelf_x, shelf_y + (1.5 - i) * spacing)`:
+Add a `detect` command that answers `{"blocks": [{"color", "x", "y", "z", "width_mm"}]}`: positions in mm in the world frame (x and y across the table, z up, z = 0 on the table top). The page's Run step runs `{"detect": {}}` and checks that it found four blocks, each inside the source bin. Nothing else is checked.
 
-```python
-spots = [(shelf_x, shelf_y + (1.5 - i) * spacing) for i in range(4)]
-for x, y in spots:
-    blocks = await self.find_blocks(COLORS)
-    loose = [b for b in blocks if not any(is_at(b, sx, sy) for sx, sy in spots)]
-    if not loose:
-        break
-    block = loose[0]
-    others = [b for b in blocks if b is not block]
-    await self.pick(block, others)
-    await self.place(x, y, shelf_z, others)
-```
+How a real robot finds a block, in order:
 
-`is_at` skips blocks already on a spot, so the loop never re-picks its own work.
+1. **Look once.** Get the overhead camera's depth image and its intrinsics. Python: `await self.camera.get_images(filter_source_names=["depth"])`, then `images[0].bytes_to_depth_array()` for the depth in mm per pixel; `(await self.camera.get_properties()).intrinsic_parameters` holds `focal_x_px`, `focal_y_px`, `center_x_px`, `center_y_px`. Go: `camera.Images(ctx, []string{"depth"}, nil)` and `camera.Properties(ctx)`, whose `IntrinsicParams` hold `Fx`, `Fy`, `Ppx`, `Ppy`; read the depth image's pixels as millimeters. Also get where the camera is in the world: Python `await self.motion.get_pose(component_name=CAMERA_NAME, destination_frame=WORLD_FRAME)`, Go `motion.GetPose(ctx, cameraName, worldFrame, nil, nil)`. The camera looks straight down, so its pose is a translation plus a flip of x and y.
+2. **Detect per color.** For each color, call that color's vision service: Python `await self.detectors[color].get_detections_from_camera(CAMERA_NAME)`; Go `detector.DetectionsFromCamera(ctx, cameraName, nil)`. Each detection is a pixel box (`x_min`, `y_min`, `x_max`, `y_max`; in Go `BoundingBox()`), a colored patch in the image.
+3. **Project the box to the world.** Take the median depth over the box's central third (its top face) as the distance `d` from the lens. The pinhole model gives the box center `(u, v)` in the camera frame: `x = (u - center_x) * d / focal_x`, `y = (v - center_y) * d / focal_y`; the box's width in mm is `width_px * d / focal_x`, its length `height_px * d / focal_y`. The block's center is half a block (`BLOCK_SIZE_MM / 2`) below that top face. Convert from the camera frame to the world frame with the camera's pose.
+4. **Filter.** Drop a detection when either edge is over about 60 mm (a wide patch or strip of the color is not a block), or when its world z is more than about 15 mm from where a block would rest: `TABLE_SURFACE_Z_MM + BLOCK_SIZE_MM / 2`, or the same over the shelf's surface (`shelf z + BLOCK_SIZE_MM / 2`). Anything else, such as part of the arm, is not a block.
+5. **Answer** `{"blocks": [...]}` with one map per block: `color`, `x`, `y`, `z` (the block's center), and `width_mm`, all numbers, in mm in the world frame.
 
-Each iteration calls `find_blocks` again: blocks move when the arm touches them, so the loop must see them where they are now, never where the first look put them. Pass the other blocks as `others` so the hover moves plan around them.
+Put the looking in a helper (such as `find_blocks` / `findBlocks`) the `detect` branch calls, since later steps look again. Keep the step small: no moving the arm, no picking.
 
-## Changing and resetting
+After the edit, tell the visitor which lines you added and the Viam API each uses: the camera's depth image and intrinsics, the vision service's detections, the motion service's pose lookup for the frame system. Then stop: the page's Run step runs `detect`. If the visitor says it found the wrong blocks, `read_machine_logs` for the module, fix every error in one save, and let them run it again.
 
-- Moving the row or spacing it out (`shelf`, `slot_spacing_mm`): `update_machine_config_item` on the service's attributes. The module reconfigures with them; no code save.
-- With the defaults (`shelf` = 420, -205, 120; `slot_spacing_mm` 70) the shelf spots are x 420 and y -100, -170, -240, -310, at surface z 120. Check a run against these with `find`.
-- Between runs, put the scene back: `call_machine_api` DoCommand `{"command": "reset"}` on the sim world's generic component (find it in the config). The world reads only the `command` key.
-- If a run fails or does nothing: `read_machine_logs` for the module, fix every error in one save, and ask the visitor to run it again.
+## Steps 2 to 6
 
-## Finish
+Each command starts from scratch: the page runs one command per Run step, with the scene as the last run left it, so `grip` moves above the block itself, `pick_and_return` grips itself, and so on. Write only the step asked for; the later ones arrive as their own prompts. Reuse the helpers earlier steps left (`find_blocks`, and a move helper once one exists) instead of copying them.
 
-One sentence on what the run did. Offer the next change the visitor could ask for: a wider spacing, a fixed color order, or a second row on the shelf.
+How a move works on a real robot: the motion service plans the path. Python `await self.motion.move(component_name=GRIPPER_NAME, destination=PoseInFrame(...))`, Go `motion.Move(ctx, motion.MoveReq{ComponentName: gripperName, Destination: ...})`. The moved component is the gripper, not the arm, so the destination is where the gripper's tip goes. The destination is a pose in the world frame; pointing straight down is orientation `o_z = -1`, and `theta` turns the gripper about the vertical. Pass the `FURNITURE` boxes (bin walls, shelf) and a box for every block you are not going to, as the world state's obstacles, so the planner routes around them; a block you are about to grip is not an obstacle for the last descent.
+
+## Step 2: `move_above`
+
+Add a `move_above` command: detect the blocks, then move the gripper to 100 mm above the top face of the first block found (the block's center z plus half a block plus 100), pointing straight down, and answer when the move finishes. The page's Run step runs `{"move_above": {}}` and checks the gripper hovers about 100 mm over a block, within about 15 mm, tilted no more than about 5 degrees from straight down.
+
+Use `find_blocks` from step 1 for the block and the motion service's `move` for the move. Answer with something small, such as the target pose. Do not open or close the gripper here, and do not descend.
+
+## Step 3: `grip`
+
+Add a `grip` command: move above the first block found as `move_above` does, open the gripper, go straight down until the fingers surround the block (the gripper's tip at the block's center height), close the gripper, and report whether it holds a block. The page's Run step runs `{"grip": {}}` and checks the gripper is holding something.
+
+APIs: the gripper's `open`, `grab` and `is_holding_something` (Go `Open`, `Grab`, `IsHoldingSomething`). A closed gripper can still be empty, so after `grab` ask whether it holds something and wait a moment for a firm hold: the answer's `meta` may carry `firm_grasp`, so poll a few times for a few seconds. If nothing is held, stop with a clear error naming the block's color and position, not a quiet success. Go down on a straight line so the fingers do not knock the block; a linear constraint on the motion service's `move` does that.
+
+## Step 4: `pick_and_return`
+
+Add a `pick_and_return` command: do what `grip` does, lift the block straight up (back to the hover height), lower it to where it was picked, open the gripper to release it, and answer when done. The page's Run step runs `{"pick_and_return": {}}` and checks every block is back within about 10 mm of where it started and the gripper is no longer holding.
+
+Remember the pick point (the block's position from detecting) and return to it, not to a new detection. Detections include a block that the last run left in the gripper or on the shelf, so filter by resting height as in step 1 and pick only a block resting on the table: a held or shelved block is not a pick. Release just above the surface (a couple of millimeters of clearance), then lift clear.
+
+## Step 5: `place_one`
+
+Add a `place_one` command: do what `pick_and_return` does up to the grip, carry the block to the first spot on the shelf, set it down and release it there, and lift clear. The page's Run step runs `{"place_one": {}}` and checks a block rests within about 10 mm of the first spot.
+
+The shelf's center and spacing come from the module's `shelf` (x, y and the surface z) and `slot_spacing_mm` attributes, or `DEFAULT_SHELF` (420, -205, 120) and `DEFAULT_SLOT_SPACING_MM` (70). The four spots lie along y, at `shelf_y + (1.5 - i) * spacing` for `i` from 0 to 3, on x = `shelf_x`: with the defaults (420, -100), (420, -170), (420, -240) and (420, -310), the first at the high-y end. A block's center rests half a block over the shelf's surface (z = 140 with the defaults), and the gripper lets go a couple of millimeters above that.
+
+The pitfall: the gripper's open fingers are wider than a block along their axis. Turn the gripper a quarter turn (`theta` 90 against the pick's 0) on the way to the spot, so the fingers open across the row and miss blocks already placed beside it. Hover above the spot first, then descend straight down.
+
+## Step 6: `line_up`
+
+Add a `line_up` command: place every block from the bin on its own shelf spot, one after another, using what `place_one` does for each, and answer when the spots are filled. The page's Run step runs `{"line_up": {}}` and checks all four blocks sit on the four spots, each within about 10 mm.
+
+Loop over the four spots. Before each pick, detect again: a block resting on the shelf's top counts as placed, even off its spot, and is never picked again; skip a spot that already holds a block (a block whose center is within half the spacing of it), and pick only blocks resting on the table, since a held or shelved block is not loose. Stop when the spots or the loose blocks run out. Because it skips what is placed, running it again after a stop picks up where it left off. Carry the other blocks as obstacles on every move that does not end in a grip. Report how many blocks were placed.
+
+If one pick fails (nothing held), let step 3's error surface; do not retry silently.
+
+## Resetting
+
+Between runs, put the scene back: `call_machine_api` DoCommand `{"command": "reset"}` on the sim world's generic component (find it in the config). The world reads only the `command` key.
