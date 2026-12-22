@@ -19,9 +19,10 @@ import sys
 import unicodedata
 from pathlib import Path
 
-# The config assistant's own skills, until APP-18844 moves them into the kit (the MCP server's are in app-skills/mcp).
-APP_ASSISTANT_SKILLS = {"configure-frame", "edit-obstacle", "machine-shell-diagnostics", "resource-notes", "run-assisted-setup"}
-SHARED_REFERENCES = "../shared-references/"  # files every config assistant skill can load by path
+# Config assistant skills that are only in the app, until they move into app-skills/assistant. None now.
+APP_ASSISTANT_SKILLS: set[str] = set()
+# Until APP-18846, skills read the config assistant's shared files as ../shared-references/<file>. Those files are gone.
+SHARED_REFERENCES = "../shared-references/"
 VIAM_MCP = {"viam": {"type": "http", "url": "https://app.viam.com/mcp"}}  # every plugin's .mcp.json declares it
 
 # Published skill names that are gone on purpose, with why. A retired name is not used again.
@@ -52,6 +53,8 @@ TOOL_NAMES = r"[a-z][a-z0-9_]*(?: [a-z][a-z0-9_]*)*"  # metadata.requires-tools:
 HOME = re.compile(r"(app-skills/(?:mcp|assistant|common)|assisted-setups/skills|plugins/([^/]+)/skills)/([^/]+)/SKILL\.md")
 GROUPS = ("app-skills/mcp", "app-skills/assistant", "app-skills/common")
 URL_SAFE = re.compile(r"[A-Za-z0-9._~-]+")
+INDEX = "assisted-setups/skill-index"
+FOLDER_FILE = "folder.json"  # in a folder of cards: the folder's name in the app's list, and the markdown file with its description
 MCP, ASSISTANT = "the MCP server", "the config assistant"
 
 # A citation: a known skill name in backticks, a retrieve_skill call's quoted name and path, or a skill://viam/ address.
@@ -59,6 +62,8 @@ BACKTICKED = re.compile(rf"`({SKILL_NAME})`")
 NAME_ARG = re.compile(r"""\bname["'`]?\s*[:=]?\s*["'`]([\w-]+)["'`]""")
 PATH_ARG = re.compile(r"""\bpath["'`]?\s*[:=]?\s*["'`]([^"'`\s]+)["'`]""")
 ADDRESS = re.compile(r"skill://viam/([\w-]+)(?:/([\w./-]*\w))?")
+# A shared reference's path, checked wherever the text has it: a skill can cite one in any wording.
+SHARED_PATH = re.compile(rf"{re.escape(SHARED_REFERENCES)}([\w./-]*\w)")
 
 # A link to a file at the root of the bucket the app reads, where the publish copies assisted-setups/images.
 IMAGE = re.compile(r"""https?://storage\.googleapis\.com/ai-assistant-assets/([^\s"'()<>`]+)""")
@@ -208,9 +213,10 @@ def semver(version) -> tuple:
     return tuple(map(int, m.groups())) if m else (-1,)
 
 
-def check(kit: Path, base: str | None = None) -> list[str]:
-    """Returns every problem in the kit at `kit`, a git work tree. With `base`, compares with it too."""
-    errors = []
+def check(kit: Path, base: str | None = None) -> tuple[list[str], list[str]]:
+    """Returns (errors, warnings) for the kit at `kit`, a git work tree. A warning is a limit the app works around.
+    With `base`, compares with it too."""
+    errors, warnings = [], []
 
     def err(where: str, message: str):
         errors.append(f"{where}: {message}")
@@ -307,8 +313,8 @@ def check(kit: Path, base: str | None = None) -> list[str]:
             retired = f" (retired: {RETIRED_SKILLS[name]})" if name in RETIRED_SKILLS else ""
             return f"cites skill {name}, which is not available to {consumer}{retired}"
         target = gets[consumer][name]
-        if path is None or target is None or (consumer == ASSISTANT and path.startswith(SHARED_REFERENCES)):
-            return None  # ponytail: the app's own skills' files are unknown until they move into the kit
+        if path is None or target is None or SHARED_PATH.fullmatch(path):
+            return None  # ponytail: the files of skills only in the app are unknown
         return None if path in target["files"] else f"cites {name}/{path}, which does not exist"
 
     # Citations and retired text, in skill files (scripts aside) and plugin agents
@@ -325,8 +331,36 @@ def check(kit: Path, base: str | None = None) -> list[str]:
                     err(f"{s['folder']}/{f}", "is not UTF-8")
     readers += [(p, read(p), [f"{p.split('/')[1]} plugin users"]) for p in published
                 if re.fullmatch(r"plugins/[^/]+/agents/[^/]+\.md", p)]
-    index_files = [p for p in published if p.startswith("assisted-setups/skill-index/") and p.lower().endswith(".json")]
+    index_json = [p for p in published if p.startswith(INDEX + "/") and p.lower().endswith(".json")]
+    folder_files = [p for p in index_json if p.rsplit("/", 1)[1] == FOLDER_FILE]
+    index_files = [p for p in index_json if p not in folder_files]
     readers += [(p, read(p), []) for p in index_files]  # a setup's card and the description the assistant reads
+    for p in folder_files:
+        folder = p.rsplit("/", 1)[0]
+        if folder == INDEX:
+            err(p, "is at the top of skill-index, which is not a folder: the app ignores it")
+            continue
+        if not any(q.startswith(folder + "/") for q in index_files):
+            err(p, "has no card in or below its folder, so the app never shows the folder")
+        try:
+            entry = json.loads(read(p), parse_constant=not_json)
+        except ValueError as e:
+            err(p, f"cannot be read as JSON: {e}")
+            continue
+        if not isinstance(entry, dict):
+            err(p, "is not a JSON object")
+            continue
+        if not nonempty(entry.get("name")):
+            err(p, "name is not a non-empty string, so the app shows the folder under its directory's name, without a description")
+        description = entry.get("description")
+        if description is None:
+            continue
+        if not (isinstance(description, str) and URL_SAFE.fullmatch(description) and description.endswith(".md")):
+            err(p, f"description {description!r} is not the name of a .md file next to it, such as folder.md")
+        elif f"{folder}/{description}" not in published:
+            err(p, f"description names {description}, which is not in {folder}")
+        else:
+            readers.append((f"{folder}/{description}", read(f"{folder}/{description}"), []))  # the app renders its links and images
     images = {p[len("assisted-setups/images/"):] for p in published if p.startswith("assisted-setups/images/")}
     known = {s["name"] for s in skills.values()} | APP_ASSISTANT_SKILLS | set(RETIRED_SKILLS)
     for p, text, consumers in readers:
@@ -341,6 +375,9 @@ def check(kit: Path, base: str | None = None) -> list[str]:
             problem = next(filter(None, (follow(c, name, path) for c in consumers)), None)
             if problem:
                 err(p, problem)
+        for ref in SHARED_PATH.findall(text):
+            err(p, f"cites {SHARED_REFERENCES}{ref}: skills no longer read that folder; "
+                   "cite the skill that holds the text by its name and path")
 
     # Under app-skills/
     for p in published:
@@ -356,18 +393,19 @@ def check(kit: Path, base: str | None = None) -> list[str]:
     if not any(s["home"] in GROUPS for s in skills.values()):
         err("app-skills", "has no skill, so a publish would point app-skills/current at an empty copy; "
                           "merge main into a branch from before the app skills moved in")
-    served = [p for p in published if p.startswith(("app-skills/mcp/", "app-skills/common/"))]
+    served = [p for p in published if p.startswith(tuple(f"{g}/" for g in GROUPS))]  # the app reads all three in one load
     if len(served) > 200:
-        err("app-skills", f"app-skills/mcp and app-skills/common hold {len(served)} files: "
-                          "the MCP server refuses the whole copy past 200")
+        err("app-skills", f"app-skills/mcp, app-skills/assistant and app-skills/common hold {len(served)} files: "
+                          "the app refuses the whole copy past 200")
     size = sum((kit / p).stat().st_size for p in served)
     if size > 16 << 20:
-        err("app-skills", f"app-skills/mcp and app-skills/common hold {size:,} bytes: "
-                          "the MCP server refuses the whole copy past 16 MiB")
+        err("app-skills", f"app-skills/mcp, app-skills/assistant and app-skills/common hold {size:,} bytes: "
+                          "the app refuses the whole copy past 16 MiB")
     names = ", ".join(sorted(gets[MCP])).encode()
-    if len(names) > 880:
-        err("app-skills", f"the MCP server's skill names take {len(names)} bytes joined with ', '; "
-                          "retrieve_skill's description has room for 880")
+    if len(names) > 880:  # the app reports mcp_skill_names_cut and leaves the other names out
+        warnings.append(f"app-skills: the MCP server's skill names take {len(names)} bytes joined with ', '; "
+                        "retrieve_skill's description has room for 880, so it lists only the names that fit, "
+                        "and agents that follow using-viam skip the others")
     if "app-skills/mcp/using-viam" in skills:
         p = "app-skills/mcp/using-viam/SKILL.md"
         section = re.search(r"^## Other Viam skills\n(.*?)(?=^#{1,2} |\Z)", read(p), re.M | re.S)
@@ -467,7 +505,7 @@ def check(kit: Path, base: str | None = None) -> list[str]:
             fork = git(kit, "merge-base", base, "HEAD").strip()
         except subprocess.CalledProcessError:
             err(base, f"cannot compare with {base}: fetch it, for example git fetch origin main")
-            return list(dict.fromkeys(errors))
+            return list(dict.fromkeys(errors)), warnings
         old = {}
         for p in git(kit, "ls-tree", "-r", "--name-only", fork, "--", "app-skills", "assisted-setups", "plugins").splitlines():
             m = HOME.fullmatch(p)
@@ -493,7 +531,7 @@ def check(kit: Path, base: str | None = None) -> list[str]:
             changed += git(kit, "ls-files", "--others", "--exclude-standard", "--", f"plugins/{plugin}")
             if changed.strip() and semver(read_json(manifest).get("version")) <= semver(was):
                 err(manifest, f"plugins/{plugin} changed since {base}: raise its version above {was}")
-    return list(dict.fromkeys(errors))
+    return list(dict.fromkeys(errors)), warnings
 
 
 def claude_validate(kit: Path) -> list[str]:
@@ -520,7 +558,10 @@ def main() -> int:
     kit = args.kit.resolve()
     base = args.base or ("origin/main" if subprocess.run(["git", "-C", str(kit), "rev-parse", "--verify", "--quiet", "origin/main"],
                                                          capture_output=True).returncode == 0 else "main")
-    errors = check(kit, base) + claude_validate(kit)
+    errors, warnings = check(kit, base)
+    errors += claude_validate(kit)
+    for warning in warnings:  # in CI, an annotation on the pull request
+        print(f"::warning::{warning}" if os.environ.get("GITHUB_ACTIONS") else f"warning: {warning}")
     print("\n".join(errors) if errors else f"The kit passes its check against {base}.")
     return 1 if errors else 0
 

@@ -2,7 +2,9 @@
 
 Plugins that help an existing AI assistant use the [Viam MCP server](https://docs.viam.com/reference/mcp/) well.
 
-The MCP server is part of the Viam app and is served at `https://app.viam.com/mcp`. It exposes the Viam fleet API as MCP tools, and every tool runs with the signed-in user's own Viam permissions. Its `retrieve_skill` tool serves Viam's own skills, such as `using-viam` and `set-up-obstacles`. This repository contains no server code and no credentials. It packages the connection settings, skills and subagents as two installable plugins, and its one marketplace catalog lists them with a third, `mujoco-sim`, which stays in its module's repository. It also holds the [assisted setups](#assisted-setups) that the Viam app's config assistant runs, and a copy of the [skills the MCP server serves](#mcp-server-skills).
+The MCP server is part of the Viam app and is served at `https://app.viam.com/mcp`. It exposes the Viam fleet API as MCP tools, and every tool runs with the signed-in user's own Viam permissions. Its `retrieve_skill` tool serves Viam's own skills, such as `using-viam` and `set-up-obstacles`. This repository contains no server code and no credentials. It packages the connection settings, skills and subagents as two installable plugins, and its one marketplace catalog lists them with a third, `mujoco-sim`, which stays in its module's repository. It also holds the [assisted setups](#assisted-setups) that the Viam app's config assistant runs, the [skills the MCP server serves](#mcp-server-skills), the [config assistant's own skills](#config-assistant-skills) and the [skills both serve](#common-skills).
+
+To add or change a skill, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Plugins
 
@@ -23,9 +25,12 @@ All three plugins declare the server under the same key and URL, and a client wi
 | `plugins/<plugin>/.mcp.json` | The `viam` server: `https://app.viam.com/mcp` over Streamable HTTP, no headers, no secrets |
 | `plugins/<plugin>/skills/<skill>/SKILL.md` | [Agent Skills](https://agentskills.io/specification) |
 | `plugins/<plugin>/agents/<agent>.md` | [Claude Code subagents](https://code.claude.com/docs/en/sub-agents) |
-| `app-skills/mcp/<skill>/` | A skill the MCP server serves with `retrieve_skill`, copied from the Viam app |
+| `app-skills/mcp/<skill>/` | A skill the MCP server serves with `retrieve_skill` |
+| `app-skills/assistant/<skill>/` | One of the config assistant's own skills |
+| `app-skills/common/<skill>/` | A skill both the MCP server and the config assistant serve |
 | `assisted-setups/skills/<setup>/` | An assisted setup's skill, which the config assistant serves |
 | `assisted-setups/skill-index/<setup>.json` | The setup's card in the app |
+| `assisted-setups/skill-index/<folder>/folder.json` | A folder of cards in the app: its name and description |
 | `assisted-setups/images/` | Images that setups and cards link |
 
 Each plugin folder is self-contained, and every file in it is a real file: Codex drops symlinks when it installs a plugin. Skills and agents name the server's tools by their bare names, such as `list_machines`, because the prefix a client puts in front of a tool depends on which plugin registered the server first.
@@ -145,7 +150,7 @@ Ask something the server's `set-up-obstacles` skill covers, on a machine with an
 
 > Add a table obstacle to my machine "rover": the table is 1000 by 700 by 25 mm and the arm base is centered on it.
 
-The assistant should load `set-up-obstacles` with `retrieve_skill`, or in Claude Code hand the job to `obstacle-planner`. It then calls `list_machines` with the name, `read_machine_metadata` to check that the part runs viam-server 1.12.0 or later, and `read_machine_config` to check for an existing table, then `add_machine_config_item` to create the `table` component as an `rdk:builtin:obstacle` and `update_machine_config_item` to give it a frame, and finally `read_machine_config` again to confirm the frame. Both write calls change the machine's saved configuration at once; the client asks you to approve each one.
+The assistant should load `set-up-obstacles` with `retrieve_skill`, and the `obstacle-model` skill it points to, or in Claude Code hand the job to `obstacle-planner`. It then calls `list_machines` with the name, `read_machine_metadata` to check that the part runs viam-server 1.12.0 or later, and `read_machine_config` to check for an existing table, then `add_machine_config_item` to create the `table` component as an `rdk:builtin:obstacle` and `update_machine_config_item` to give it a frame, and finally `read_machine_config` again to confirm the frame. Both write calls change the machine's saved configuration at once; the client asks you to approve each one.
 
 A connectivity check that changes nothing and needs no skill:
 
@@ -169,24 +174,34 @@ Verified on Linux with the files in this repository, each client with an empty c
 
 ## MCP server skills
 
-`app-skills/mcp/<skill>/` holds the skills the MCP server serves with `retrieve_skill`: `using-viam`, `set-up-obstacles`, `resource-notes` and `deploy-ml-model`.
+`app-skills/mcp/<skill>/` holds the skills the MCP server serves with `retrieve_skill`: `using-viam`, `set-up-obstacles`, `resource-notes` and `deploy-ml-model`. `set-up-obstacles/references/fragments.md` only points to the copy in `obstacle-model`: the `using-viam` skill that the `viam` CLI installs, from version 1.19.0, still asks for the old path, so keep the file.
 
-For now the server serves the copy built into the Viam app, from `skills/catalog` in the app's repository, and these skills are changed there. The [publish](#publishing) copies `app-skills/` to the bucket, but nothing reads it there yet, and this copy only mirrors the app's, byte for byte, until the server loads its skills from the bucket. To copy the app's again, from a checkout of the app in `../app`:
+The server loads these and the [common skills](#common-skills) from the copy the [publish](#publishing) puts in the bucket, so they change here.
 
-```sh
-git -C ../app fetch origin main && git -C ../app rev-parse FETCH_HEAD:skills/catalog &&
-rm -r app-skills/mcp && mkdir app-skills/mcp && git -C ../app archive FETCH_HEAD:skills/catalog | tar -x -C app-skills/mcp
-```
+## Config assistant skills
 
-Once that is committed, `git rev-parse HEAD:app-skills/mcp` prints the id the first line printed when every name, path and byte matches.
+`app-skills/assistant/<skill>/` holds the config assistant's own skills: `configure-frame`, `edit-obstacle`, `machine-shell-diagnostics`, `resource-notes` and `run-assisted-setup`, and Try Viam's: `try-module-edits` and the four `try-task-*` skills. A skill with `metadata.try-only: "true"` is listed and loaded only in a Try Viam session.
+
+The assistant loads these and the [common skills](#common-skills) from the same copy in the bucket, so they change here. It reads each skill's name, description, `metadata.machine-only`, `metadata.try-only` and `metadata.requires-tools` from its `SKILL.md` frontmatter.
+
+## Common skills
+
+`app-skills/common/<skill>/` holds the skills that both the MCP server and the config assistant serve: `frame-system`, `machine-troubleshooting` and `obstacle-model`. They hold facts that do not depend on a product's tools, and steps that use only tools both products offer. A product's own skill, such as `edit-obstacle` for the config assistant or `set-up-obstacles` for the MCP server, keeps only what differs in that product and cites the common skill by name, or one of its files by name and path: `retrieve_skill` with `name` `obstacle-model` and `path` `references/placement-math.md`. A common skill cites no product's own skill, since the other product does not have it, and `using-viam` lists every common skill under "Other Viam skills", as it lists the MCP server's.
 
 ## Assisted setups
 
 The Viam app's config assistant runs the guided setups in `assisted-setups/`, each from a card in the app. The app reads them at runtime from the public `ai-assistant-assets` bucket, where this repository [publishes](#publishing) them. A setup has three parts:
 
-- `assisted-setups/skills/<setup>/`: the `SKILL.md` the assistant loads after `run-assisted-setup`, and the files it reads by path, such as `references/`. Name the folder `assisted-setup-<what it sets up>`. The app strips the frontmatter and reads every file in the folder as text, so the folder holds no images. Files under `../shared-references/` still ship with the app.
+- `assisted-setups/skills/<setup>/`: the `SKILL.md` the assistant loads after `run-assisted-setup`, and the files it reads by path, such as `references/`. Name the folder `assisted-setup-<what it sets up>`. The app strips the frontmatter and reads every file in the folder as text, so the folder holds no images. A setup cites facts it shares with other skills from the skill that holds them, usually a [common skill](#common-skills), by the skill's name and the file's path.
 - `assisted-setups/skill-index/<setup>.json`: the card. `id`, `name`, `skillReference` (the setup's folder name, by which the assistant loads it), `assistedSetupMessage`, `path` (`skills/<setup>`) and a `description` or `skillDescription` are required. Every other field the app reads, such as `auto_triggers`, must have the type it expects, and other fields are allowed. Each card has its own `id`, and two cards may point at one skill.
 - Images in `assisted-setups/images/`, which the publish copies to the bucket root. Link each as `https://storage.googleapis.com/ai-assistant-assets/<file>`.
+
+To group cards in the app's Assisted Setup list, put them in a directory under `assisted-setups/skill-index/`, such as `skill-index/courses/viam-110/`. Each directory is a folder in the list, and directories nest. A card directly in `skill-index/` stays at the top level. Directory names are URL-safe, so a folder gets its name and description from two files in it:
+
+- `folder.json`: `{"name": "Viam 110: Introduction to SLAM", "description": "folder.md"}`. `name` is required. `description` is optional and names a markdown file in the same directory. Other fields are allowed.
+- `folder.md`: the markdown the app shows on the folder's card (the first two lines) and at the top of the opened folder (all of it).
+
+A directory without a `folder.json` is shown under its directory name. A `folder.json` is not a card: the directory still needs at least one card in or below it.
 
 ## Publishing
 
@@ -208,12 +223,12 @@ An admin sets the publish up once: the GitHub environment `ai-assistant-assets`,
 
 ## Checks
 
-Run `python3 tools/check.py` before opening a pull request; CI runs the same check on every pull request and before every publish. It rejects what the app, a client or the kit's rules would refuse: frontmatter the app's loader can't read or that has a map of more than 64 keys, a `metadata.requires-tools` that is not tool names separated by single spaces, a file the app reads that is larger than 256 KiB, more than 200 files or 16 MiB in `app-skills/mcp` and `app-skills/common` together, a skill name that differs from its folder or that one consumer would get twice, a citation of a skill or file that its reader doesn't get, retired text, a plugin whose `.mcp.json` does not declare the `viam` server exactly as in the layout above, a plugin from another repository without a `git-subdir` source, a plugin change without a raised `version`, an assisted setup's card that the app would drop, that repeats another card's `id`, or whose `path` or `skillReference` is wrong, a setup that no card points at, a link to an image missing from `assisted-setups/images`, a binary file in a setup's folder, and anything `claude plugin validate` refuses. It needs Python 3.9 or later, git, and Claude Code. `python3 tools/test_check.py` tests it with one bad example per rule.
+Run `python3 tools/check.py` before opening a pull request; CI runs the same check on every pull request and before every publish. It rejects what the app, a client or the kit's rules would refuse: frontmatter the app's loader can't read or that has a map of more than 64 keys, a `metadata.requires-tools` that is not tool names separated by single spaces, a file the app reads that is larger than 256 KiB, more than 200 files or 16 MiB in `app-skills/mcp`, `app-skills/assistant` and `app-skills/common` together, a skill name that differs from its folder or that one consumer would get twice, a citation of a skill or file that its reader doesn't get, retired text, a plugin whose `.mcp.json` does not declare the `viam` server exactly as in the layout above, a plugin from another repository without a `git-subdir` source, a plugin change without a raised `version`, an assisted setup's card that the app would drop, that repeats another card's `id`, or whose `path` or `skillReference` is wrong, a setup that no card points at, a link to an image missing from `assisted-setups/images`, a binary file in a setup's folder, and anything `claude plugin validate` refuses. It needs Python 3.9 or later, git, and Claude Code. `python3 tools/test_check.py` tests it with one bad example per rule.
 
 A pull request that changes `plugins/`, the catalog, the install check or a pinned client version also installs every plugin in the catalog on Claude Code and on Codex, each from an empty configuration directory, and fails when a plugin does not install, when a client does not list a skill that the plugin's folder holds, or when the `viam` server is not registered exactly once with every plugin installed. `claude plugin details` lists every skill folder whether or not the skill loads, so on Claude Code the check proves the install and the folders, not that each skill loads; Codex lists only the skills it loads. A plugin that lives in another repo, such as `mujoco-sim`, only warns. Nothing signs in to Viam and no model is called. CI pins both clients' versions at the top of `.github/workflows/check.yml`; raising one is an ordinary pull request. `python3 tools/check_install.py` runs the same check with the `claude` and `codex` on your PATH and leaves your own configuration alone; `python3 tools/test_check_install.py` tests it with recorded client output.
 
-A published skill name is never reused. To retire or rename a skill, add its old name to `RETIRED_SKILLS` in `tools/check.py`, which also lists retired text and, until they move into the kit, the config assistant's own skills.
+A published skill name is never reused. To retire or rename a skill, first merge a pull request that only adds its old name to `RETIRED_SKILLS` in `tools/check.py`, while the skill still exists: a publish checks a branch with main's rules. `tools/check.py` also lists retired text and any config assistant skills that are only in the app (none now).
 
 ## Keeping the kit in step with the server
 
-Tool names, inputs, and outputs are defined by the server and are not copied into this repository. The skills it serves are mirrored in [`app-skills/mcp`](#mcp-server-skills). When the server changes, update the plugin skills and agents that name its tools and raise each changed plugin's `version`. The full tool catalog is in the [MCP server reference](https://docs.viam.com/reference/mcp/). The catalog changes only when a plugin is added, renamed, or moved.
+Tool names, inputs, and outputs are defined by the server and are not copied into this repository. The skills it serves are in [`app-skills/mcp`](#mcp-server-skills) and [`app-skills/common`](#common-skills). When an app change renames or removes a tool, or changes its inputs, update every skill, assisted setup and agent here that uses it once any new name or inputs are in production, and before the app removes the old tool or inputs. Raise each changed plugin's `version`, and add a renamed or removed tool's old name to `RETIRED_PATTERNS` in `tools/check.py`. [CONTRIBUTING.md](CONTRIBUTING.md#tools) has the rules. The full tool catalog is in the [MCP server reference](https://docs.viam.com/reference/mcp/). The catalog changes only when a plugin is added, renamed, or moved.
