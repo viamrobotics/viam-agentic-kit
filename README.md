@@ -186,7 +186,7 @@ The assistant loads these and the [common skills](#common-skills) from the same 
 
 ## Common skills
 
-`app-skills/common/<skill>/` holds the skills that both the MCP server and the config assistant serve: `frame-system` and `obstacle-model`. They hold facts that do not depend on a product's tools, and steps that use only tools both products offer. A product's own skill, such as `edit-obstacle` for the config assistant or `set-up-obstacles` for the MCP server, keeps only what differs in that product and cites the common skill by name, or one of its files by name and path: `retrieve_skill` with `name` `obstacle-model` and `path` `references/placement-math.md`. A common skill cites no product's own skill, since the other product does not have it, and `using-viam` lists every common skill under "Other Viam skills", as it lists the MCP server's.
+`app-skills/common/<skill>/` holds the skills that both the MCP server and the config assistant serve: `frame-system`, `machine-troubleshooting` and `obstacle-model`. They hold facts that do not depend on a product's tools, and steps that use only tools both products offer. A product's own skill, such as `edit-obstacle` for the config assistant or `set-up-obstacles` for the MCP server, keeps only what differs in that product and cites the common skill by name, or one of its files by name and path: `retrieve_skill` with `name` `obstacle-model` and `path` `references/placement-math.md`. A common skill cites no product's own skill, since the other product does not have it, and `using-viam` lists every common skill under "Other Viam skills", as it lists the MCP server's.
 
 ## Assisted setups
 
