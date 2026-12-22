@@ -1,6 +1,6 @@
 # Hardware Setup
 
-Shared reference for adding hardware components to a Viam machine config for pick and place. Organized by hardware family — consult the section(s) matching the hardware detected in the user's config or described by the user. Future hardware families add new sections to this file.
+Adding this setup's hardware components to a Viam machine config. Organized by hardware family — consult the section(s) matching the hardware detected in the user's config or described by the user.
 
 ## UFactory xArm + Gripper
 
@@ -25,7 +25,7 @@ The arm may already be in the config (e.g. the user added a qualifying xArm, whi
 
 If a placeholder was used, set `host` to the real IP as soon as the user provides it; the connection error should clear on save.
 
-Frame values for both components are covered in `frame-config.md`.
+Frame values for both components are in `retrieve_skill` with `name` `frame-system` and `path` `references/arm-frames.md`.
 
 ### Minimal arm + gripper configuration
 
@@ -102,7 +102,7 @@ Model `viam:camera:realsense` (module `viam:realsense`), attributes `{"sensors":
 }
 ```
 
-Frame: parent the camera to the **arm's end** (`parent` = the arm's name, the same attachment the gripper uses) with the translation the user measures from the arm flange to the camera; see `frame-config.md`.
+Frame: parent the camera to the **arm's end** (`parent` = the arm's name, the same attachment the gripper uses) with the translation the user measures from the arm flange to the camera; see `retrieve_skill` with `name` `frame-system` and `path` `references/arm-frames.md`.
 
 ### Troubleshooting: camera not detected
 
@@ -138,7 +138,7 @@ Model `viam:orbbec:astra2` (module `viam:orbbec`). `serial_number` is **required
 }
 ```
 
-Frame: same as the RealSense — parent to the arm's end with the user's flange-to-camera translation (`frame-config.md`).
+Frame: same as the RealSense — parent to the arm's end with the user's flange-to-camera translation.
 
 ### Troubleshooting: Orbbec camera not detected
 

@@ -1,6 +1,6 @@
 # API Patterns and Best Practices
 
-Shared reference for the Viam Python SDK patterns used in assisted-setup modules.
+The Viam Python SDK patterns this setup's module uses.
 
 ## Motion Service
 
@@ -10,7 +10,7 @@ The motion service is the primary API for moving the arm. It plans collision-fre
 
 ```python
 from viam.services.motion import MotionClient
-from viam.proto.common import Pose, PoseInFrame, ResourceName
+from viam.proto.common import Pose, PoseInFrame
 
 motion = MotionClient.from_robot(robot, "builtin")
 
@@ -22,12 +22,7 @@ target = PoseInFrame(
 )
 
 await motion.move(
-    component_name=ResourceName(
-        namespace="rdk",
-        type="component",
-        subtype="gripper",
-        name="gripper-1",
-    ),
+    component_name="gripper-1",
     destination=target,
 )
 ```

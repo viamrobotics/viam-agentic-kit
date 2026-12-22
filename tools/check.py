@@ -19,10 +19,10 @@ import sys
 import unicodedata
 from pathlib import Path
 
-# Config assistant skills that are only in the app, until they move into app-skills/assistant: Try Viam's (viamrobotics/app#14660).
-APP_ASSISTANT_SKILLS = {"try-module-edits", "try-task-palletize", "try-task-pick-and-place", "try-task-sort-by-colour", "try-task-stack-blocks"}
-# Not a skill: files every config assistant skill can load by path, as ../shared-references/<file>, until APP-18846.
-SHARED, SHARED_REFERENCES = "app-skills/assistant/shared-references", "../shared-references/"
+# Config assistant skills that are only in the app, until they move into app-skills/assistant. None now.
+APP_ASSISTANT_SKILLS: set[str] = set()
+# Until APP-18846, skills read the config assistant's shared files as ../shared-references/<file>. Those files are gone.
+SHARED_REFERENCES = "../shared-references/"
 VIAM_MCP = {"viam": {"type": "http", "url": "https://app.viam.com/mcp"}}  # every plugin's .mcp.json declares it
 
 # Published skill names that are gone on purpose, with why. A retired name is not used again.
@@ -217,9 +217,10 @@ def semver(version) -> tuple:
     return tuple(map(int, m.groups())) if m else (-1,)
 
 
-def check(kit: Path, base: str | None = None) -> list[str]:
-    """Returns every problem in the kit at `kit`, a git work tree. With `base`, compares with it too."""
-    errors = []
+def check(kit: Path, base: str | None = None) -> tuple[list[str], list[str]]:
+    """Returns (errors, warnings) for the kit at `kit`, a git work tree. A warning is a limit the app works around.
+    With `base`, compares with it too."""
+    errors, warnings = [], []
 
     def err(where: str, message: str):
         errors.append(f"{where}: {message}")
@@ -293,7 +294,7 @@ def check(kit: Path, base: str | None = None) -> list[str]:
                 err(p, f"metadata.requires-tools {requires!r} is not tool names of lowercase letters, digits and underscores, separated by single spaces{hint}")
         skill["description"] = description if isinstance(description, str) else ""
     for folder in sorted({"/".join(p.split("/")[:i]) for p in published for i in range(3, p.count("/") + 1)}):
-        if HOME.fullmatch(folder + "/SKILL.md") and folder not in skills and folder != SHARED:
+        if HOME.fullmatch(folder + "/SKILL.md") and folder not in skills:
             err(folder, "has no SKILL.md")  # clients skip such a folder without a word
 
     # Who gets which skill: no consumer gets one name twice.
@@ -334,7 +335,6 @@ def check(kit: Path, base: str | None = None) -> list[str]:
                     err(f"{s['folder']}/{f}", "is not UTF-8")
     readers += [(p, read(p), [f"{p.split('/')[1]} plugin users"]) for p in published
                 if re.fullmatch(r"plugins/[^/]+/agents/[^/]+\.md", p)]
-    readers += [(p, read(p), [ASSISTANT]) for p in published if p.startswith(SHARED + "/")]  # served like a skill's files
     index_json = [p for p in published if p.startswith(INDEX + "/") and p.lower().endswith(".json")]
     folder_files = [p for p in index_json if p.rsplit("/", 1)[1] == FOLDER_FILE]
     index_files = [p for p in index_json if p not in folder_files]
@@ -388,11 +388,8 @@ def check(kit: Path, base: str | None = None) -> list[str]:
             if problem:
                 err(p, problem)
         for ref in SHARED_PATH.findall(text):
-            other = next((c for c in consumers if c != ASSISTANT), None)
-            if other:
-                err(p, f"cites {SHARED_REFERENCES}{ref}, which is not available to {other}")
-            elif f"{SHARED}/{ref}" not in published:
-                err(p, f"cites {SHARED_REFERENCES}{ref}, which is not in {SHARED}")
+            err(p, f"cites {SHARED_REFERENCES}{ref}: skills no longer read that folder; "
+                   "cite the skill that holds the text by its name and path")
 
     # Under app-skills/
     for p in published:
@@ -408,18 +405,19 @@ def check(kit: Path, base: str | None = None) -> list[str]:
     if not any(s["home"] in GROUPS for s in skills.values()):
         err("app-skills", "has no skill, so a publish would point app-skills/current at an empty copy; "
                           "merge main into a branch from before the app skills moved in")
-    served = [p for p in published if p.startswith(("app-skills/mcp/", "app-skills/common/"))]
+    served = [p for p in published if p.startswith(tuple(f"{g}/" for g in GROUPS))]  # the app reads all three in one load
     if len(served) > 200:
-        err("app-skills", f"app-skills/mcp and app-skills/common hold {len(served)} files: "
-                          "the MCP server refuses the whole copy past 200")
+        err("app-skills", f"app-skills/mcp, app-skills/assistant and app-skills/common hold {len(served)} files: "
+                          "the app refuses the whole copy past 200")
     size = sum((kit / p).stat().st_size for p in served)
     if size > 16 << 20:
-        err("app-skills", f"app-skills/mcp and app-skills/common hold {size:,} bytes: "
-                          "the MCP server refuses the whole copy past 16 MiB")
+        err("app-skills", f"app-skills/mcp, app-skills/assistant and app-skills/common hold {size:,} bytes: "
+                          "the app refuses the whole copy past 16 MiB")
     names = ", ".join(sorted(gets[MCP])).encode()
-    if len(names) > 880:
-        err("app-skills", f"the MCP server's skill names take {len(names)} bytes joined with ', '; "
-                          "retrieve_skill's description has room for 880")
+    if len(names) > 880:  # the app reports mcp_skill_names_cut and leaves the other names out
+        warnings.append(f"app-skills: the MCP server's skill names take {len(names)} bytes joined with ', '; "
+                        "retrieve_skill's description has room for 880, so it lists only the names that fit, "
+                        "and agents that follow using-viam skip the others")
     if "app-skills/mcp/using-viam" in skills:
         p = "app-skills/mcp/using-viam/SKILL.md"
         section = re.search(r"^## Other Viam skills\n(.*?)(?=^#{1,2} |\Z)", read(p), re.M | re.S)
@@ -519,7 +517,7 @@ def check(kit: Path, base: str | None = None) -> list[str]:
             fork = git(kit, "merge-base", base, "HEAD").strip()
         except subprocess.CalledProcessError:
             err(base, f"cannot compare with {base}: fetch it, for example git fetch origin main")
-            return list(dict.fromkeys(errors))
+            return list(dict.fromkeys(errors)), warnings
         old = {}
         for p in git(kit, "ls-tree", "-r", "--name-only", fork, "--", "app-skills", "assisted-setups", "plugins").splitlines():
             m = HOME.fullmatch(p)
@@ -545,7 +543,7 @@ def check(kit: Path, base: str | None = None) -> list[str]:
             changed += git(kit, "ls-files", "--others", "--exclude-standard", "--", f"plugins/{plugin}")
             if changed.strip() and semver(read_json(manifest).get("version")) <= semver(was):
                 err(manifest, f"plugins/{plugin} changed since {base}: raise its version above {was}")
-    return list(dict.fromkeys(errors))
+    return list(dict.fromkeys(errors)), warnings
 
 
 def claude_validate(kit: Path) -> list[str]:
@@ -572,7 +570,10 @@ def main() -> int:
     kit = args.kit.resolve()
     base = args.base or ("origin/main" if subprocess.run(["git", "-C", str(kit), "rev-parse", "--verify", "--quiet", "origin/main"],
                                                          capture_output=True).returncode == 0 else "main")
-    errors = check(kit, base) + claude_validate(kit)
+    errors, warnings = check(kit, base)
+    errors += claude_validate(kit)
+    for warning in warnings:  # in CI, an annotation on the pull request
+        print(f"::warning::{warning}" if os.environ.get("GITHUB_ACTIONS") else f"warning: {warning}")
     print("\n".join(errors) if errors else f"The kit passes its check against {base}.")
     return 1 if errors else 0
 

@@ -23,7 +23,6 @@ PAGE_2 = "assisted-setups/skill-index/delta-page-2.json"
 FOLDER = "assisted-setups/skill-index/courses/delta/folder.json"
 FOLDER_TEXT = "assisted-setups/skill-index/courses/delta/folder.md"
 FOLDER_CARD = "assisted-setups/skill-index/courses/delta/page-3.json"
-SHARED = "app-skills/assistant/shared-references/frame-config.md"
 PICTURE = "https://storage.googleapis.com/ai-assistant-assets/delta.webp"
 
 
@@ -75,11 +74,9 @@ GOOD = {
                                            '  requires-tools: retrieve_skill read_machine_config\n'),
     "app-skills/mcp/alpha/references/notes.md": "Notes.\n",
     "app-skills/mcp/notes/SKILL.md": skill("notes"),
-    "app-skills/assistant/notes/SKILL.md": skill("notes", "Use `edit-obstacle`, or call `retrieve_skill` with name `delta` "
-                                                 "and path `../shared-references/frame-config.md`."),
-    SHARED: "Frames. For obstacles, load `edit-obstacle`.\n",
+    "app-skills/assistant/notes/SKILL.md": skill("notes", "Use `edit-obstacle`, or call `retrieve_skill` with name `gamma`."),
     "app-skills/common/gamma/SKILL.md": skill("gamma", description="'Facts: both products'"),
-    DELTA: skill("delta", f"Load `run-assisted-setup`, then `notes`. ![The cell]({PICTURE}) Frames: `../shared-references/frame-config.md`."),
+    DELTA: skill("delta", f"Load `run-assisted-setup`, then `notes`. ![The cell]({PICTURE})"),
     CARD: card(),
     PAGE_2: card(id="delta-2", path="./skills/delta/", auto_triggers=None),
     "assisted-setups/skill-index/courses/folder.json": json.dumps({"name": "Courses"}),
@@ -144,17 +141,13 @@ CASES = [
     ("misspelled name in a call", {HELPER: skill("helper", 'Call retrieve_skill({"name": "using-vaim"}).')}, "cites skill using-vaim"),
     ("skill:// address with a missing path", {HELPER: skill("helper", "Read skill://viam/alpha/references/gone.md.")},
      "cites alpha/references/gone.md"),
-    ("shared references outside the assistant", {ALPHA: skill("alpha", "Call `retrieve_skill` with `name` `alpha` and "
-                                                                       "`path` `../shared-references/frame-config.md`.")},
-     "cites ../shared-references/frame-config.md, which is not available to the MCP server"),
-    ("shared reference missing", {"app-skills/assistant/notes/SKILL.md": skill("notes", "Call `retrieve_skill` with name `delta` "
-                                                                                       "and path `../shared-references/gone.md`.")},
-     "cites ../shared-references/gone.md, which is not in app-skills/assistant/shared-references"),
-    ("shared reference missing, cited as edit-obstacle does", {"app-skills/assistant/notes/SKILL.md": skill(
-        "notes", "Load `../shared-references/gone.md` via `retrieve_skill` for table defaults, wall/box formulas, and workspace boundaries.")},
-     "notes/SKILL.md: cites ../shared-references/gone.md, which is not in app-skills/assistant/shared-references"),
-    ("shared reference missing, cited by a setup without retrieve_skill", {DELTA: skill("delta", "Placement math: `../shared-references/gone.md`.")},
-     "delta/SKILL.md: cites ../shared-references/gone.md, which is not in"),
+    ("shared reference read with retrieve_skill", {"app-skills/assistant/notes/SKILL.md": skill(
+        "notes", "Call `retrieve_skill` with name `delta` and path `../shared-references/frame-config.md`.")},
+     "notes/SKILL.md: cites ../shared-references/frame-config.md: skills no longer read that folder"),
+    ("shared reference read by a setup", {DELTA: skill("delta", "Placement math: `../shared-references/frame-config.md`.")},
+     "delta/SKILL.md: cites ../shared-references/frame-config.md: skills no longer read that folder"),
+    ("shared reference read by an MCP skill's file", {"app-skills/mcp/alpha/references/notes.md": "See ../shared-references/frame-config.md.\n"},
+     "alpha/references/notes.md: cites ../shared-references/frame-config.md: skills no longer read that folder"),
     ("agent cites another plugin's skill", {"plugins/core/agents/planner.md": agent("Use `sim-tips`.")},
      "cites skill sim-tips, which is not available to core plugin users"),
     ("retired skill cited", {HELPER: skill("helper", "Use `obstacle-setup`.")}, "(retired: "),
@@ -174,23 +167,17 @@ CASES = [
     ("file directly in a group", {"app-skills/mcp/README.md": "x\n"}, "is a file directly in app-skills/mcp"),
     ("file outside the groups", {"app-skills/README.md": "x\n"}, "is not in app-skills/mcp, app-skills/assistant, app-skills/common"),
     ("folder without SKILL.md", {"app-skills/assistant/empty/references/x.md": "x\n"}, "app-skills/assistant/empty: has no SKILL.md"),
-    ("shared-references folder outside the assistant", {"app-skills/common/shared-references/frame-config.md": "x\n"},
-     "app-skills/common/shared-references: has no SKILL.md"),
-    ("retired text in a shared reference", {SHARED: "Call use_skill first.\n"}, "frame-config.md: 'use_skill' is retired"),
-    ("shared reference cites what the assistant can't follow", {SHARED: "Then load `alpha`.\n"},
-     "frame-config.md: cites skill alpha, which is not available to the config assistant"),
     ("lowercase skill.md", {"plugins/core/skills/new/skill.md": skill("new")}, "plugins/core/skills/new: has no SKILL.md"),
-    ("MCP skill names over 880 bytes", {f"app-skills/common/{'n' * 60}-{i}/SKILL.md": skill(f"{'n' * 60}-{i}") for i in range(14)},
-     "retrieve_skill's description has room for 880"),
     ("app skill file over 256 KiB", {"app-skills/mcp/alpha/references/notes.md": "x" * ((256 << 10) + 1)},
      "alpha/references/notes.md: is larger than 256 KiB"),
     ("setup file over 256 KiB", {"assisted-setups/skills/delta/references/notes.md": "x" * ((256 << 10) + 1)},
      "delta/references/notes.md: is larger than 256 KiB"),
     ("card over 256 KiB", {CARD: card(description="x" * (256 << 10))}, "delta.json: is larger than 256 KiB"),
-    ("over 200 files for the MCP server", {f"app-skills/common/gamma/references/r{i}.md": "x\n" for i in range(197)},
-     "the MCP server refuses the whole copy past 200"),
-    ("over 16 MiB for the MCP server", {f"app-skills/mcp/alpha/references/r{i}.md": "x" * (256 << 10) for i in range(64)},
-     "the MCP server refuses the whole copy past 16 MiB"),
+    ("over 200 files for the app", {f"app-skills/{s}/references/r{i}.md": "x\n" for s in ("mcp/alpha", "assistant/notes") for i in range(98)},
+     "the app refuses the whole copy past 200"),
+    ("over 16 MiB for the app", {f"app-skills/{s}/references/r{i}.md": "x" * (256 << 10)
+                                 for s in ("mcp/alpha", "assistant/notes") for i in range(32)},
+     "the app refuses the whole copy past 16 MiB"),
     ("catalog name differs", {"plugins/sim/.claude-plugin/plugin.json": manifest("simulation")}, "names it simulation"),
     ("catalog source without ./", {".claude-plugin/marketplace.json": catalog(("core", "plugins/core"))}, "is not ./plugins/<folder>"),
     ("catalog source outside plugins/", {".claude-plugin/marketplace.json": catalog(("core", "./core"))}, "is not ./plugins/<folder>"),
@@ -312,39 +299,46 @@ class CheckTest(unittest.TestCase):
         return kit
 
     def test_good_kit_passes(self):
-        self.assertEqual(check.check(self.kit({}), "main"), [])
+        self.assertEqual(check.check(self.kit({}), "main"), ([], []))
 
     def test_each_rule_rejects_its_bad_example(self):
         for rule, changes, expected, *base in CASES:
             with self.subTest(rule):
-                errors = check.check(self.kit(changes), *base)
+                errors, _ = check.check(self.kit(changes), *base)
                 self.assertTrue(any(expected in e for e in errors), f"{expected!r} not in {errors}")
 
     def test_content_at_the_app_limits_passes(self):
-        """64 keys in a map, 256 KiB files, and for the MCP server 200 files of 16 MiB in all."""
+        """64 keys in a map, 256 KiB files, and for the app 200 files of 16 MiB in all."""
         kit = self.kit({HELPER: skill("helper", extra="metadata:\n" + "".join(f"  k{i}: v\n" for i in range(64)))})
-        served = [p for g in ("mcp", "common") for p in (kit / "app-skills" / g).rglob("*") if p.is_file()]
+        served = [p for g in ("mcp", "assistant", "common") for p in (kit / "app-skills" / g).rglob("*") if p.is_file()]
         full, rest = divmod((16 << 20) - sum(p.stat().st_size for p in served), 256 << 10)
         sizes = [256 << 10] * full + [rest] + [0] * (199 - full - len(served))
         write(kit, {f"app-skills/common/gamma/references/r{i}.md": "x" * n for i, n in enumerate(sizes)})
-        self.assertEqual(check.check(kit), [])
+        self.assertEqual(check.check(kit), ([], []))
+
+    def test_mcp_skill_names_over_880_bytes_only_warn(self):
+        """retrieve_skill's description then lists only the names that fit, and the app reports the rest."""
+        kit = self.kit({f"app-skills/common/{'n' * 60}-{i}/SKILL.md": skill(f"{'n' * 60}-{i}") for i in range(14)})
+        errors, warnings = check.check(kit)
+        self.assertEqual(errors, [])
+        self.assertIn("retrieve_skill's description has room for 880", "\n".join(warnings))
 
     def test_version_raise_and_recorded_retirement_pass(self):
         rename = {"plugins/sim/skills/sim-tips/SKILL.md": None, "plugins/sim/skills/tips/SKILL.md": skill("tips"),
                   "plugins/sim/.claude-plugin/plugin.json": manifest("sim", "1.0.1")}
-        self.assertIn("skill sim-tips no longer reaches sim plugin users", "\n".join(check.check(self.kit(rename), "main")))
+        self.assertIn("skill sim-tips no longer reaches sim plugin users", "\n".join(check.check(self.kit(rename), "main")[0]))
         mcp_keeps_notes = {"app-skills/assistant/notes/SKILL.md": None, "assisted-setups/skills/delta/SKILL.md": skill("delta")}
         with mock.patch.dict(check.RETIRED_SKILLS, {"sim-tips": "renamed tips", "notes": "the MCP server's only"}):
-            self.assertEqual(check.check(self.kit(rename), "main"), [])
-            self.assertEqual(check.check(self.kit(mcp_keeps_notes), "main"), [])
+            self.assertEqual(check.check(self.kit(rename), "main"), ([], []))
+            self.assertEqual(check.check(self.kit(mcp_keeps_notes), "main"), ([], []))
 
     def test_using_viam_lists_the_other_mcp_skills(self):
         others = ["alpha", "gamma", "notes"]
         listing = ("## Other Viam skills\n\n" + "".join(f"- `{n}`: what it does.\n" for n in others[:1]) + "\n### More\n\n"
                    + "".join(f"* `{n}`: what it does.\n" for n in others[1:]) + "\n## Next\n\n- `retrieve_skill`: a tool.\n")
         using = "app-skills/mcp/using-viam/SKILL.md"
-        self.assertEqual(check.check(self.kit({using: skill("using-viam", listing)})), [])
-        errors = check.check(self.kit({using: skill("using-viam", listing.replace("* `gamma`", "* `gama`"))}))
+        self.assertEqual(check.check(self.kit({using: skill("using-viam", listing)})), ([], []))
+        errors, _ = check.check(self.kit({using: skill("using-viam", listing.replace("* `gamma`", "* `gama`"))}))
         self.assertIn("misses ['gamma'] and lists ['gama']", "\n".join(errors))
 
     @unittest.skipUnless(shutil.which("claude"), "needs Claude Code")
@@ -355,7 +349,7 @@ class CheckTest(unittest.TestCase):
         errors = check.claude_validate(self.kit({"plugins/sim/.claude-plugin/plugin.json": '{"name": 5}'}))
         self.assertIn("plugins/sim: claude plugin validate refuses it", "\n".join(errors))
         bare = self.kit({".claude-plugin/marketplace.json": json.dumps({"name": "viam", "owner": {"name": "Viam"}, "plugins": ["remote"]})})
-        self.assertIn(".: claude plugin validate refuses it", "\n".join(check.check(bare) + check.claude_validate(bare)))
+        self.assertIn(".: claude plugin validate refuses it", "\n".join(check.check(bare)[0] + check.claude_validate(bare)))
 
 
 def write(kit, files):
