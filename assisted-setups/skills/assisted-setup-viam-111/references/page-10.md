@@ -8,7 +8,7 @@ Four steps. Values are in `config.md`. The learner's mission takes an order, del
 
 - **Teach:** docked, the robot is 0.1 m from the cabinet, where `nav` can't plan. The mission undocks first: MoveStraight -700 mm at 150 mm/s.
 - **User:** if the robot is still docked from page 9, on this machine's **CONTROL** tab, on the `tracer` card, **MoveStraight** -700 mm. Otherwise, nothing to do.
-- **Ask** with `confirm_and_continue`, message: "If the robot is still docked at the coffee station, drive it -700 mm from the tracer card on this machine's CONTROL tab." Actions: "I backed it out", "It isn't docked".
+- **Ask** with `ask_user_question`: "Is the robot still docked at the coffee station? If it is, drive it -700 mm from the tracer card on this machine's CONTROL tab." Options exactly: **I backed it out**, **It isn't docked**.
 
 ## Step 2: Write mission()
 

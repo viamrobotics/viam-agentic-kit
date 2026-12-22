@@ -2,7 +2,7 @@
 
 **Starts with:** nothing. A new machine, or one with only some of this page done.
 
-Six steps. Values are in `config.md`. The simulation can run in Viam's cloud (Simulate) or on the learner's own computer; this guide covers Simulate. If the learner chose their own computer, add the fragments, then point them to the course page to start viam-server, and pick up again at step 3.
+Six steps. Values are in `config.md`. The simulation can run in Viam's cloud (Simulate) or on the learner's own computer; this guide covers Simulate. If the learner chose their own computer, add the fragments, then have them follow the setup instructions on this machine's page to install and start viam-server, keep that terminal open while they work, and pick up again at step 3.
 
 ## Step 1: Add the two fragments
 
@@ -22,28 +22,22 @@ Six steps. Values are in `config.md`. The simulation can run in Viam's cloud (Si
 - **Check:** every component and service from the two fragments is `ready`.
 - **Fix:** a resource is `unhealthy` → `read_machine_logs` with its name, then `troubleshooting.md`.
 
-## Step 3: Write down a guess, while it starts
+## Step 3: Make a guess, while it starts
 
-- **User:** while the simulation starts, the learner reads the course page's section on odometry (how wheel turns add up to a position), then writes down a guess: after the robot drives 1 m, how far off will odometry be? Tell them to keep the guess somewhere of their own as well: page 3 compares it with what they measure, in a new chat.
-- **Ask** with `ask_user_question`, question: "Switch to the course page and read about odometry while the simulation starts. Then come back here with your guess." One field: "After a 1 m drive, how far off will odometry be?"
-- **Check:** any answer passes; it's a guess. Don't say whether it's close.
+- **User:** while the simulation starts, the learner switches to the course page and reads its **Odometry** section: how wheel turns add up to a position. Under it, the page asks how far off odometry will be after the robot drives 1 m straight ahead. They type their guess in centimeters in the box there and click **Save**. The course keeps it, and shows it on page 3 next to what they measure.
+- **Ask** with `confirm_and_continue`, message: "Switch to the course page, read its Odometry section, and save your guess in the box under it. Then come back here." Action: "I saved my guess on the course page".
+- **Check:** nothing to check; it's a guess. Don't ask for it here. If they tell you, don't say whether it's close.
 - Then go back to the wait in step 2 until every resource is ready.
 
-## Step 4: Save the connection details for course-tools
+## Step 4: Connect the course's terminal to the machine
 
-- **User:** say once that the chat is saved and can be reopened from the conversation history here. Then: `course-tools` needs the machine's address and its default API key. Both are on this machine's **CONNECT** tab. The default key already exists; there's no need to create one. The course's terminal reads them from `~/.slam-nav/env`. Give them this to run there, with the three values from the CONNECT tab in place of the `<…>` parts. It creates the folder and writes the file in one go:
+- **User:** say once that the chat is saved and can be reopened from the conversation history here. Then: the course's terminal needs the machine's address and its default API key. Both are on this machine's **CONNECT** tab. The default key already exists; there's no need to create one. On the course page, under **Connect your code to the machine**, they click the block that opens `~/.slam-nav/env` in the course's editor. The file has three names, each followed by `=`. They paste each value right after its `=`, and save the file:
+  - `SLAM_NAV_ADDRESS`: the machine's address.
+  - `SLAM_NAV_API_KEY_ID`: the default key's ID.
+  - `SLAM_NAV_API_KEY`: the default key itself.
 
-```sh
-mkdir -p ~/.slam-nav
-cat > ~/.slam-nav/env <<'EOF'
-SLAM_NAV_ADDRESS=<the machine's address>
-SLAM_NAV_API_KEY_ID=<the key's ID>
-SLAM_NAV_API_KEY=<the key>
-EOF
-```
-
-  Tell the learner not to paste the key in this chat. Step 6 shows whether the file is right.
-- **Check:** `confirm_and_continue`, message: "Switch to the course page and run the command above in its terminal, with the address and API key from this machine's CONNECT tab. Then come back here." Action: "I saved the address and the API key in the course's terminal". Step 6 proves it.
+  Tell the learner not to paste the key in this chat.
+- **Ask** with `confirm_and_continue`, message: "Switch to the course page, open ~/.slam-nav/env in its editor, paste the address and API key from this machine's CONNECT tab, and save the file. Then come back here." Action: "I saved the address and the API key in the file". Step 6 shows whether the file is right.
 
 ## Step 5: Look at the office
 

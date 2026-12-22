@@ -17,24 +17,17 @@ Add each with `add_machine_config_item`, `item_type: "fragment"`, and only `frag
 
 For "every resource is ready", use the components and services listed in `read_draft_config`'s `resolvedFragments` for these two ids. If that list differs from the table, the list is right.
 
-## Package (page 3)
+## File item `agilex-tracer` (page 3)
 
-The learner adds the package in JSON mode. Give them this block with the organization id filled in:
+The robot's files, which the learner built and uploaded to their organization. The course and the app call it a file item; the tools and the config call it a package. Say "file item" to the learner.
 
-```json
-"packages": [
-  {
-    "name": "agilex-tracer",
-    "package": "<ORG_ID>/agilex-tracer",
-    "type": "archive",
-    "version": "0.1.0"
-  }
-]
-```
+`add_machine_config_item`: `item_type: "package"`, `name: "agilex-tracer"`, `package: "<ORG_ID>/agilex-tracer"`, `package_type: "archive"`, `version: "0.1.0"`.
 
-- `<ORG_ID>`: `organization.id` from `read_machine_metadata`. Fill it in; don't make the learner look it up.
-- It goes at the top level of the JSON, beside `components`. If the JSON already has a `packages` list, only the object goes in, at the end of that list. If it already has an `agilex-tracer` entry, change nothing.
-- Once it is saved, you can correct a field with `update_machine_config_item` (`item_type: "package"`), but not `package` or `type`.
+- `<ORG_ID>`: `organization.id` from `read_machine_metadata`. Don't make the learner look it up.
+- The name must be `agilex-tracer`: the base's `mjcf` uses it.
+- If the config already has an `agilex-tracer` package, change nothing.
+- `update_machine_config_item` can correct the version, but not `package` or `type`.
+- If the tool can't add it, the learner runs `course-tools add-file` in the course's terminal. It adds the same entry.
 
 ## Base `tracer` (page 3)
 
@@ -63,7 +56,7 @@ Then call `read_machine_config`, and set the frame with `update_machine_config_i
 }
 ```
 
-Don't add a frame `geometry`. Page 12 adds a `translation` to this frame; the learner does that on the CONFIGURE tab.
+Don't add a frame `geometry`. Page 12 adds a `translation` to this frame; you do that there.
 
 ## Odometry `odometry` (page 3)
 
@@ -152,7 +145,7 @@ You send these where a page says **Do**; the learner sends them from the resourc
 | Reset the world: the robot back to its start pose, props back, odometry restarted | `sim-world` | `rdk:component:generic` | `{"command": "reset"}` |
 | Start a new map (moves nothing) | `slam` | `rdk:service:slam` | `{"command": "start_mapping", "map": "section-off"}` (`section-on` for the second run) |
 | Optimize the map | `slam` | `rdk:service:slam` | `{"command": "optimize"}` |
-| Tell SLAM where the robot is (metres, `theta` in radians) | `slam` | `rdk:service:slam` | `{"command": "set_initial_pose", "pose": {"x": 0, "y": 0, "theta": 0}, "refine": true}` |
+| Tell SLAM where the robot is (meters, `theta` in radians) | `slam` | `rdk:service:slam` | `{"command": "set_initial_pose", "pose": {"x": 0, "y": 0, "theta": 0}, "refine": true}` |
 | Find a lost robot | `slam` | `rdk:service:slam` | `{"command": "global_localize"}` |
 | The same, the whole map | `slam` | `rdk:service:slam` | `{"command": "global_localize", "full_map": true, "max_apply_ray_mae_m": 1.0}` |
 | Ground truth (`x`, `y` in mm; map heading is `theta` plus 90°) | `tracer` | `rdk:component:base` | `{"command": "get_true_pose"}` |

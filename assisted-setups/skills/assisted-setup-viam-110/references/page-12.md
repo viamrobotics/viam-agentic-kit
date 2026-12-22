@@ -18,16 +18,16 @@ Five steps. Values are in `config.md`. From here on the course runs on its refer
 
 ## Step 3: Send your estimate
 
-- **Teach:** `set_initial_pose` gives SLAM a guess; `refine` lets it match a scan from there. `x` and `y` are metres on the map, with the dock at (0, 0) and +x east. `theta` is in radians, counter-clockwise from east: 3° is 0.052.
+- **Teach:** `set_initial_pose` gives SLAM a guess; `refine` lets it match a scan from there. `x` and `y` are meters on the map, with the dock at (0, 0) and +x east. `theta` is the heading in radians, counter-clockwise from east: 0 faces east, and 3° is about 0.05.
 - **User:** estimate the robot's pose from the floor plan on the course page and the `overview-cam` card, as they'd estimate a real robot's pose by looking at it; not from `course-tools status`. On the **CONTROL** tab, on the `slam` card, send, with their estimate:
 
 ```json
 {"command": "set_initial_pose", "pose": {"x": <x>, "y": <y>, "theta": <radians>}, "refine": true}
 ```
 
-  Then, on the `tracer` card, **Spin** 10° and then -10°: SLAM matches no scans while the robot is still.
+  Then, on the `tracer` card, **Spin** 10° and then -10°: the pose SLAM reports may not change until the robot moves.
 - **Ask** with `ask_user_question`, question: "On this machine's CONTROL tab, send set_initial_pose with your estimate from the slam card, then spin the tracer 10 degrees and back." One field: "Paste the estimate you sent and what slam answered".
-- **Check:** the answer says `localized`. Don't judge their estimate (rule 9); step 4's check does.
+- **Check:** in the answer, the `status` inside `refine` is `localized`. Don't judge their estimate (rule 9); step 4's check does.
 
 ## Step 4: Read SLAM's pose and check it
 
@@ -38,22 +38,22 @@ cd ~/exercises/course-files
 python pose_log.py
 ```
 
-  It prints, twice a second, the match score, `pose_sigma_m` (the pose's uncertainty, in metres), SLAM's pose and the true one. After a few lines, Ctrl+C. Then:
+  It prints two lines a second. In each: `match_score`, how well the last scan fits the map (closer to 1 is better); `pose_sigma_m`, the pose's uncertainty in meters; `error_m`, how far SLAM's position is from the ground truth in meters; and `state`, whether SLAM says it's tracking the robot or has lost it. After a few seconds, Ctrl+C. Then:
 
 ```sh
-course-tools check-exercise 4
+course-tools check-exercise localize
 ```
 
-- **Ask** with `ask_user_question`, question: "Switch to the course page, run python pose_log.py for a few seconds, stop it with Ctrl+C, then run course-tools check-exercise 4 in its terminal. Then come back here." One field: "Paste the last log line and what the check printed".
+- **Ask** with `ask_user_question`, question: "Switch to the course page, run python pose_log.py for a few seconds, stop it with Ctrl+C, then run course-tools check-exercise localize in its terminal. Then come back here." One field: "Paste the last log line and what the check printed".
 - **Check:** PASS: SLAM within 0.10 m and 5° of the true pose. The course's run: 0.02 m, match score about 0.8, `pose_sigma_m` about 0.01.
-- **Fix:** fails by about 90° of heading → `troubleshooting.md`, "SLAM's heading is 90° off"; then they send the estimate again. `set_initial_pose` fails with `requires SLAM mode localizing`: `slam` was still switching; wait until it's ready and send it again. The robot turned round: `theta` is in radians; 3 is 172°. The pose hasn't changed since the estimate: spin 10° and back again.
+- **Fix:** fails by about 90° of heading → `troubleshooting.md`, "SLAM's heading is 90° off"; then they send the estimate again. `set_initial_pose` fails with `requires SLAM mode localizing`: `slam` was still switching; wait until it's ready and send it again. The heading is far off some other way: `theta` is in radians, and 3 is 172°, not 3°. The robot hasn't moved; they send the estimate again, in radians. The pose hasn't changed since the estimate: spin 10° and back again.
 
 ## Step 5: Find where an estimate fails
 
-- **User:** send a deliberately bad guess, 1 m and 45° off (45° is 0.785), spin 10° and back, and run `course-tools check-exercise 4`. Then bigger errors, until the check fails. Each time, a few lines of `pose_log.py` show the match score.
-- **Ask** with `ask_user_question`, question: "On the slam card, send a guess 1 m and 45 degrees off, spin 10 degrees and back, and run course-tools check-exercise 4 in the course page's terminal. Then try bigger errors until it fails, and come back here." One field: "The biggest error that worked, the first that failed, and its match score".
+- **User:** send a guess that's wrong on purpose, 1 m east and 45° off: `x` 6.0, `y` 0, `theta` 0.79. Spin 10° and back, then run `python pose_log.py` for a few seconds and `course-tools check-exercise localize`. SLAM should still find the right pose, because `refine` searches around the guess. Then try bigger errors, a meter and a few degrees at a time, until it doesn't, and read the log when it fails.
+- **Ask** with `ask_user_question`, question: "On the slam card, send a guess 1 m and 45 degrees off, spin 10 degrees and back, and run course-tools check-exercise localize in the course page's terminal. Then try bigger errors until it fails, and come back here." One field: "The biggest error that worked, the first that failed, and its match score".
 - **Check:** in the course's runs, 1 m and 45° recovered; 2.2 m and 90° answered `localized` 1.6 m wrong, with `pose_sigma_m` still 0.01 and the match score down to 0.50.
-- **Teach:** `pose_sigma_m` alone doesn't show a wrong match; a low match score does. Below about 0.8, the pose may be wrong.
-- **Then:** send a good estimate again, spin 10° and back, and run check 4 until it passes, so page 13 starts localized.
+- **Teach:** `pose_sigma_m` alone doesn't show a wrong match; a low match score does. Don't trust a pose with a poor match score, however small `pose_sigma_m` is.
+- **Then, User:** send the good estimate again, spin 10° and back, and run `course-tools check-exercise localize`, so page 13 starts localized. **Ask** with `ask_user_question`, question: "On the slam card, send your good estimate again and spin 10 degrees and back. Then run course-tools check-exercise localize in the course page's terminal, and come back here." One field: "Paste what the check printed". **Check:** PASS. If not, they send the estimate and spin again.
 
 Then follow "End the page" in the skill.
