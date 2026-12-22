@@ -18,11 +18,11 @@
   "features": [
     "World reset",
     "3 m drive",
-    "check-exercise 2 --predict"
+    "check-exercise drift --predict"
   ],
   "assistedSetupMessage": "Launch skill assisted-setup-viam-110 at page 5",
   "skillReference": "assisted-setup-viam-110",
   "author": "Viam",
-  "version": "0.2.0",
-  "lastUpdated": "2026-12-09"
+  "version": "0.3.0",
+  "lastUpdated": "2026-12-22"
 }

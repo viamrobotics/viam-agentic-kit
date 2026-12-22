@@ -19,11 +19,11 @@
     "SLAM service",
     "Two mapping runs",
     "check-exercise map-loop",
-    "check-exercise 4"
+    "check-exercise localize"
   ],
   "assistedSetupMessage": "Launch skill assisted-setup-viam-110 at page 9",
   "skillReference": "assisted-setup-viam-110",
   "author": "Viam",
-  "version": "0.2.0",
-  "lastUpdated": "2026-12-09"
+  "version": "0.3.0",
+  "lastUpdated": "2026-12-22"
 }
