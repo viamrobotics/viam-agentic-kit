@@ -14,7 +14,7 @@ Five steps. Values are in `config.md`. From here on the course runs on its refer
 
 - **Do:** on `tracer`, set the frame's translation to `{"x": 5000, "y": 0, "z": 0}`, keeping its orientation (`config.md`, "Base"), with `update_machine_config_item`. Name the change (5 m east, down the south aisle). When `read_machine_status` shows `tracer` and `slam` are `ready`, say that you're resetting the world, then send `sim-world` `{"command": "reset"}`, alone in its response: changing the frame alone doesn't move the robot.
 - **Check:** `read_machine_config` shows `tracer`'s frame with translation (5000, 0, 0) and its orientation unchanged.
-- **Check SLAM's LIDAR mount:** changing `tracer`'s frame often makes `slam` lose how the LIDAR is mounted. Send `slam` `{"command": "get_status"}` and read `lidars[].mount`. Right: `theta` about -1.571 and `z` 0.3. Lost: `theta` 0 and `z` 0. If it's lost, follow `troubleshooting.md`, "SLAM's heading is 90° off", until the mount is right. Don't start step 3 before that. The learner has nothing to do here: tell them in one sentence that you're checking SLAM's LIDAR setup.
+- **Check:** `read_machine_status` shows `slam` is `ready` again after the frame change and the reset. Don't start step 3 before that.
 - **Teach:** the world's reset puts the robot where its frame says it starts. From now on every reset returns the robot here, not to the dock.
 
 ## Step 3: Send your estimate
@@ -47,7 +47,7 @@ course-tools check-exercise localize
 
 - **Ask** with `ask_user_question`, question: "Switch to the course page, run python pose_log.py for a few seconds, stop it with Ctrl+C, then run course-tools check-exercise localize in its terminal. Then come back here." One field: "Paste the last log line and what the check printed".
 - **Check:** PASS: SLAM within 0.10 m and 5° of the true pose. The course's run: 0.02 m, match score about 0.8, `pose_sigma_m` about 0.01.
-- **Fix:** fails by about 90° of heading → `troubleshooting.md`, "SLAM's heading is 90° off"; then they send the estimate again. `set_initial_pose` fails with `requires SLAM mode localizing`: `slam` was still switching; wait until it's ready and send it again. The heading is far off some other way: `theta` is in radians, and 3 is 172°, not 3°. The robot hasn't moved; they send the estimate again, in radians. The pose hasn't changed since the estimate: spin 10° and back again.
+- **Fix:** `set_initial_pose` fails with `requires SLAM mode localizing`: `slam` was still switching; wait until it's ready and send it again. The heading is far off: `theta` is in radians, and 3 is 172°, not 3°. The robot hasn't moved; they send the estimate again, in radians. The pose hasn't changed since the estimate: spin 10° and back again.
 
 ## Step 5: Find where an estimate fails
 

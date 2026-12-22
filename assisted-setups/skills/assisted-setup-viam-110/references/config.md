@@ -90,7 +90,7 @@ Then the frame, with `update_machine_config_item`: 300 mm up on the robot.
 
 ## SLAM `slam` (pages 9 and 12)
 
-`add_machine_config_item`: `item_type: "service"`, `name: "slam"`, `api: "rdk:service:slam"`, `model: "viam-labs:nav-stack:slam"`, `module_id: "viam-labs:nav-stack"`, `version: "1.5.2"`. The course pins 1.5.2; if the module is already in the config, add `slam` without `version`, and if it's at another version, say so and leave it. Its first install can take several minutes.
+`add_machine_config_item`: `item_type: "service"`, `name: "slam"`, `api: "rdk:service:slam"`, `model: "viam-labs:nav-stack:slam"`, `module_id: "viam-labs:nav-stack"`, `version: "1.10.2"`. The course pins 1.10.2; if the module is already in the config, add `slam` without `version`, and if it's at another version, say so and leave it. Its first install can take several minutes.
 
 **Mapping, page 9,** first run (map `section-off`):
 
@@ -144,7 +144,6 @@ You send these where a page says **Do**; the learner sends them from the resourc
 | --- | --- | --- | --- |
 | Reset the world: the robot back to its start pose, props back, odometry restarted | `sim-world` | `rdk:component:generic` | `{"command": "reset"}` |
 | Start a new map (moves nothing) | `slam` | `rdk:service:slam` | `{"command": "start_mapping", "map": "section-off"}` (`section-on` for the second run) |
-| SLAM's status, with the LIDAR's mount in `lidars[].mount` (changes nothing) | `slam` | `rdk:service:slam` | `{"command": "get_status"}` |
 | Optimize the map | `slam` | `rdk:service:slam` | `{"command": "optimize"}` |
 | Tell SLAM where the robot is (meters, `theta` in radians) | `slam` | `rdk:service:slam` | `{"command": "set_initial_pose", "pose": {"x": 0, "y": 0, "theta": 0}, "refine": true}` |
 | Find a lost robot | `slam` | `rdk:service:slam` | `{"command": "global_localize"}` |
