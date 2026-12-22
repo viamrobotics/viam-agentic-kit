@@ -19,11 +19,11 @@
     "front-cam, tray-cam, station-tag",
     "dock()",
     "load_order",
-    "check-exercise 6"
+    "check-exercise dock"
   ],
   "assistedSetupMessage": "Launch skill assisted-setup-viam-111 at page 9",
   "skillReference": "assisted-setup-viam-111",
   "author": "Viam",
-  "version": "0.2.0",
-  "lastUpdated": "2026-12-09"
+  "version": "0.3.0",
+  "lastUpdated": "2026-12-22"
 }

@@ -82,20 +82,6 @@ Keyboard driving doesn't stop at a set distance. Use **MoveStraight**.
 - **`map-loop` says the robot isn't at the loop's end:** the route didn't start at the dock facing east. Reset and run it again.
 - **`map-loop.2` fails, just over:** SLAM's pose still moves a little after the robot stops. Run the check again with the number the script printed; if it's still over, the number is from the wrong line.
 
-## SLAM's heading is 90° off
-
-**See:** after `tracer`'s frame changed (page 12), `slam`'s `{"command": "get_status"}` shows `lidars[].mount` with `theta` 0 and `z` 0, instead of `theta` about -1.571 and `z` 0.3. Or the localize check fails with the position right and the heading about 90° off. `read_machine_logs` with filter `mount` may show "framesystem mount resolve failed; using config mounts", but go by the mount, not the log.
-**Cause:** `slam` read the LIDAR's mount while the machine was rebuilding, and fell back to 0.
-**Fix:** rebuild `slam` with a real change to its attributes. Saving it unchanged rebuilds nothing.
-
-1. With `update_machine_config_item`, set `map_when_still` to `false` on `slam`. If it's already there, remove it instead (`null` in the patch). Name the change.
-2. Wait until `read_machine_status` shows `slam` is `ready` with a last update after the change.
-3. Send `get_status` again and read the mount. A rebuild can lose it too: if it's still wrong, go back to 1, which now does the other of the two.
-
-Once the mount is right, stop. If `map_when_still` is still set to `false`, you can remove it once, and check the mount again; if that loses the mount, set it back to `false` and check again. Leaving it `false` is fine in localizing mode.
-
-If the learner had already sent an estimate, they send it again and spin 10° and back.
-
 ## Localizing
 
 - **The pose hasn't changed after `set_initial_pose`:** the pose SLAM reports may not change until the robot moves. Spin 10° and back.
