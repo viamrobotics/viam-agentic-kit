@@ -144,6 +144,7 @@ You send these where a page says **Do**; the learner sends them from the resourc
 | --- | --- | --- | --- |
 | Reset the world: the robot back to its start pose, props back, odometry restarted | `sim-world` | `rdk:component:generic` | `{"command": "reset"}` |
 | Start a new map (moves nothing) | `slam` | `rdk:service:slam` | `{"command": "start_mapping", "map": "section-off"}` (`section-on` for the second run) |
+| SLAM's status, with the LIDAR's mount in `lidars[].mount` (changes nothing) | `slam` | `rdk:service:slam` | `{"command": "get_status"}` |
 | Optimize the map | `slam` | `rdk:service:slam` | `{"command": "optimize"}` |
 | Tell SLAM where the robot is (meters, `theta` in radians) | `slam` | `rdk:service:slam` | `{"command": "set_initial_pose", "pose": {"x": 0, "y": 0, "theta": 0}, "refine": true}` |
 | Find a lost robot | `slam` | `rdk:service:slam` | `{"command": "global_localize"}` |
