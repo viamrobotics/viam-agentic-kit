@@ -25,7 +25,7 @@ Hardware command details live in `references/`.
 7. **Numeric JSON types.** Baud rates and geometry dimensions are JSON numbers, never quoted strings.
 8. **Do not send users to the hosted Viam setup app.** This skill is the replacement; stay in the machine builder.
 9. **End after the motion smoke test.** Do not add pose-saver switches or teleop. Do not start a pick-and-place flow. If they ask what's next, point them to continuing on their own or learn.viam.com — then leave assisted-setup mode.
-10. **Frames and obstacles use the right skills.** Patch arm/gripper frames with `configure-frame` (via `update_machine_config_item`). Add or resize standalone collision geometry with **`edit-obstacle`** — always the two-call add workflow; never put `parent` inside a geometry entry. New obstacles are `rdk:builtin:obstacle` (no module) and require viam-server 1.12.0 or later. If `part.user_supplied_info.version` is older, missing, or not numeric, do not add one — tell the user to upgrade that part's RDK. Details are in `references/workspace-and-frames.md`.
+10. **Frames and obstacles use the right skills.** Patch arm/gripper frames with `configure-frame` (via `update_machine_config_item`). Add or resize standalone collision geometry with **`edit-obstacle`**, which checks the part's viam-server version and builds each obstacle on the shared obstacle model. Details are in `references/workspace-and-frames.md`.
 
 ### `call_machine_api` patterns (this skill)
 
@@ -141,7 +141,7 @@ Load `references/workspace-and-frames.md`. Run after Step 3 and **before** calib
 1. Call `read_draft_config`. Ensure `so101-arm` and `so101-gripper` exist (add from discovery or `references/discovery-and-config.md` if missing).
 2. Patch the **arm** frame: `parent: "world"`, translation `(0, 0, 0)`, identity orientation — load **`configure-frame`** if needed. Skip when already correct.
 3. Patch the **gripper** frame: `parent` = the arm's config **name**, translation `(0, 0, 0)`, identity orientation. Skip when already correct.
-4. If no machine-owned `table` obstacle exists, load **`edit-obstacle`** and add the default **2000 × 2000 × 30 mm** table as `rdk:builtin:obstacle` (two calls: `add_machine_config_item`, then `update_machine_config_item` for the frame). Do not add it when `part.user_supplied_info.version` is below viam-server 1.12.0 or unknown — tell the user to upgrade the RDK. Skip when a valid `table` already has `frame.parent`.
+4. If no machine-owned `table` obstacle exists, load **`edit-obstacle`** and add this setup's default **2000 × 2000 × 30 mm** table (`references/workspace-and-frames.md`). Skip when a valid `table` already has `frame.parent`.
 5. `ask_user_question` (yes/no): **Are there additional obstacles around the arm** (wall, bin, fixture)? If **yes**, let them describe each in their own words and add one box obstacle per item with **`edit-obstacle`**. If **no**, continue.
 
 ### Step 5: Calibration

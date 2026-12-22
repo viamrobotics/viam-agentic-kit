@@ -28,7 +28,9 @@ Use what you have, in this order:
 | Write, build, upload or reload a module | CLI. MCP has no equivalent. |
 | Copy files to a machine, open a shell, tunnel a port | CLI |
 | Bulk data export, datasets, data pipelines, training scripts | CLI |
-| API keys, OAuth apps, billing | CLI |
+| Delete an API key by its ID | MCP |
+| List API keys | The Viam app. MCP can't list them. |
+| Create API keys, OAuth apps, billing | CLI |
 | Read or edit machine and fragment config | MCP when connected; CLI otherwise |
 | Read logs, part status, fleet lists | Either |
 | Read from a component on a live machine | Either: `read_machine_api`, or `viam machines part run` |
@@ -114,9 +116,12 @@ For filters, tags, deletes, datasets, sequences, data pipelines and training, re
 
 ## Other Viam skills
 
-These need the Viam MCP server: they are served only over MCP, through `retrieve_skill`, and their steps use MCP tools. When a task matches one and the server is connected, open that skill:
+These need the Viam MCP server, which serves them through `retrieve_skill`. When a task matches one, open that skill, but only if `retrieve_skill` lists it:
 
 - `deploy-ml-model`: deploy, update or remove an ML model on a machine.
 - `set-up-obstacles`: add or change collision obstacles for motion planning.
+- `obstacle-model`: how collision obstacles work, with placement math and troubleshooting; `set-up-obstacles` loads it.
+- `frame-system`: a component's frame (parent, translation, orientation, collision geometry), and the frames of common arms, grippers and cameras.
 - `resource-notes`: a resource's notes field (the builder Scratchpad).
+- `machine-troubleshooting`: diagnose an offline part, failed resource builds, module restart loops, or `viam-server`/`viam-agent` version mismatches.
 
