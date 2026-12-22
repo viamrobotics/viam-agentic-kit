@@ -78,7 +78,7 @@ python drift.py 1000
 course-tools check-exercise drift --gap <meters> --heading <degrees>
 ```
 
-- **Ask** with `ask_user_question`, question: "In the course page's terminal, run course-tools check-exercise drift with the gap and the heading you worked out. Then come back here." One field: "Paste what the check printed".
+- **Ask** with `ask_user_question`, question: "In the course page's terminal, run course-tools check-exercise drift with --gap and --heading and the two numbers you worked out. Then come back here." One field: "Paste what the check printed".
 - **Check:** two PASS lines: `the robot on the south aisle, facing east` and `the gap you measured`. The limits are 0.005 m and 0.2° of the true gap.
 - **Fix:** the south aisle line fails: reset the world and run `drift.py 1000` again. The gap line fails: the gap is worked out wrong; the check says what it measured. A gap of 0 fails: odometry is never exact. "The robot is still moving": wait, and run it again.
 - **Then:** their guess from page 2 is saved on the course page, which shows it below the check. Tell them to look at it there next to the gap they measured. The guess is in centimeters, the gap in meters. Don't ask for the guess here. Page 4, a Lesson, explains the drift.

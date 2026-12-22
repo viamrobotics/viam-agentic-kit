@@ -27,6 +27,7 @@ python pose_log.py
 - **User:** in the course's terminal, Ctrl+C to stop the log, then plot it, and open `pose_log.png` in the course's editor:
 
 ```sh
+cd ~/exercises/course-files
 python pose_log.py --plot
 ```
 
@@ -45,8 +46,8 @@ python pose_log.py --plot
 course-tools check-exercise localize
 ```
 
-- **Ask** with `ask_user_question`, question: "Switch to the course page, watch the match score, stop the log with Ctrl+C and run course-tools check-exercise localize in its terminal. Then come back here." One field: "Paste what the check printed".
-- **Check:** PASS: SLAM within 0.10 m and 5°. The course's run: 0.025 m and 0.36° after 1 m.
+- **Ask** with `ask_user_question`, question: "Switch to the course page, watch the match score climb, stop the log with Ctrl+C, and run course-tools check-exercise localize in its terminal. Then come back here." One field: "Paste the last log line and what the check printed".
+- **Check:** `match_score` is back at about 0.8, and the check PASSes: SLAM within 0.10 m and 5°. The course's run: 0.025 m and 0.36° after 1 m.
 - **Fix:** just over the limit: drive another 1000 mm, and the learner checks again. Still `matched_rejected` after the full-map search: the learner gives the pose themselves with `set_initial_pose`, as on page 12.
 - The reset moved more than the robot: it restores the whole office. That's expected.
 

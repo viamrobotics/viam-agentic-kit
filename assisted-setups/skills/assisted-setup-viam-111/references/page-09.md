@@ -60,6 +60,7 @@ spin       -h
 - **User:** keep nav-stack-ui closed, and watch the tag in the `front-cam` card. In the course's terminal:
 
 ```sh
+cd ~/exercises/course-files
 python dock.py
 course-tools check-exercise dock
 ```

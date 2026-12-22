@@ -34,6 +34,7 @@ python go_to.py charging-dock
 - **User:** keep nav-stack-ui closed. On the **CONTROL** tab, open the `overview-cam` and `nav-view` cards. In the course's terminal, the check once the robot has stopped:
 
 ```sh
+cd ~/exercises/course-files
 python go_to.py desk-3
 course-tools check-exercise obstacle
 ```
@@ -57,6 +58,6 @@ course-tools check-exercise obstacle
 ```
 
   Not with `reset`: that would also move the robot, and SLAM would lose track of it.
-- **Ask** with `confirm_and_continue`, message: "On this machine's CONTROL tab, send the second set_prop_pose command from the sim-world card, and check in the overview-cam card that the aisle is clear." Action: "The chair is out of the aisle".
+- **Ask** with `confirm_and_continue`, message: "On this machine's CONTROL tab, send the set_prop_pose command that puts the chair back in its meeting room, from the sim-world card. Then check in the overview-cam card that the aisle is clear." Action: "The chair is out of the aisle".
 
 Then follow "End the page" in the skill.

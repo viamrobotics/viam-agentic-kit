@@ -29,6 +29,7 @@ python go_to.py list
 - **User:** read desk-4's coordinates off the floor plan on the course page (rule 9: don't give them), and in the course's terminal:
 
 ```sh
+cd ~/exercises/course-files
 python go_to.py add desk-4 <x> <y>
 ```
 
@@ -64,6 +65,7 @@ x, y, heading = await true_pose(robot)                # meters
 - **User:** in the course's terminal, one at a time, each check with the robot stopped. Watch each drive in the `nav-view` and `overview-cam` cards on the **CONTROL** tab.
 
 ```sh
+cd ~/exercises/course-files
 python go_to.py desk-1
 course-tools check-exercise navigate desk-1
 python go_to.py desk-4

@@ -48,6 +48,7 @@ course-tools check-exercise deliver
 - **User:** in the course's terminal:
 
 ```sh
+cd ~/exercises/course-files
 python mission.py --fail
 course-tools check-exercise deliver
 ```
@@ -55,6 +56,6 @@ course-tools check-exercise deliver
 - **Ask** with `ask_user_question`, question: "Switch to the course page and run python mission.py --fail, then course-tools check-exercise deliver, in its terminal. Then come back here." One field: "Paste what the mission and the check printed".
 - **Check:** the robot fetches the cup, then stops beside the station. The mission ends with `to the desk: FAILED` and `mission stopped`, and both of the check's lines PASS: it stopped at the drive to the desk, and the cup was loaded before that. `FAILED` is the right answer here; say so.
 - **Fix:** the mission carried on past the failure: a stage's result isn't checked. Every stage needs its own `if not ...: return False`.
-- Afterwards the robot is beside the station with the cup on its tray. Nothing later needs it moved.
+- This is the last exercise: say that the robot can stay where it stopped, with the cup on its tray.
 
 Then follow "End the page" in the skill.

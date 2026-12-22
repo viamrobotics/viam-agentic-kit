@@ -6,8 +6,8 @@ Five steps. Values are in `config.md`. You add SLAM and set up each run: the res
 
 ## Step 1: Add SLAM in mapping mode, loop closure off
 
-- **Do:** add `slam` in mapping mode, map `section-off`, `builtin_loop_closure` `false`, with the `viam-labs:nav-stack` module pinned to 1.10.2, not latest (`config.md`, "SLAM"). Call `read_draft_config_errors_and_warnings`.
-- **Teach:** `slam` connects by name to the three things it needs: the base it follows, the LIDAR it scans with, and the odometry it takes its first guess from. With loop closure off, SLAM matches each scan only to the map just behind it, so its error builds up. On, it also matches against places it mapped a few meters back. nav-stack is pinned to 1.10.2 so a new release can't change it partway through the course.
+- **Do:** add `slam` in mapping mode, map `section-off`, `builtin_loop_closure` `false`, with the `viam-labs:nav-stack` module pinned to the course's version, not latest (`config.md`, "SLAM"). Call `read_draft_config_errors_and_warnings`.
+- **Teach:** `slam` connects by name to the three things it needs: the base it follows, the LIDAR it scans with, and the odometry it takes its first guess from. With loop closure off, SLAM matches each scan only to the map just behind it, so its error builds up. On, it also matches against places it mapped a few meters back. nav-stack is pinned to one version so a new release can't change it partway through the course.
 - **Do:** name what you saved.
 - **Check:** `read_machine_status` for `slam` is `ready`. nav-stack's first install can take several minutes: wait as in page 2's step 2.
 
@@ -53,6 +53,7 @@ course-tools check-exercise map-loop --off <meters>
 - **User:** in the course's terminal:
 
 ```sh
+cd ~/exercises/course-files
 python section_route.py
 ```
 
@@ -71,6 +72,7 @@ course-tools check-exercise map-loop --on <meters>
 - **User:** in the course's terminal:
 
 ```sh
+cd ~/exercises/course-files
 python section_route.py home
 course-tools check-exercise localize
 ```

@@ -79,7 +79,7 @@ Keyboard driving doesn't stop at a set distance. Use **MoveStraight**.
 - **A move is blocked, or the route stops partway:** reset the world, start a new map with `start_mapping`, and run the route again.
 - **With loop closure off, SLAM ends meters off:** SLAM wrongly turned its heading partway around. Reset the world, start a new map, and run the route again.
 - **`map-loop.1` fails:** `slam`'s loop closure isn't as the flag says. `--off` needs `builtin_loop_closure` `false`; `--on` needs it removed. Or `slam` isn't in mapping mode.
-- **`map-loop` says the robot isn't at the loop's end:** the route didn't start at the dock facing east. Reset and run it again.
+- **`map-loop` says the robot isn't at the loop's end:** the route didn't start at the dock facing east, or they drove home before the check. Reset the world, start a new map with `start_mapping`, and run the route again.
 - **`map-loop.2` fails, just over:** SLAM's pose still moves a little after the robot stops. Run the check again with the number the script printed; if it's still over, the number is from the wrong line.
 
 ## Localizing

@@ -2,7 +2,7 @@
 
 **Starts with:** nothing. A new machine, or one with only some of this page done.
 
-Six steps. Values are in `config.md`. The simulation can run in Viam's cloud (Simulate) or on the learner's own computer; this guide covers Simulate. If the learner chose their own computer, add the fragments, then have them follow the setup instructions on this machine's page to install and start viam-server, keep that terminal open while they work, and pick up again at step 3.
+Six steps. Values are in `config.md`. The simulation can run in Viam's cloud or on the learner's own computer; step 2 asks which.
 
 ## Step 1: Add the two fragments
 
@@ -13,11 +13,11 @@ Six steps. Values are in `config.md`. The simulation can run in Viam's cloud (Si
 
 ## Step 2: Start the simulation and wait
 
-- **Do:** call `read_simulation`. If one is starting or running, go to the wait.
-- **Ask** with `ask_user_question`: "Start the simulation now? It's billed to your organization while it runs. Make sure to claim the course's promo code from page 1." Options exactly: **Start it**, **Not now**.
-- **Start it:** call `start_simulation`, alone in its response. **Not now:** stop here and say the launch link brings them back to this point.
+- **Do:** call `read_simulation` and `read_part_status`. If a simulation is starting or running, or the part is online (then it runs on the learner's own computer), go to the wait.
+- **Ask** with `ask_user_question`: "Where do you want to run the simulation? In Viam's cloud, it's billed to your organization while it runs. Make sure to claim the course's promo code from page 1." Options exactly: **Start it in Viam's cloud**, **On my own computer**, **Not now**.
+- **Start it in Viam's cloud:** call `start_simulation`, alone in its response. **On my own computer:** it has to be a Mac with Apple silicon, or Linux. They follow the setup instructions on this machine's page to install and start `viam-server`, and keep that terminal open while they work. Ask with `confirm_and_continue`, message: "Start viam-server on your computer with the setup instructions on this machine's page, and keep that terminal open. Then come back here." Action: "viam-server is running". **Not now:** stop here and say the launch link brings them back to this point.
 - **If you have no `start_simulation` tool, or it says simulations aren't enabled:** the learner can look for **Simulate** on the machine's "Set up your machine" banner, then **Start simulation**. That banner is there only before the first start; afterwards the button is **Restart sim** on the machine's page. If they see neither, simulations aren't enabled for their organization: say so and stop.
-- **Wait:** it usually takes 2 to 10 minutes until every resource is ready. The machine can show online within a minute, while modules are still installing. Check `read_part_status`; once it is online, `read_machine_status`. Don't poll in a loop: read at most four times in a turn, then ask the learner with `confirm_and_continue` to wait two minutes: "Wait about two minutes, then continue".
+- **Wait:** it usually takes 2 to 10 minutes until every resource is ready. The machine can show online within a minute, while modules are still installing. Check `read_part_status`; once it is online, `read_machine_status`. Don't poll in a loop: read at most four times in a turn, then ask the learner with `confirm_and_continue` to wait two minutes: message: "Wait about two minutes, then continue." Action: "I waited".
 - **Teach**, while waiting, in one sentence: ground truth is where the robot really is. A real robot only has an estimate of it; in a simulation it can be read. Then step 3.
 - **Check:** every component and service from the two fragments is `ready`.
 - **Fix:** a resource is `unhealthy` → `read_machine_logs` with its name, then `troubleshooting.md`.
