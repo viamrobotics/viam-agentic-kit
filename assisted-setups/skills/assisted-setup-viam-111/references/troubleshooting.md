@@ -2,6 +2,24 @@
 
 Match what the learner sees or what `read_machine_logs` says. If nothing matches, report what you see and point to the course page's "What can go wrong". Don't guess a cause.
 
+## A fragment can't be found
+
+**See:** an error about a fragment, or `resolvedFragments` has no contents for one of the three ids.
+**Cause:** this account can't read the fragment, or it is on a different Viam environment.
+**Fix:** nothing to change on the machine. Say which id failed and that the course team has to make it available. Don't add another fragment or build the office by hand.
+
+## The simulation doesn't start
+
+- **There's no `start_simulation` tool, or it says simulations aren't enabled:** the learner can look for **Simulate** on the machine's **Set up your machine** banner, then **Start simulation**. The banner is there only before the first start; afterwards the button is **Restart sim** on the machine's page. If they see neither, simulations aren't enabled for their organization: say so. They can run it on their own computer instead.
+- **The learner chose Not now, or said no in the chat:** don't propose it again unless they ask.
+- **It is still starting after a few minutes:** it can take up to an hour when many start at once, and Viam emails the person who started it once it is up. Offer to check again when they come back.
+- **On their own computer, a module has no build for it:** the simulation modules build for a Mac with Apple silicon and for Linux. On another computer, they run it in Viam's cloud.
+
+## The machine is online but resources aren't ready
+
+**Cause:** modules are still installing. A fresh simulation can take about 10 minutes.
+**Fix:** wait, then read `read_machine_status` again. Only if a resource is `unhealthy`, read its logs. If `tray-tag-tracker` or `slots-detector` fails with "Failed to create virtualenv", check that the AprilTag module is 0.3.1 or newer.
+
 ## The simulation isn't running
 
 Config, fragments and packages survive a stop; desk-4 and other changes to the map may not. Ask before starting it: it's billed. Call `start_simulation` alone in its response, then wait until every resource is ready: `read_part_status`, then `read_machine_status`, at most four reads in a turn. If there's no `start_simulation` tool, or simulations aren't enabled: **Restart sim** on the machine's page. Afterwards the robot is at the charging dock: page 3's steps localize it again.
@@ -10,7 +28,7 @@ Config, fragments and packages survive a stop; desk-4 and other changes to the m
 
 | It prints | Meaning | Fix |
 | --- | --- | --- |
-| `set SLAM_NAV_ADDRESS, ...` | A value is missing from `~/.slam-nav/env`, or the file isn't saved | On the course page, page 2's **Connect your code to the machine**. Each course has its own terminal, so a Viam 110 learner does this again |
+| `set SLAM_NAV_ADDRESS, ...` | A value is missing from `~/.slam-nav/env`, or the file isn't saved | Page 2, step 3. Each course has its own terminal, so a Viam 110 learner does this again |
 | `can't reach the machine` | The simulation isn't running, or the address or key is wrong | `read_part_status`; start the simulation (ask first), then have the learner check `~/.slam-nav/env` against the CONNECT tab: the address, the key's ID and the key, each on its own line |
 | `the machine has no 'tracer' yet` (or another name) | That resource isn't configured or ready | `read_machine_status` for it. For `tracer`, see "`tracer` isn't ready" |
 | `the robot is still moving` | A check read a moving robot | Wait until the move ends, and run it again |
@@ -27,12 +45,25 @@ Config, fragments and packages survive a stop; desk-4 and other changes to the m
 | `context canceled` partway through a move | nav-stack-ui was open. Close it, and run the step again |
 | Another error naming `go_to`, `dock` or `mission` | The learner's part of the starter. Read the traceback with them; give one hint at a time (rule 9) |
 
+## get_tracer.sh and the upload
+
+| It prints | Fix |
+| --- | --- |
+| `the Viam CLI isn't signed in` | Run `viam login`, open the link it prints, and run the script again |
+| `isn't empty; give a new folder` | Run it again with a new folder in place of `~/tracer` |
+| `give a number from 1 to ...` | Run it again, and answer with the number of the machine's organization |
+| `install git first`, `install uv first` or `install the Viam CLI first` | It's missing from the terminal; on the course's terminal, report it to the course team |
+| `Nothing cloned.` | The learner answered no. It's their decision |
+
+- **A permission error, or the wrong organization:** the script's last line names the organization it went to. It has to be this machine's. Run the script again with a new folder, and pick that organization.
+- **That version already exists:** ask whether they built it with this course's script. If yes, use it: the files are already uploaded. If no, or they aren't sure, stop and tell them to report it to the course team: the script always uploads `0.1.0`.
+
 ## `tracer` isn't ready
 
 **The config has no `agilex-tracer` in `packages`:** the robot's files aren't on the machine. Call `read_machine_metadata` for the machine's organization, and ask with `ask_user_question`: "Have you built and uploaded the robot's files, from page 2 of the course?" Options exactly: **Yes, they're uploaded**, **Not yet**.
 
-- **Not yet:** they do page 2's **Add the robot's 3D models** on the course page first. Stop there.
-- **Yes:** add the file item with `add_machine_config_item`: `item_type: "package"`, `name: "agilex-tracer"`, `package: "<ORG_ID>/agilex-tracer"` with `organization.id` from `read_machine_metadata`, `package_type: "archive"`, `version: "0.1.0"`. Name it. If the tool can't, the learner runs `course-tools add-file` in the course's terminal.
+- **Not yet:** on page 2, do step 4. On a later page, they do page 2 first: stop there.
+- **Yes:** add the file item (`config.md`, "File item"). Name it.
 
 **It's there, but can't be found or read:** the machine has to be in the organization the files were uploaded to. Compare the package's organization id with `organization.id`.
 
@@ -58,7 +89,7 @@ Config, fragments and packages survive a stop; desk-4 and other changes to the m
 
 ## The obstacle
 
-- **`obstacle.1` says the chair is still in the meeting room:** `set_prop_pose` didn't land; send it again. The prop's name needs the `office/` prefix.
+- **`obstacle.1` says the chair is still in the meeting room:** `set_prop_pose` didn't land, so the robot drove with nothing in its way. `python go_to.py charging-dock`, send `set_prop_pose` again (the prop's name needs the `office/` prefix), check in the `overview-cam` card that the chair is in the aisle, and send the robot to desk-3 again. Moving the chair and only repeating the check would pass without the exercise.
 - **`obstacle.1` says the chair moved:** the robot pushed it, or the world was reset. `python go_to.py charging-dock`, put the chair at (2.0, 0) again with `set_prop_pose`, and send the robot to desk-3 again.
 - **The robot turns back and forth and doesn't get past:** Ctrl+C, then `{"command": "cancel"}` on the `nav` card. Check that the chair is at (2.0, 0), not between the rows of desks, where there's less room. Then `python go_to.py charging-dock`, and try again.
 

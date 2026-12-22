@@ -30,7 +30,7 @@ python drift.py 3000
 course-tools check-exercise drift --predict <meters>
 ```
 
-- **Ask** with `ask_user_question`, question: "Switch to the course page and run python drift.py 3000, then course-tools check-exercise drift with the prediction you saved, in its terminal. Then come back here." One field: "Paste what both printed".
+- **Ask** with `ask_user_question`, question: "Switch to the course page and run python drift.py 3000, then course-tools check-exercise drift with --predict and the prediction you saved, in its terminal. Then come back here." One field: "Paste what both printed".
 - **Check:** `drift.py` shows odometry about 0.03 m ahead of the true position (the course's runs: 0.029 to 0.030 m). The check's `your prediction` line PASSes within 0.01 m of odometry's error along the drive.
 - **Fix:** `your prediction` fails:
   - By about a third: the robot wasn't reset, so it drove from page 3's far end while odometry counted from the dock: 4 m, not 3. Do step 1 again, then the learner drives and checks again.

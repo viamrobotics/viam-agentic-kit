@@ -90,7 +90,7 @@ Then the frame, with `update_machine_config_item`: 300 mm up on the robot.
 
 ## SLAM `slam` (pages 9 and 12)
 
-`add_machine_config_item`: `item_type: "service"`, `name: "slam"`, `api: "rdk:service:slam"`, `model: "viam-labs:nav-stack:slam"`, `module_id: "a6914576-632a-4e8f-92f0-79dca687ae43:nav-stack"`, `version: "1.10.2"`. The course pins 1.10.2; if the module is already in the config, add `slam` without `version`, and if it's at another version, say so and leave it. Its first install can take several minutes.
+`add_machine_config_item`: `item_type: "service"`, `name: "slam"`, `api: "rdk:service:slam"`, `model: "viam-labs:nav-stack:slam"`, `module_id: "a6914576-632a-4e8f-92f0-79dca687ae43:nav-stack"`, `version: "1.10.2"`. The course pins that version. If the module is already in the config, add `slam` without `version`, and if it's at another version, say so and leave it. Its first install can take several minutes.
 
 **Mapping, page 9,** first run (map `section-off`):
 

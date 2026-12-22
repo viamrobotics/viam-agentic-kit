@@ -30,7 +30,7 @@ python scan_plot.py
 course-tools check-exercise scan --leg <forward> <left>
 ```
 
-- **Ask** with `ask_user_question`, question: "Switch to the course page, run python scan_plot.py, open scan.png in the editor, and run course-tools check-exercise scan with one leg's forward and left position. Then come back here." One field: "Paste what the check printed".
+- **Ask** with `ask_user_question`, question: "Switch to the course page, run python scan_plot.py, open scan.png in the editor, and run course-tools check-exercise scan with --leg and one leg's forward and left position. Then come back here." One field: "Paste what the check printed".
 - **Check:** PASS: the nearest real desk leg is within 0.15 m.
 - **Fix:** FAIL with the nearest leg far away: the position is in the floor plan's axes, not the plot's (left is positive, right negative), or it's a chair's post, not a leg. "The robot is still moving": wait, and run it again. Nothing close to the robot: a LIDAR can't measure inside its minimum range.
 - **Ask** with `ask_user_question`: "Compare the plot with the overview-cam card on this machine's CONTROL tab. What in the office doesn't the scan show?" One field: "Your answer". Any reasoned answer passes: the desktops, which are above the LIDAR's plane, or anything hidden behind a wall or a desk leg, which no beam reached.

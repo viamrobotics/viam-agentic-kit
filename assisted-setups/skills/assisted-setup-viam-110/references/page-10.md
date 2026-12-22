@@ -1,6 +1,6 @@
 # Page 10: Judge your map
 
-**Starts with:** `slam` in mapping mode with page 9's map, in the same simulation: the map is in `/tmp` and doesn't survive a restart. If the simulation was restarted since page 9, the map is gone: say so, and that page 9 has to be run again.
+**Starts with:** `slam` in mapping mode with page 9's map, in the same simulation: the map is in the machine's `/tmp`, so it goes when a simulation in Viam's cloud ends. If `slam` has no map, say so, and ask with `ask_user_question`: "Your map from page 9 is gone, because the simulation restarted. What do you want to do?" Options exactly: **Map the section again**, **Continue without it**. For the first, they do page 9 again first. For the second, this page has nothing to judge: the later exercises use the course's reference map, so they go on to the next page. Stop either way.
 
 Four steps. Values are in `config.md`. You optimize the map. The learner looks at it, writes `reading()`, runs the check drive and decides: the judgment is theirs. Don't move the robot yourself on this page.
 
@@ -48,6 +48,7 @@ python check_drive.py
 - The map is in the machine's `/tmp`, so it goes when a simulation in Viam's cloud ends. Only if they want to keep it: in the course's terminal,
 
 ```sh
+cd ~/exercises/course-files
 python save_map.py
 ```
 

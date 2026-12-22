@@ -8,13 +8,23 @@ The course's page on learn.viam.com isn't published yet. Until a link is here, l
 
 ## What the machine already has
 
-From page 2 or Viam 110:
+From page 2 or Viam 110. Page 2 adds each fragment with `add_machine_config_item`, `item_type: "fragment"`, and only `fragment_id`. No prefix: a prefix renames every resource.
 
 - The office and the coffee station: the fragments `slam-nav-office` (`ebc4f50a-2e64-42e9-a1bb-f40bff3ad6b5`) and `slam-nav-station` (`3102fcda-334c-48e2-9773-93b1766fbc16`).
 - The robot: `tracer`, `odometry`, `lidar`, `slam` localizing on `tracer-office`, and `nav`. On a new machine, the fragment `slam-nav-robot` (`01721a2c-3046-447a-9523-1212d0563e8a`) brings these. On a machine from Viam 110, they're the machine's own.
-- The file item `agilex-tracer`: the robot's files, which the learner uploaded to their organization. The course and the app call it a file item; the tools and the config call it a package. Say "file item" to the learner.
+- The file item `agilex-tracer`: the robot's files, which the learner uploaded to their organization. See "File item" below.
 
-Don't add or change these, except as a page says.
+After page 2, don't add or change these, except as a page says.
+
+## File item `agilex-tracer`
+
+`add_machine_config_item`: `item_type: "package"`, `name: "agilex-tracer"`, `package: "<ORG_ID>/agilex-tracer"`, `package_type: "archive"`, `version: "0.1.0"`.
+
+- `<ORG_ID>`: `organization.id` from `read_machine_metadata`. Don't make the learner look it up.
+- The name must be `agilex-tracer`: the base's `mjcf` uses it.
+- The course and the app call it a file item; the tools and the config call it a package. Say "file item" to the learner.
+- If the config already has an `agilex-tracer` package, don't add another.
+- If the tool can't add it, the learner runs `course-tools add-file` in the course's terminal. It adds the same entry.
 
 ## Changing a resource
 
