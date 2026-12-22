@@ -8,7 +8,7 @@ Six steps. Values are in `config.md`. The simulation can run in Viam's cloud (Si
 
 - **Do:** `add_machine_config_item` for each fragment that isn't imported yet. Then `read_draft_config_errors_and_warnings`.
 - **Teach:** one fragment brings the office, the other the coffee station. A fragment is a ready-made piece of config that many machines can share.
-- **Check:** `read_draft_config` shows both ids, and `resolvedFragments` has contents for both.
+- **Check:** `read_machine_config` shows both ids, so they're saved, and `read_draft_config`'s `resolvedFragments` has contents for both.
 - **Fix:** no contents, or an error about a fragment → `troubleshooting.md`, "A fragment can't be found".
 
 ## Step 2: Start the simulation and wait
