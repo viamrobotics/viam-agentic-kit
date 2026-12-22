@@ -30,7 +30,7 @@ All three plugins declare the server under the same key and URL, and a client wi
 | `app-skills/common/<skill>/` | A skill both the MCP server and the config assistant serve |
 | `assisted-setups/skills/<setup>/` | An assisted setup's skill, which the config assistant serves |
 | `assisted-setups/skill-index/<setup>.json` | The setup's card in the app |
-| `assisted-setups/skill-index/<folder>/folder.json` | A folder of cards in the app: its name and description |
+| `assisted-setups/skill-index/<folder>/folder.json` | A folder of cards in the app: its name, description, cover image and link |
 | `assisted-setups/images/` | Images that setups and cards link |
 
 Each plugin folder is self-contained, and every file in it is a real file: Codex drops symlinks when it installs a plugin. Skills and agents name the server's tools by their bare names, such as `list_machines`, because the prefix a client puts in front of a tool depends on which plugin registered the server first.
@@ -198,8 +198,11 @@ The Viam app's config assistant runs the guided setups in `assisted-setups/`, ea
 
 To group cards in the app's Assisted Setup list, put them in a directory under `assisted-setups/skill-index/`, such as `skill-index/courses/viam-110/`. Each directory is a folder in the list, and directories nest. A card directly in `skill-index/` stays at the top level. Directory names are URL-safe, so a folder gets its name and description from two files in it:
 
-- `folder.json`: `{"name": "Viam 110: Introduction to SLAM", "description": "folder.md"}`. `name` is required. `description` is optional and names a markdown file in the same directory. Other fields are allowed.
-- `folder.md`: the markdown the app shows on the folder's card (the first two lines) and at the top of the opened folder (all of it).
+- `folder.json`: `{"name": "Viam 110: Introduction to SLAM", "description": "folder.md"}`. `name` is required. Other fields are allowed, and the app reads three optional ones:
+  - `description`: the name of a markdown file in the same directory.
+  - `coverImage`: the https URL of an image the folder's card shows in place of the folder icon, such as `https://storage.googleapis.com/ai-assistant-assets/viam-110-slam.png` for a file in `assisted-setups/images`. The card crops it to a tile about as wide as it is tall, so keep what matters in the middle.
+  - `link`: `{"url": "https://...", "label": "Open the course"}`, a page about the folder that the app opens in a new tab from the folder's card and from the opened folder. `label` is optional and defaults to "Learn more".
+- `folder.md`: the markdown the app shows on the folder's card (the first four lines) and at the top of the opened folder (all of it).
 
 A directory without a `folder.json` is shown under its directory name. A `folder.json` is not a card: the directory still needs at least one card in or below it.
 

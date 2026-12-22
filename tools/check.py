@@ -54,7 +54,7 @@ HOME = re.compile(r"(app-skills/(?:mcp|assistant|common)|assisted-setups/skills|
 GROUPS = ("app-skills/mcp", "app-skills/assistant", "app-skills/common")
 URL_SAFE = re.compile(r"[A-Za-z0-9._~-]+")
 INDEX = "assisted-setups/skill-index"
-FOLDER_FILE = "folder.json"  # in a folder of cards: the folder's name in the app's list, and the markdown file with its description
+FOLDER_FILE = "folder.json"  # in a folder of cards: the folder's name, description file, cover image and link in the app's list
 MCP, ASSISTANT = "the MCP server", "the config assistant"
 
 # A citation: a known skill name in backticks, a retrieve_skill call's quoted name and path, or a skill://viam/ address.
@@ -67,6 +67,10 @@ SHARED_PATH = re.compile(rf"{re.escape(SHARED_REFERENCES)}([\w./-]*\w)")
 
 # A link to a file at the root of the bucket the app reads, where the publish copies assisted-setups/images.
 IMAGE = re.compile(r"""https?://storage\.googleapis\.com/ai-assistant-assets/([^\s"'()<>`]+)""")
+
+
+def https(value) -> bool:
+    return isinstance(value, str) and re.fullmatch(r"https://[^\s/]+(/\S*)?", value) is not None
 
 
 def nonempty(value) -> bool:
@@ -352,6 +356,14 @@ def check(kit: Path, base: str | None = None) -> tuple[list[str], list[str]]:
             continue
         if not nonempty(entry.get("name")):
             err(p, "name is not a non-empty string, so the app shows the folder under its directory's name, without a description")
+        readers.append((p, read(p), []))  # the app shows its cover image
+        cover, link = entry.get("coverImage"), entry.get("link")
+        if cover is not None and not https(cover):
+            err(p, f"coverImage {cover!r} is not an https URL, so the app shows the folder icon instead")
+        if link is not None and not (isinstance(link, dict) and https(link.get("url"))):
+            err(p, "link is not an object whose url is an https URL, so the app shows no link")
+        elif link is not None and "label" in link and not nonempty(link["label"]):
+            err(p, "link label is not a non-empty string")
         description = entry.get("description")
         if description is None:
             continue
