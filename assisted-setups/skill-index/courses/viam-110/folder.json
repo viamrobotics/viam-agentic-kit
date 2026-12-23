@@ -1,0 +1,9 @@
+{
+  "name": "Viam 110: Introduction to SLAM",
+  "description": "folder.md",
+  "coverImage": "https://storage.googleapis.com/ai-assistant-assets/viam-110-slam.png",
+  "link": {
+    "url": "https://learn.viam.com/viam-110",
+    "label": "Open the course"
+  }
+}
