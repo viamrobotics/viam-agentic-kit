@@ -60,11 +60,11 @@ Every command from step 3 on begins with these lines, before it detects and befo
 await self.gripper.open()
 tip = (await self.motion.get_pose(component_name=GRIPPER_NAME, destination_frame=WORLD_FRAME)).pose
 if tip.z < 250.0:
-    # straight up, same x and y, linear constraint, the furniture alone as obstacles
-    await self.move_straight(tip.x, tip.y, 250.0)
+    # straight up, same x, y and orientation, linear constraint, the furniture alone as obstacles
+    await self.move_straight(250.0)
 ```
 
-`move_straight` is the straight-line move helper from `try-module-edits`, the motion service's `move` with the linear constraint, pointing straight down; add it in the step that first needs it. 250 mm clears a block on any surface in this scene.
+`move_straight` is the straight-line move helper from `try-module-edits`, the motion service's `move` with the linear constraint, keeping the gripper's x, y and orientation; add it in the step that first needs it. 250 mm clears a block on any surface in this scene.
 
 Why, in the order it goes wrong without them. The last run leaves the gripper where it finished: `grip` ends holding a block, down at block height among the others. Opening first leaves that block at its pick point. Rising next matters twice over. The arm over a block hides it from the overhead camera, so the block under the gripper is missing from the detections and from the obstacle boxes. And a planned move that starts at block height goes sideways: it drags the block still between the open fingers and pushes its neighbors, about 50 mm each. A block pushed off its spot fails the step's check, and the knocked-over blocks spoil every step after it.
 

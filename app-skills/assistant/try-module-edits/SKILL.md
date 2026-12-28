@@ -47,7 +47,7 @@ async def read_depth(self):
     camera_pose = (await self.motion.get_pose(component_name=CAMERA_NAME, destination_frame=WORLD_FRAME)).pose
     return depth, intrinsics, camera_pose
 
-async def move_gripper(self, x, y, z, boxes, straight=False, theta=0.0):
+async def move_to_pose(self, pose, boxes, straight=False):
     # Each box is (name, (x, y, z) center, (x, y, z) size) in mm in the world frame, as FURNITURE holds them.
     geometries = [
         Geometry(
@@ -59,12 +59,18 @@ async def move_gripper(self, x, y, z, boxes, straight=False, theta=0.0):
     ]
     world_state = WorldState(obstacles=[GeometriesInFrame(reference_frame=WORLD_FRAME, geometries=geometries)]) if geometries else None
     constraints = Constraints(linear_constraint=[LinearConstraint(line_tolerance_mm=5, orientation_tolerance_degs=2)]) if straight else None
-    # o_z=-1 points the gripper straight down.
-    down = PoseInFrame(reference_frame=WORLD_FRAME, pose=Pose(x=x, y=y, z=z, o_x=0, o_y=0, o_z=-1, theta=theta))
-    await self.motion.move(component_name=GRIPPER_NAME, destination=down, world_state=world_state, constraints=constraints)
+    destination = PoseInFrame(reference_frame=WORLD_FRAME, pose=pose)
+    await self.motion.move(component_name=GRIPPER_NAME, destination=destination, world_state=world_state, constraints=constraints)
 
-async def move_straight(self, x, y, z, theta=0.0):
-    await self.move_gripper(x, y, z, FURNITURE, straight=True, theta=theta)
+async def move_gripper(self, x, y, z, boxes, theta=0.0):
+    # o_z=-1 points the gripper straight down.
+    await self.move_to_pose(Pose(x=x, y=y, z=z, o_x=0, o_y=0, o_z=-1, theta=theta), boxes)
+
+async def move_straight(self, z):
+    # Straight up or down from here. It keeps the gripper's own orientation: a straight move that also turns is refused.
+    pose = (await self.motion.get_pose(component_name=GRIPPER_NAME, destination_frame=WORLD_FRAME)).pose
+    pose.z = z
+    await self.move_to_pose(pose, FURNITURE, straight=True)
 
 async def has_firm_hold(self):
     for _ in range(10):
@@ -75,7 +81,7 @@ async def has_firm_hold(self):
     return False
 ```
 
-Each box's `name` must be unique in the call, so number the blocks: `f"{color}-block-{index}"`.
+Set `theta` on the `move_gripper` to the hover; every `move_straight` below it then keeps that angle. Each box's `name` must be unique in the call, so number the blocks: `f"{color}-block-{index}"`.
 
 ## Fix
 
