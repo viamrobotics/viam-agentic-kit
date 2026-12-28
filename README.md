@@ -11,8 +11,8 @@ To add or change a skill, see [CONTRIBUTING.md](CONTRIBUTING.md).
 | Plugin | What it adds |
 | --- | --- |
 | `viam-agentic-kit` | The `viam` MCP server. The `viam-skills` skill, which has the assistant load the server's skills with `retrieve_skill`, starting with `using-viam`. The `obstacle-planner` subagent, which sets up motion-planning obstacles by following the server's `set-up-obstacles` skill. |
-| `isaac-sim` | The same `viam` MCP server. The skills `workcell-design`, `episode-capture` and `isaac-sim-module`, for Viam's hosted Isaac Sim simulation and the policy-training scripts in [viam-labs/cosmos-tutorial](https://github.com/viam-labs/cosmos-tutorial), and the `visual-spatial` subagent. |
-| `mujoco-sim` | The same `viam` MCP server. The `mujoco-sim-cell` skill, which builds and tests a simulated robot cell from a prompt with the `viam-labs:mujoco-sim` MuJoCo module and runs `viam-server` on your computer; it needs `viam-server`, the `viam` CLI and `uv`. It lives in [viam-labs/viam-mujoco-sim](https://github.com/viam-labs/viam-mujoco-sim) under `plugin/`, next to the module whose release it pins. |
+| `isaac-sim` | The same `viam` MCP server. The skills `workcell-design`, `episode-capture` and `isaac-sim-module`, and the `visual-spatial` subagent. `isaac-sim-module` covers both simulators: tips for the `viam-labs:isaac-sim` module in Viam's hosted Isaac Sim simulation, and a flow with scripts that builds and tests a simulated robot cell from a prompt with the `viam-labs:mujoco-sim` MuJoCo module, on your computer or in Viam's hosted MuJoCo (CPU) simulation; the MuJoCo flow needs the `viam` CLI, `uv` and `git`, and `viam-server` to run on your computer. The other two skills are for Isaac Sim and the policy-training scripts in [viam-labs/cosmos-tutorial](https://github.com/viam-labs/cosmos-tutorial). |
+| `mujoco-sim` | The earlier home of the MuJoCo flow, in [viam-labs/viam-mujoco-sim](https://github.com/viam-labs/viam-mujoco-sim) under `plugin/`. Its skill, scripts and tests are now in `isaac-sim`'s `isaac-sim-module`, and changes are made there: install `isaac-sim` instead. The entry stays in the catalog for existing installs. |
 
 All three plugins declare the server under the same key and URL, and a client with several installed connects it once.
 
@@ -24,6 +24,7 @@ All three plugins declare the server under the same key and URL, and a client wi
 | `plugins/<plugin>/.claude-plugin/plugin.json` | The plugin's manifest: name, version, description |
 | `plugins/<plugin>/.mcp.json` | The `viam` server: `https://app.viam.com/mcp` over Streamable HTTP, no headers, no secrets |
 | `plugins/<plugin>/skills/<skill>/SKILL.md` | [Agent Skills](https://agentskills.io/specification) |
+| `tests/<skill>/` | Tests of a plugin skill's scripts, which CI runs with `pytest`; they are not installed with the plugin |
 | `plugins/<plugin>/agents/<agent>.md` | [Claude Code subagents](https://code.claude.com/docs/en/sub-agents) |
 | `app-skills/mcp/<skill>/` | A skill the MCP server serves with `retrieve_skill` |
 | `app-skills/assistant/<skill>/` | One of the config assistant's own skills |
@@ -69,8 +70,7 @@ Register the catalog, add the plugins, and sign in to the `viam` server they dec
 ```sh
 codex plugin marketplace add viamrobotics/viam-agentic-kit    # or: codex plugin marketplace add ./viam-agentic-kit
 codex plugin add viam-agentic-kit@viam
-codex plugin add isaac-sim@viam                                # for Isaac Sim work
-codex plugin add mujoco-sim@viam                               # for MuJoCo simulation
+codex plugin add isaac-sim@viam                                # for simulation: Isaac Sim or MuJoCo
 codex mcp login viam
 ```
 
@@ -109,8 +109,7 @@ Register the catalog, install the plugins, and sign in to the server they regist
 ```sh
 claude plugin marketplace add viamrobotics/viam-agentic-kit    # or: claude plugin marketplace add ./viam-agentic-kit
 claude plugin install viam-agentic-kit@viam
-claude plugin install isaac-sim@viam                           # for Isaac Sim work
-claude plugin install mujoco-sim@viam                          # for MuJoCo simulation
+claude plugin install isaac-sim@viam                           # for simulation: Isaac Sim or MuJoCo
 claude mcp login plugin:viam-agentic-kit:viam                  # or /mcp inside a session
 ```
 
@@ -126,7 +125,7 @@ Cursor loads each folder in `~/.cursor/plugins/local/` as one plugin, reading it
 mkdir -p ~/.cursor/plugins/local && cd ~/.cursor/plugins/local
 git clone https://github.com/viamrobotics/viam-agentic-kit.git .viam-agentic-kit
 ln -s .viam-agentic-kit/plugins/viam-agentic-kit viam-agentic-kit
-ln -s .viam-agentic-kit/plugins/isaac-sim isaac-sim                # for Isaac Sim work
+ln -s .viam-agentic-kit/plugins/isaac-sim isaac-sim                # for simulation: Isaac Sim or MuJoCo
 ```
 
 Then restart Cursor or run **Developer: Reload Window**. Cursor follows a link only when it resolves inside `~/.cursor/plugins/local`, so a link to a clone elsewhere is skipped. `git -C ~/.cursor/plugins/local/.viam-agentic-kit pull` updates both plugins. Open **Customize** in the sidebar to confirm the skills and one Viam MCP server, and sign in to Viam from the server's entry. On Teams and Enterprise plans, admins control local plugins with **Allow Local Plugin Imports** under **Dashboard > Settings > Security & Identity > Marketplace and Plugins**; it is off by default on Enterprise. Cursor also reads the catalog when the repository is added under **Customize > Plugins > Add > From GitHub Repository**, and then offers this repository's plugins. Cursor was not run here.
@@ -232,3 +231,7 @@ A published skill name is never reused. To retire or rename a skill, first merge
 ## Keeping the kit in step with the server
 
 Tool names, inputs, and outputs are defined by the server and are not copied into this repository. The skills it serves are in [`app-skills/mcp`](#mcp-server-skills) and [`app-skills/common`](#common-skills). When an app change renames or removes a tool, or changes its inputs, update every skill, assisted setup and agent here that uses it once any new name or inputs are in production, and before the app removes the old tool or inputs. Raise each changed plugin's `version`, and add a renamed or removed tool's old name to `RETIRED_PATTERNS` in `tools/check.py`. [CONTRIBUTING.md](CONTRIBUTING.md#tools) has the rules. The full tool catalog is in the [MCP server reference](https://docs.viam.com/reference/mcp/). The catalog changes only when a plugin is added, renamed, or moved.
+
+## Keeping the kit in step with the MuJoCo module
+
+`plugins/isaac-sim/skills/isaac-sim-module/references/mujoco-cell.md` pins one release of the `viam-labs:mujoco-sim` module on its `MODULE_VERSION` line, and reads its example configs and model docs from that tag of [viam-labs/viam-mujoco-sim](https://github.com/viam-labs/viam-mujoco-sim). After a module release, open a pull request here that raises `MODULE_VERSION` to the new tag and the `isaac-sim` plugin's `version`, updates anything the release changed in the flow or its geometry table, and runs the flow once against the new release. Until then the skill keeps building cells with the release it pins, which stays in the registry.

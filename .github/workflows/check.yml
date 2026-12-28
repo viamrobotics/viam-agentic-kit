@@ -80,3 +80,11 @@ jobs:
         run: npm install --global "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION" "@openai/codex@$CODEX_VERSION"
       - if: steps.changed.outputs.plugins
         run: python3 tools/check_install.py
+
+  scripts: # the tests of plugin skill scripts, in tests/
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+      - run: uv run --with pytest --with 'viam-sdk>=0.85' --with numpy --with pillow python -m pytest tests
