@@ -1,4 +1,4 @@
-"""plugins/isaac-sim/skills/isaac-sim-module/scripts/twin.py: the sim-twin converter and checks."""
+"""plugins/isaac-sim/skills/sim-modules/scripts/twin.py: the sim-twin converter and checks."""
 
 import importlib.util
 import json
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-SCRIPT = Path(__file__).parents[2] / "plugins/isaac-sim/skills/isaac-sim-module/scripts" / "twin.py"
+SCRIPT = Path(__file__).parents[2] / "plugins/isaac-sim/skills/sim-modules/scripts" / "twin.py"
 
 
 def load():

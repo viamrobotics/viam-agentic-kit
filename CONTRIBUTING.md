@@ -83,7 +83,7 @@ In the text:
 1. Pick the plugin: `viam-agentic-kit` for general Viam work, or `isaac-sim` for simulation in Isaac Sim or MuJoCo.
 2. Create `plugins/<plugin>/skills/<name>/SKILL.md`, with its scripts in `scripts/` and longer text in `references/`. Every file must be a real file: Codex drops symlinks when it installs a plugin.
 3. In `SKILL.md`, say when to run each script, how to run it by its path in the skill's folder, such as `python3 scripts/check_setup.py`, and what it needs installed.
-4. Test the scripts in `tests/<name>/`, outside the plugin so the tests aren't installed with it. Load each script by its path, as `tests/isaac-sim-module` does. CI runs them with `pytest`; see [Checks](#checks).
+4. Test the scripts in `tests/<name>/`, outside the plugin so the tests aren't installed with it. Load each script by its path, as `tests/sim-modules` does. CI runs them with `pytest`; see [Checks](#checks).
 5. For Viam knowledge the MCP server serves, name the server's skill, such as `using-viam`, and have the agent load it with `retrieve_skill` instead of copying its text.
 6. Raise `version` in `plugins/<plugin>/.claude-plugin/plugin.json`. Claude Code delivers a change to existing installs only when the version changes, and the check fails without it. If another merge raises the version before yours lands, merge `main` and raise it again.
 7. Add the skill to the plugin's row in the README's [Plugins](README.md#plugins) table, and to the plugin's `description` in `plugin.json` if that lists what the plugin adds.
