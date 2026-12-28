@@ -180,7 +180,7 @@ The server loads these and the [common skills](#common-skills) from the copy the
 
 ## Config assistant skills
 
-`app-skills/assistant/<skill>/` holds the config assistant's own skills: `configure-frame`, `edit-obstacle`, `machine-shell-diagnostics`, `resource-notes` and `run-assisted-setup`, and Try Viam's: `try-module-edits` and the four `try-task-*` skills. A skill with `metadata.try-only: "true"` is listed and loaded only in a Try Viam session.
+`app-skills/assistant/<skill>/` holds the config assistant's own skills: `configure-frame`, `edit-obstacle`, `machine-shell-diagnostics`, `resource-notes` and `run-assisted-setup`, and Try Viam's: `try-module-edits` and the five `try-task-*` skills. A skill with `metadata.try-only: "true"` is listed and loaded only in a Try Viam session.
 
 The assistant loads these and the [common skills](#common-skills) from the same copy in the bucket, so they change here. It reads each skill's name, description, `metadata.machine-only`, `metadata.try-only` and `metadata.requires-tools` from its `SKILL.md` frontmatter.
 
