@@ -23,7 +23,6 @@ PAGE_2 = "assisted-setups/skill-index/delta-page-2.json"
 FOLDER = "assisted-setups/skill-index/courses/delta/folder.json"
 FOLDER_TEXT = "assisted-setups/skill-index/courses/delta/folder.md"
 FOLDER_CARD = "assisted-setups/skill-index/courses/delta/page-3.json"
-SHARED = "app-skills/assistant/shared-references/frame-config.md"
 PICTURE = "https://storage.googleapis.com/ai-assistant-assets/delta.webp"
 
 
@@ -76,7 +75,6 @@ GOOD = {
     "app-skills/mcp/alpha/references/notes.md": "Notes.\n",
     "app-skills/mcp/notes/SKILL.md": skill("notes"),
     "app-skills/assistant/notes/SKILL.md": skill("notes", "Use `edit-obstacle`, or call `retrieve_skill` with name `gamma`."),
-    SHARED: "Frames. Old chats still load this; see ../shared-references/gone.md and `alpha`.\n",  # no longer read
     "app-skills/common/gamma/SKILL.md": skill("gamma", description="'Facts: both products'"),
     DELTA: skill("delta", f"Load `run-assisted-setup`, then `notes`. ![The cell]({PICTURE})"),
     CARD: card(),
@@ -168,11 +166,7 @@ CASES = [
     ("file directly in a group", {"app-skills/mcp/README.md": "x\n"}, "is a file directly in app-skills/mcp"),
     ("file outside the groups", {"app-skills/README.md": "x\n"}, "is not in app-skills/mcp, app-skills/assistant, app-skills/common"),
     ("folder without SKILL.md", {"app-skills/assistant/empty/references/x.md": "x\n"}, "app-skills/assistant/empty: has no SKILL.md"),
-    ("shared-references folder outside the assistant", {"app-skills/common/shared-references/frame-config.md": "x\n"},
-     "app-skills/common/shared-references: has no SKILL.md"),
     ("lowercase skill.md", {"plugins/core/skills/new/skill.md": skill("new")}, "plugins/core/skills/new: has no SKILL.md"),
-    ("MCP skill names over 880 bytes", {f"app-skills/common/{'n' * 60}-{i}/SKILL.md": skill(f"{'n' * 60}-{i}") for i in range(14)},
-     "retrieve_skill's description has room for 880"),
     ("app skill file over 256 KiB", {"app-skills/mcp/alpha/references/notes.md": "x" * ((256 << 10) + 1)},
      "alpha/references/notes.md: is larger than 256 KiB"),
     ("setup file over 256 KiB", {"assisted-setups/skills/delta/references/notes.md": "x" * ((256 << 10) + 1)},
@@ -294,12 +288,12 @@ class CheckTest(unittest.TestCase):
         return kit
 
     def test_good_kit_passes(self):
-        self.assertEqual(check.check(self.kit({}), "main"), [])
+        self.assertEqual(check.check(self.kit({}), "main"), ([], []))
 
     def test_each_rule_rejects_its_bad_example(self):
         for rule, changes, expected, *base in CASES:
             with self.subTest(rule):
-                errors = check.check(self.kit(changes), *base)
+                errors, _ = check.check(self.kit(changes), *base)
                 self.assertTrue(any(expected in e for e in errors), f"{expected!r} not in {errors}")
 
     def test_content_at_the_app_limits_passes(self):
@@ -309,24 +303,31 @@ class CheckTest(unittest.TestCase):
         full, rest = divmod((16 << 20) - sum(p.stat().st_size for p in served), 256 << 10)
         sizes = [256 << 10] * full + [rest] + [0] * (199 - full - len(served))
         write(kit, {f"app-skills/common/gamma/references/r{i}.md": "x" * n for i, n in enumerate(sizes)})
-        self.assertEqual(check.check(kit), [])
+        self.assertEqual(check.check(kit), ([], []))
+
+    def test_mcp_skill_names_over_880_bytes_only_warn(self):
+        """retrieve_skill's description then lists only the names that fit, and the app reports the rest."""
+        kit = self.kit({f"app-skills/common/{'n' * 60}-{i}/SKILL.md": skill(f"{'n' * 60}-{i}") for i in range(14)})
+        errors, warnings = check.check(kit)
+        self.assertEqual(errors, [])
+        self.assertIn("retrieve_skill's description has room for 880", "\n".join(warnings))
 
     def test_version_raise_and_recorded_retirement_pass(self):
         rename = {"plugins/sim/skills/sim-tips/SKILL.md": None, "plugins/sim/skills/tips/SKILL.md": skill("tips"),
                   "plugins/sim/.claude-plugin/plugin.json": manifest("sim", "1.0.1")}
-        self.assertIn("skill sim-tips no longer reaches sim plugin users", "\n".join(check.check(self.kit(rename), "main")))
+        self.assertIn("skill sim-tips no longer reaches sim plugin users", "\n".join(check.check(self.kit(rename), "main")[0]))
         mcp_keeps_notes = {"app-skills/assistant/notes/SKILL.md": None, "assisted-setups/skills/delta/SKILL.md": skill("delta")}
         with mock.patch.dict(check.RETIRED_SKILLS, {"sim-tips": "renamed tips", "notes": "the MCP server's only"}):
-            self.assertEqual(check.check(self.kit(rename), "main"), [])
-            self.assertEqual(check.check(self.kit(mcp_keeps_notes), "main"), [])
+            self.assertEqual(check.check(self.kit(rename), "main"), ([], []))
+            self.assertEqual(check.check(self.kit(mcp_keeps_notes), "main"), ([], []))
 
     def test_using_viam_lists_the_other_mcp_skills(self):
         others = ["alpha", "gamma", "notes"]
         listing = ("## Other Viam skills\n\n" + "".join(f"- `{n}`: what it does.\n" for n in others[:1]) + "\n### More\n\n"
                    + "".join(f"* `{n}`: what it does.\n" for n in others[1:]) + "\n## Next\n\n- `retrieve_skill`: a tool.\n")
         using = "app-skills/mcp/using-viam/SKILL.md"
-        self.assertEqual(check.check(self.kit({using: skill("using-viam", listing)})), [])
-        errors = check.check(self.kit({using: skill("using-viam", listing.replace("* `gamma`", "* `gama`"))}))
+        self.assertEqual(check.check(self.kit({using: skill("using-viam", listing)})), ([], []))
+        errors, _ = check.check(self.kit({using: skill("using-viam", listing.replace("* `gamma`", "* `gama`"))}))
         self.assertIn("misses ['gamma'] and lists ['gama']", "\n".join(errors))
 
     @unittest.skipUnless(shutil.which("claude"), "needs Claude Code")
@@ -337,7 +338,7 @@ class CheckTest(unittest.TestCase):
         errors = check.claude_validate(self.kit({"plugins/sim/.claude-plugin/plugin.json": '{"name": 5}'}))
         self.assertIn("plugins/sim: claude plugin validate refuses it", "\n".join(errors))
         bare = self.kit({".claude-plugin/marketplace.json": json.dumps({"name": "viam", "owner": {"name": "Viam"}, "plugins": ["remote"]})})
-        self.assertIn(".: claude plugin validate refuses it", "\n".join(check.check(bare) + check.claude_validate(bare)))
+        self.assertIn(".: claude plugin validate refuses it", "\n".join(check.check(bare)[0] + check.claude_validate(bare)))
 
 
 def write(kit, files):
