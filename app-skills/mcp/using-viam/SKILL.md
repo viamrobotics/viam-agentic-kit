@@ -37,7 +37,7 @@ Use what you have, in this order:
 
 ## Log in and find IDs
 
-**MCP.** The user logs in when they connect the server; every tool runs with their permissions. Find IDs with `list_organizations`, `list_organization_locations` and `list_machines` (which also matches a machine by fuzzy name). `read_machine_metadata` gives a part's organization, location and host details.
+**MCP.** The user logs in when they connect the server; every tool runs with their permissions. Find IDs with `list_organizations`, `list_organization_locations` and `list_machines` (which also matches a machine by fuzzy name). `read_machine_metadata` gives a part's organization, location, host details and machine address (`part.address`), which SDK code connects to.
 
 **CLI.**
 
