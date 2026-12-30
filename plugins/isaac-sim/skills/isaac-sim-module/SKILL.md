@@ -60,7 +60,7 @@ isaac can be slow on first start or after some scene modifications because it ne
 
 ### Starting the simulation
 
-isaac needs a gpu. `start_simulation` starts on one by default, and you can pass `hardware: "gpu"` to be explicit. `hardware: "cpu"` is for mujoco and other cpu simulators. nothing stops a cpu start for a part that uses this module, but the module and its resources won't start there. so read the part's config before you start a simulation: if it uses `viam-labs:isaac-sim`, start on gpu, or tell the user what won't run and let them choose.
+isaac needs a gpu, so pass `hardware: "gpu"`. without `hardware`, `start_simulation` restarts a part on what it last ran on, which is a gpu only on a first start or after a gpu run. `hardware: "cpu"` is for mujoco and other cpu simulators. nothing stops a cpu start for a part that uses this module, but the module and its resources won't start there. so read the part's config before you start a simulation: if it uses `viam-labs:isaac-sim`, start on gpu, or tell the user what won't run and let them choose.
 
 ### Keeping the simulation running
 
