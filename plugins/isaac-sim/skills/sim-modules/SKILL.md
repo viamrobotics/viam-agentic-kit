@@ -1,5 +1,5 @@
 ---
-name: isaac-sim-module
+name: sim-modules
 description: Simulate a Viam machine in Isaac Sim or MuJoCo. Helps choose the simulator, gives tips for the viam-labs:isaac-sim module (https://github.com/viam-modules/viam-isaac-sim) in Viam's hosted simulation, and builds a working simulated robot cell with the viam-labs:mujoco-sim MuJoCo module from a plain-language description ("a UR5e picks blocks into a bin behind a wall"). Use when the user wants to simulate, prototype or try out a robot arm, gripper, conveyor, gantry or mobile base cell with Viam, or wants a sim twin of an existing Viam machine to test its code.
 ---
 

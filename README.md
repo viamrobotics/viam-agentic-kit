@@ -11,8 +11,8 @@ To add or change a skill, see [CONTRIBUTING.md](CONTRIBUTING.md).
 | Plugin | What it adds |
 | --- | --- |
 | `viam-agentic-kit` | The `viam` MCP server. The `viam-skills` skill, which has the assistant load the server's skills with `retrieve_skill`, starting with `using-viam`. The `obstacle-planner` subagent, which sets up motion-planning obstacles by following the server's `set-up-obstacles` skill. |
-| `isaac-sim` | The same `viam` MCP server. The skills `workcell-design`, `episode-capture` and `isaac-sim-module`, and the `visual-spatial` subagent. `isaac-sim-module` covers both simulators: tips for the `viam-labs:isaac-sim` module in Viam's hosted Isaac Sim simulation, and a flow with scripts that builds and tests a simulated robot cell from a prompt with the `viam-labs:mujoco-sim` MuJoCo module and runs `viam-server` on your computer; the MuJoCo flow needs `viam-server`, the `viam` CLI, `uv` and `git`. The other two skills are for Isaac Sim and the policy-training scripts in [viam-labs/cosmos-tutorial](https://github.com/viam-labs/cosmos-tutorial). |
-| `mujoco-sim` | The earlier home of the MuJoCo flow, in [viam-labs/viam-mujoco-sim](https://github.com/viam-labs/viam-mujoco-sim) under `plugin/`. Its skill, scripts and tests are now in `isaac-sim`'s `isaac-sim-module`, and changes are made there: install `isaac-sim` instead. The entry stays in the catalog for existing installs. |
+| `isaac-sim` | The same `viam` MCP server. The skills `workcell-design`, `episode-capture` and `sim-modules`, and the `visual-spatial` subagent. `sim-modules` covers both simulators: tips for the `viam-labs:isaac-sim` module in Viam's hosted Isaac Sim simulation, and a flow with scripts that builds and tests a simulated robot cell from a prompt with the `viam-labs:mujoco-sim` MuJoCo module and runs `viam-server` on your computer; the MuJoCo flow needs `viam-server`, the `viam` CLI, `uv` and `git`. The other two skills are for Isaac Sim and the policy-training scripts in [viam-labs/cosmos-tutorial](https://github.com/viam-labs/cosmos-tutorial). |
+| `mujoco-sim` | The earlier home of the MuJoCo flow, in [viam-labs/viam-mujoco-sim](https://github.com/viam-labs/viam-mujoco-sim) under `plugin/`. Its skill, scripts and tests are now in `isaac-sim`'s `sim-modules`, and changes are made there: install `isaac-sim` instead. The entry stays in the catalog for existing installs. |
 
 All three plugins declare the server under the same key and URL, and a client with several installed connects it once.
 
@@ -143,6 +143,8 @@ Up to 0.1.4, `viam-agentic-kit` was one plugin at the repository root with the s
   ln -s .viam-agentic-kit/plugins/viam-agentic-kit viam-agentic-kit && ln -s .viam-agentic-kit/plugins/isaac-sim isaac-sim
   ```
 
+From `isaac-sim` 0.3.0, its skill `isaac-sim-module` is named `sim-modules`, because it covers both Isaac Sim and MuJoCo. Updating the plugin is enough; in a session it is `/isaac-sim:sim-modules`.
+
 ## Try it
 
 Ask something the server's `set-up-obstacles` skill covers, on a machine with an arm you can reconfigure:
@@ -234,4 +236,4 @@ Tool names, inputs, and outputs are defined by the server and are not copied int
 
 ## Keeping the kit in step with the MuJoCo module
 
-`plugins/isaac-sim/skills/isaac-sim-module/references/mujoco-cell.md` pins one release of the `viam-labs:mujoco-sim` module on its `MODULE_VERSION` line, and reads its example configs and model docs from that tag of [viam-labs/viam-mujoco-sim](https://github.com/viam-labs/viam-mujoco-sim). After a module release, open a pull request here that raises `MODULE_VERSION` to the new tag and the `isaac-sim` plugin's `version`, updates anything the release changed in the flow or its geometry table, and runs the flow once against the new release. Until then the skill keeps building cells with the release it pins, which stays in the registry.
+`plugins/isaac-sim/skills/sim-modules/references/mujoco-cell.md` pins one release of the `viam-labs:mujoco-sim` module on its `MODULE_VERSION` line, and reads its example configs and model docs from that tag of [viam-labs/viam-mujoco-sim](https://github.com/viam-labs/viam-mujoco-sim). After a module release, open a pull request here that raises `MODULE_VERSION` to the new tag and the `isaac-sim` plugin's `version`, updates anything the release changed in the flow or its geometry table, and runs the flow once against the new release. Until then the skill keeps building cells with the release it pins, which stays in the registry.

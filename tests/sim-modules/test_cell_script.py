@@ -1,10 +1,10 @@
-"""plugins/isaac-sim/skills/isaac-sim-module/scripts/cell.py: the goal check and the pick waypoints."""
+"""plugins/isaac-sim/skills/sim-modules/scripts/cell.py: the goal check and the pick waypoints."""
 
 import importlib.util
 import stat
 from pathlib import Path
 
-SCRIPT = Path(__file__).parents[2] / "plugins/isaac-sim/skills/isaac-sim-module/scripts" / "cell.py"
+SCRIPT = Path(__file__).parents[2] / "plugins/isaac-sim/skills/sim-modules/scripts" / "cell.py"
 
 
 def load():
