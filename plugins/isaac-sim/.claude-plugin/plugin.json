@@ -1,7 +1,7 @@
 {
   "name": "isaac-sim",
-  "version": "0.2.0",
-  "description": "Skills and a visual-spatial agent for simulating Viam machines: a choice of Isaac Sim (the viam-labs:isaac-sim module in Viam's hosted simulation) or MuJoCo (a robot cell built from a prompt with the viam-labs:mujoco-sim module, run on your computer), workcell design, and episode capture for policy training with the viam-labs/cosmos-tutorial scripts.",
+  "version": "0.2.1",
+  "description": "Skills and a visual-spatial agent for simulating Viam machines: a choice of Isaac Sim (the viam-labs:isaac-sim module in Viam's hosted simulation) or MuJoCo (a robot cell built from a prompt with the viam-labs:mujoco-sim module, run on your computer or in Viam's hosted simulation), workcell design, and episode capture for policy training with the viam-labs/cosmos-tutorial scripts.",
   "author": {
     "name": "Viam",
     "url": "https://www.viam.com"

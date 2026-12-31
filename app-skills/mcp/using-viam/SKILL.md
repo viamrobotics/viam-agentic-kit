@@ -34,6 +34,7 @@ Use what you have, in this order:
 | Read or edit machine and fragment config | MCP when connected; CLI otherwise |
 | Read logs, part status, fleet lists | Either |
 | Read from a component on a live machine | Either: `read_machine_api`, or `viam machines part run` |
+| Start, check or stop a hosted simulation | MCP. The CLI has no equivalent. |
 
 ## Log in and find IDs
 
@@ -91,6 +92,18 @@ Read positions, images, sensor readings and resource state from a live machine.
 
 - **MCP:** `read_machine_api`.
 - **CLI:** `viam machines part run --part=<part> --method=<full method name> --data='<json>'` with a read method such as `GetPosition`, `GetImages` or `GetReadings`. Method names are full proto names, such as `viam.robot.v1.RobotService.GetMachineStatus`.
+
+### Run a part in a hosted simulation
+
+A hosted simulation runs `viam-server` in Viam's cloud as one part of a machine, from that part's saved configuration, so the part comes online with no hardware. MCP only.
+
+- **Start:** `start_simulation` with the machine's ID and, for a part other than the main one, its name. `hardware` picks the simulator:
+  - `gpu`, the default: Isaac Sim and other simulators that need a GPU.
+  - `cpu`: MuJoCo and other simulators that run on a CPU. It costs less. Pick it only when the user asked for MuJoCo or CPU, or the part's config uses the MuJoCo module and not Isaac Sim.
+- **It is billed per minute while it runs.** Start one only when the user asked for it, never on your own, and in a response by itself.
+- A `cpu` start is refused for a part whose config uses Isaac Sim, and where MuJoCo simulation isn't available for the organization. An organization also has a limit on running simulations, counted apart for `gpu` and `cpu`. An error means nothing was started: tell the user what it said, and don't retry on the other hardware without asking, since the price differs.
+- In the result, `created` is true when this call started a simulation and false when one was already starting or running. It doesn't wait for the part to come online: check with `read_simulation` or `read_part_status`.
+- **Stop:** `stop_simulation`. A simulation also stops by itself after an hour with nothing moving. Don't stop one the user is working in to save money; stop it when they ask.
 
 ### Data and ML
 
