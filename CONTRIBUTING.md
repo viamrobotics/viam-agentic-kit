@@ -7,7 +7,7 @@ Anyone at Viam can add or change a skill in this repository. The [README](README
 A skill's folder decides who gets it and how soon a change reaches them. Answer these questions in order, and stop at the first yes:
 
 1. **Is it a guided flow with a card in the app?** Make it an assisted setup, in `assisted-setups/`: see [Add an assisted setup](#add-an-assisted-setup). The config assistant, the AI chat in the Viam app, runs it step by step when the user picks its card.
-2. **Does it need the user's own computer,** the one their AI client runs on? It does if a step must run a program or touch files there: a script the skill ships, the `viam` CLI, `viam-server` for a local test, `git`, `uv`, Docker, Blender, or a module's source code on disk. Put it in a plugin, because only a plugin is installed on that computer. Use the main plugin, `plugins/viam-agentic-kit`, for general Viam work, or `plugins/isaac-sim` for anything about Isaac Sim, including the policy-training scripts in [viam-labs/cosmos-tutorial](https://github.com/viam-labs/cosmos-tutorial). See [Add a plugin skill with scripts](#add-a-plugin-skill-with-scripts).
+2. **Does it need the user's own computer,** the one their AI client runs on? It does if a step must run a program or touch files there: a script the skill ships, the `viam` CLI, `viam-server` for a local test, `git`, `uv`, Docker, Blender, or a module's source code on disk. Put it in a plugin, because only a plugin is installed on that computer. Use the main plugin, `plugins/viam-agentic-kit`, for general Viam work, or `plugins/isaac-sim` for anything about simulation in Isaac Sim or MuJoCo, including the policy-training scripts in [viam-labs/cosmos-tutorial](https://github.com/viam-labs/cosmos-tutorial). See [Add a plugin skill with scripts](#add-a-plugin-skill-with-scripts).
 
    Viam MCP tools reach a machine through the app, even when the machine runs on the user's computer. `run_shell_command` runs a command on the machine, and `read_machine_logs` reads its logs from the cloud. So a skill that only calls Viam MCP tools answers no, even if you wrote and tested it in Claude Code. In a plugin, it would reach only the people who installed that plugin, and a change would reach them only when their client updates the plugin. In `app-skills/mcp` or `app-skills/common`, it is live within minutes of the merge, with nothing for users to do. The MCP server serves it to every AI client connected to it, such as Claude Code, Codex, Cursor, claude.ai and ChatGPT. Main plugin users get it too: the plugin's `viam-skills` skill has their agent load the server's skills with `retrieve_skill`.
 3. **Otherwise, which product serves it?** It goes in `app-skills/`: see [Add a skill that uses Viam MCP tools](#add-a-skill-that-uses-viam-mcp-tools). Use `app-skills/common`, which both the MCP server and the config assistant serve. Tools both have include `read_machine_config`, `update_machine_config_item`, `call_machine_api`, `run_shell_command` and `update_inline_module_code`. Use another folder only in these cases:
@@ -80,13 +80,14 @@ In the text:
 
 ## Add a plugin skill with scripts
 
-1. Pick the plugin: `viam-agentic-kit` for general Viam work, or `isaac-sim` for Isaac Sim. `mujoco-sim` lives in [viam-labs/viam-mujoco-sim](https://github.com/viam-labs/viam-mujoco-sim); change it there.
+1. Pick the plugin: `viam-agentic-kit` for general Viam work, or `isaac-sim` for simulation in Isaac Sim or MuJoCo.
 2. Create `plugins/<plugin>/skills/<name>/SKILL.md`, with its scripts in `scripts/` and longer text in `references/`. Every file must be a real file: Codex drops symlinks when it installs a plugin.
 3. In `SKILL.md`, say when to run each script, how to run it by its path in the skill's folder, such as `python3 scripts/check_setup.py`, and what it needs installed.
-4. For Viam knowledge the MCP server serves, name the server's skill, such as `using-viam`, and have the agent load it with `retrieve_skill` instead of copying its text.
-5. Raise `version` in `plugins/<plugin>/.claude-plugin/plugin.json`. Claude Code delivers a change to existing installs only when the version changes, and the check fails without it. If another merge raises the version before yours lands, merge `main` and raise it again.
-6. Add the skill to the plugin's row in the README's [Plugins](README.md#plugins) table, and to the plugin's `description` in `plugin.json` if that lists what the plugin adds.
-7. [Try it](#try-a-change), then open a pull request.
+4. Test the scripts in `tests/<name>/`, outside the plugin so the tests aren't installed with it. Load each script by its path, as `tests/isaac-sim-module` does. CI runs them with `pytest`; see [Checks](#checks).
+5. For Viam knowledge the MCP server serves, name the server's skill, such as `using-viam`, and have the agent load it with `retrieve_skill` instead of copying its text.
+6. Raise `version` in `plugins/<plugin>/.claude-plugin/plugin.json`. Claude Code delivers a change to existing installs only when the version changes, and the check fails without it. If another merge raises the version before yours lands, merge `main` and raise it again.
+7. Add the skill to the plugin's row in the README's [Plugins](README.md#plugins) table, and to the plugin's `description` in `plugin.json` if that lists what the plugin adds.
+8. [Try it](#try-a-change), then open a pull request.
 
 ## Tools
 
@@ -124,6 +125,8 @@ Run `python3 tools/check.py` before you open a pull request. It needs Python 3.9
 - a file in `app-skills/` that isn't markdown, or a file or copy too large for the app
 - an assisted setup card the app would drop, or a setup without a card
 - a plugin change without a raised `version`, or a plugin that `claude plugin validate` refuses
+
+A pull request also runs the plugin script tests: `uv run --with pytest --with 'viam-sdk>=0.85' --with numpy --with pillow python -m pytest tests`.
 
 It doesn't know which tools each product offers, so it passes an app skill that names a tool its product lacks (see [Write the skill](#write-the-skill)). The README's [Checks](README.md#checks) section lists more of the rules, and `tools/check.py` has them all.
 
